@@ -195,71 +195,51 @@
             max-width: min(720px, calc(100vw - 12px)) !important;
         }
 
-        .expanded-shift-report-modal {
-            width: 97vw !important;
-            max-width: 1740px !important;
-            height: 90vh !important;
-            max-height: 94vh !important;
+        /* Enlarged Shift Details Modal Tables (+4in horizontal width, +2in vertical height on desktop/system) */
+        .shift-large-table-modal {
+            width: 96vw !important;
+            max-width: 1520px !important;
+            height: 88vh !important;
+            max-height: 92vh !important;
         }
 
-        @keyframes livePointerRipple {
-            0% {
-                transform: translate(-50%, -50%) scale(0.45);
-                opacity: 0.95;
-            }
-            100% {
-                transform: translate(-50%, -50%) scale(2.1);
-                opacity: 0;
-            }
+        /* Live Remote Touch Pointer Ring */
+        @keyframes livePointerPulse {
+            0% { transform: translate(-50%, -50%) scale(0.75); opacity: 1; }
+            70% { transform: translate(-50%, -50%) scale(1.35); opacity: 0.75; }
+            100% { transform: translate(-50%, -50%) scale(1.65); opacity: 0; }
         }
-
         .live-touch-pointer-ring {
             position: fixed;
-            width: 42px;
-            height: 42px;
+            z-index: 9999;
+            width: 44px;
+            height: 44px;
             border-radius: 9999px;
             border: 3px solid #10b981;
             background: rgba(16, 185, 129, 0.24);
-            box-shadow: 0 0 22px rgba(16, 185, 129, 0.72);
+            box-shadow: 0 0 22px rgba(16, 185, 129, 0.65);
             pointer-events: none;
-            z-index: 9999;
-            animation: livePointerRipple 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-        }
-
-        .live-touch-pointer-tag {
-            position: fixed;
-            transform: translate(16px, -24px);
-            background: #065f46;
-            color: #ffffff;
-            border: 1px solid #34d399;
-            font-size: 10px;
-            font-weight: 800;
-            padding: 2px 8px;
-            border-radius: 9999px;
-            box-shadow: 0 6px 16px rgba(6, 95, 70, 0.35);
-            pointer-events: none;
-            z-index: 10000;
-            white-space: nowrap;
+            animation: livePointerPulse 0.85s ease-out forwards;
         }
     </style>
 </head>
 <body class="bg-white text-slate-900 min-h-screen w-full relative selection:bg-sky-200 selection:text-sky-900">
 
     <!-- ADMIN STORE IMPERSONATION TOP BANNER (VISIBLE WHEN ADMIN OPENS A STORE APP) -->
-    <div id="adminStoreImpersonationBanner" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-[85] w-[95vw] max-w-lg rounded-2xl bg-neutral-950/95 backdrop-blur-md border border-amber-400/70 text-white px-3.5 py-2.5 shadow-2xl flex items-center justify-between gap-2">
+    <div id="adminStoreImpersonationBanner" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-[85] w-[96vw] max-w-lg rounded-2xl bg-neutral-950/95 backdrop-blur-md border border-amber-400/70 text-white px-3.5 py-2.5 shadow-2xl flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse flex-shrink-0"></span>
+            <span id="adminLiveConnDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse flex-shrink-0"></span>
             <div class="min-w-0">
                 <div class="flex items-center gap-1.5">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Admin Preview Mode</span>
-                    <span class="px-1.5 py-0.2 rounded bg-emerald-500/20 border border-emerald-400/50 text-[9px] font-bold text-emerald-300 uppercase">100% Live Control</span>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Live Co-Browsing</span>
+                    <span id="adminLiveConnBadge" class="px-1.5 py-0.2 rounded bg-emerald-500/20 border border-emerald-400/50 text-[9px] font-bold text-emerald-300 uppercase">Full Control ON</span>
                 </div>
                 <span id="adminPreviewStoreNameText" class="text-xs font-bold text-white truncate block">Viewing Store App</span>
             </div>
         </div>
         <div class="flex items-center gap-1.5 flex-shrink-0">
-            <button type="button" onclick="triggerManualLiveStatePush()" title="Sync Current Screen & Data to Customer Now" class="py-1.5 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] whitespace-nowrap flex items-center gap-1 cursor-pointer transition-colors">
-                <i data-lucide="radio" class="w-3.5 h-3.5"></i>
+            <button type="button" onclick="pushFullLiveStateNow()" title="Force Sync Screen to Customer" class="py-1.5 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] whitespace-nowrap flex items-center gap-1 cursor-pointer transition-colors">
+                <i data-lucide="radio" class="w-3 h-3"></i>
                 <span>Sync Live</span>
             </button>
             <button type="button" onclick="exitStoreImpersonationToAdmin()" class="py-1.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-neutral-950 font-bold text-xs whitespace-nowrap flex items-center gap-1 cursor-pointer transition-colors">
@@ -270,7 +250,7 @@
     </div>
 
     <!-- CUSTOMER LIVE SUPPORT INDICATOR BANNER (VISIBLE WHEN ADMIN IS CONTROLLING LIVE) -->
-    <div id="customerLiveSupportBanner" class="hidden fixed top-2.5 right-3 z-[84] rounded-full bg-emerald-600/95 backdrop-blur-md border border-emerald-300 text-white px-3.5 py-1.5 shadow-xl flex items-center gap-2 text-[11px] font-bold">
+    <div id="customerLiveSupportBanner" class="hidden fixed top-2.5 right-3 z-[84] rounded-full bg-emerald-600/95 backdrop-blur-md border border-emerald-300 text-white px-3.5 py-1.5 shadow-lg flex items-center gap-2 text-[11px] font-bold">
         <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
         <span>KS POS Live Co-Browsing • Admin Connected</span>
     </div>
@@ -284,7 +264,7 @@
         <p class="luxury-heading text-sm font-semibold text-white/95 tracking-[0.2em] uppercase">KS POS</p>
     </div>
 
-    <!-- APP RESUME DATA SYNC OVERLAY (5 SECONDS WHITE SPINNER AFTER IDLE) -->
+    <!-- APP RESUME DATA SYNC OVERLAY -->
     <div id="appResumeSyncOverlay" class="fixed inset-0 z-[95] bg-slate-950/60 backdrop-blur-md hidden flex-col items-center justify-center gap-4 p-4 transition-opacity duration-300">
         <div class="w-16 h-16 rounded-2xl bg-[#eaedf4] border border-white/30 shadow-xl flex items-center justify-center overflow-hidden">
             <img id="resumeUploadedLogoImg" src="./IMG_8948.jpeg" onerror="this.src=window.DEFAULT_KS_MONOGRAM_SVG || ''" alt="KS POS Logo" class="w-full h-full object-cover">
@@ -592,7 +572,7 @@
                 <span id="expiredScreenTopBadge" class="px-3 py-1 rounded-full text-[11px] font-bold bg-red-100 text-red-700 border border-red-200">License Locked</span>
             </div>
 
-            <!-- STEP 1: RED WARNING ALERT ("Your License / Plan is Expired" + "Renewal Plan" Button) -->
+            <!-- STEP 1: RED WARNING ALERT -->
             <div id="expiredStepWarningBox" class="w-full my-auto py-6 space-y-5 text-center">
                 <div class="w-full max-w-md mx-auto rounded-3xl border-2 border-red-300 bg-red-50/90 p-6 sm:p-7 space-y-4 shadow-md">
                     <div class="w-16 h-16 mx-auto rounded-2xl bg-red-100 border border-red-300 flex items-center justify-center text-red-600 shadow-xs">
@@ -615,7 +595,7 @@
                 </div>
             </div>
 
-            <!-- STEP 2: ADMIN QR PAYMENT & ALERT SUBMISSION (SHOWN AFTER USER SELECTS PLAN) -->
+            <!-- STEP 2: ADMIN QR PAYMENT & ALERT SUBMISSION -->
             <div id="expiredStepQrPaymentBox" class="hidden w-full my-auto py-4 space-y-4 text-center">
                 <div class="space-y-1">
                     <span id="selectedRenewalPlanBadge" class="inline-block px-3 py-1 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-200">KS POS Standard • ₹999 (30 Days)</span>
@@ -664,7 +644,7 @@
                 </div>
             </div>
 
-            <!-- STEP 3: WAITING FOR ADMIN ACCEPTANCE (LOCKED UNTIL ADMIN CLICKS ACCEPT) -->
+            <!-- STEP 3: WAITING FOR ADMIN ACCEPTANCE -->
             <div id="expiredStepWaitingApprovalBox" class="hidden w-full my-auto py-5 space-y-4 text-center">
                 <div class="w-full max-w-md mx-auto rounded-3xl border border-amber-300 bg-amber-50/90 p-6 space-y-4 shadow-sm">
                     <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-100 border border-amber-300 flex items-center justify-center text-amber-700">
@@ -692,7 +672,7 @@
                 </div>
             </div>
 
-            <!-- STEP 4: GREEN RENEWED CARD ("Your Plan is Renewed" -> Click to Activate App) -->
+            <!-- STEP 4: GREEN RENEWED CARD -->
             <div id="expiredStepRenewedSuccessBox" class="hidden w-full my-auto py-6 space-y-5 text-center">
                 <div onclick="activateRenewedStoreAndEnterApp()" class="w-full max-w-md mx-auto rounded-3xl border-2 border-emerald-400 bg-gradient-to-br from-emerald-50 via-emerald-100/90 to-teal-50 p-7 sm:p-8 space-y-4 shadow-xl cursor-pointer hover:scale-[1.01] transition-all">
                     <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-md">
@@ -866,7 +846,6 @@
             </div>
 
             <div class="w-full flex-1 py-5 space-y-5">
-                <!-- Price, Discount & Optional Note Card -->
                 <div class="w-full rounded-2xl border border-sky-200 bg-sky-50/50 p-4 space-y-3.5">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                         <div>
@@ -884,7 +863,6 @@
                     </div>
                 </div>
 
-                <!-- Included Features List -->
                 <div class="space-y-3">
                     <div class="flex items-center justify-between">
                         <span class="text-xs sm:text-sm font-semibold text-slate-600">Manage Included Features</span>
@@ -934,7 +912,6 @@
                         </button>
                     </div>
 
-                    <!-- Horizontal stacked product cards container -->
                     <div id="posProductGrid" class="flex flex-col space-y-2.5 scrollable-pane pb-8"></div>
                 </section>
 
@@ -956,7 +933,6 @@
                         </div>
 
                         <div class="flex flex-col items-center gap-1 flex-shrink-0" onclick="event.stopPropagation()">
-                            <!-- Top Light-Reddish 3-Dots Quick App Refresh Menu (Above Cart 3-Dots) -->
                             <div class="relative">
                                 <button type="button" onclick="toggleQuickRefreshMenu(event)" title="App Refresh" class="p-1 rounded-lg bg-red-50/90 hover:bg-red-100 text-red-500 border border-red-200/80 transition-colors cursor-pointer flex items-center justify-center">
                                     <i data-lucide="more-vertical" class="w-3.5 h-3.5"></i>
@@ -969,7 +945,6 @@
                                 </div>
                             </div>
 
-                            <!-- Existing Cart Options 3-Dots Menu -->
                             <div class="relative">
                                 <button type="button" onclick="toggleCartOptionsMenu(event)" class="p-1 rounded-none hover:bg-sky-100 text-slate-700 transition-colors cursor-pointer flex items-center justify-center">
                                     <i data-lucide="more-vertical" class="w-4 h-4"></i>
@@ -992,7 +967,6 @@
                         </div>
                     </div>
 
-                    <!-- Refund / Exchange Mode Header Toggle -->
                     <div id="refundExchangeModeHeader" class="hidden w-full py-1.5 px-2 bg-white flex items-center justify-center">
                         <div class="inline-flex rounded-lg bg-sky-100/90 border border-sky-200 p-0.5 shadow-2xs scale-90">
                             <button type="button" id="cartModeRefundBtn" onclick="switchCartMode('refund')" class="py-1 px-3 rounded-md text-[11px] font-bold bg-sky-600 text-white shadow-2xs transition-all cursor-pointer">Refund</button>
@@ -1684,9 +1658,9 @@
         </div>
     </div>
 
-    <!-- ADJUSTMENT HISTORY FLOATING TABLE MODAL -->
-    <div id="adjustmentHistoryModalOverlay" onclick="closeAdjustmentHistoryModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-sm hidden p-1.5 sm:p-3 transition-opacity">
-        <div onclick="event.stopPropagation()" class="expanded-shift-report-modal w-[97vw] max-w-[1740px] h-[90vh] max-h-[94vh] flex flex-col glass-panel bg-white/95 rounded-3xl p-4 sm:p-7 shadow-2xl border border-sky-200 space-y-4">
+    <!-- ADJUSTMENT HISTORY FLOATING TABLE MODAL (+4in Width, +2in Height) -->
+    <div id="adjustmentHistoryModalOverlay" onclick="closeAdjustmentHistoryModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-sm hidden p-2 sm:p-4 transition-opacity">
+        <div onclick="event.stopPropagation()" class="shift-large-table-modal w-[96vw] max-w-[1520px] h-[88vh] max-h-[92vh] flex flex-col glass-panel bg-white/95 rounded-3xl p-4 sm:p-6 shadow-2xl border border-sky-200 space-y-4">
             <div class="flex items-center justify-between pb-2.5 border-b border-sky-100 flex-shrink-0">
                 <h3 class="luxury-heading text-base sm:text-lg font-bold text-slate-900 tracking-wide">Adjustment History</h3>
                 <button type="button" onclick="closeAdjustmentHistoryModal()" class="p-1.5 rounded-xl hover:bg-sky-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer">
@@ -1711,9 +1685,9 @@
         </div>
     </div>
 
-    <!-- SALES CASH LIST FLOATING TABLE MODAL -->
-    <div id="salesCashListModalOverlay" onclick="closeSalesCashListModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-sm hidden p-1.5 sm:p-3 transition-opacity">
-        <div onclick="event.stopPropagation()" class="expanded-shift-report-modal w-[97vw] max-w-[1740px] h-[90vh] max-h-[94vh] flex flex-col glass-panel bg-white/95 rounded-3xl p-4 sm:p-7 shadow-2xl border border-sky-200 space-y-4">
+    <!-- SALES CASH LIST FLOATING TABLE MODAL (+4in Width, +2in Height) -->
+    <div id="salesCashListModalOverlay" onclick="closeSalesCashListModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-sm hidden p-2 sm:p-4 transition-opacity">
+        <div onclick="event.stopPropagation()" class="shift-large-table-modal w-[96vw] max-w-[1520px] h-[88vh] max-h-[92vh] flex flex-col glass-panel bg-white/95 rounded-3xl p-4 sm:p-6 shadow-2xl border border-sky-200 space-y-4">
             <div class="flex items-center justify-between pb-2.5 border-b border-sky-100 flex-shrink-0">
                 <h3 class="luxury-heading text-base sm:text-lg font-bold text-slate-900 tracking-wide">Sales Cash List</h3>
                 <button type="button" onclick="closeSalesCashListModal()" class="p-1.5 rounded-xl hover:bg-sky-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer">
@@ -1738,9 +1712,9 @@
         </div>
     </div>
 
-    <!-- STORE CREDIT DETAIL FLOATING TABLE MODAL -->
-    <div id="storeCreditDetailModalOverlay" onclick="closeStoreCreditDetailModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-sm hidden p-1.5 sm:p-3 transition-opacity">
-        <div onclick="event.stopPropagation()" class="expanded-shift-report-modal w-[97vw] max-w-[1740px] h-[90vh] max-h-[94vh] flex flex-col glass-panel bg-white/95 rounded-3xl p-4 sm:p-7 shadow-2xl border border-sky-200 space-y-4">
+    <!-- STORE CREDIT DETAIL FLOATING TABLE MODAL (+4in Width, +2in Height) -->
+    <div id="storeCreditDetailModalOverlay" onclick="closeStoreCreditDetailModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-sm hidden p-2 sm:p-4 transition-opacity">
+        <div onclick="event.stopPropagation()" class="shift-large-table-modal w-[96vw] max-w-[1520px] h-[88vh] max-h-[92vh] flex flex-col glass-panel bg-white/95 rounded-3xl p-4 sm:p-6 shadow-2xl border border-sky-200 space-y-4">
             <div class="flex items-center justify-between pb-2.5 border-b border-sky-100 flex-shrink-0">
                 <h3 class="luxury-heading text-base sm:text-lg font-bold text-slate-900 tracking-wide">Store Credit Detail</h3>
                 <button type="button" onclick="closeStoreCreditDetailModal()" class="p-1.5 rounded-xl hover:bg-sky-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer">
@@ -1765,9 +1739,9 @@
         </div>
     </div>
 
-    <!-- TOTAL SALES LIST FLOATING TABLE MODAL -->
-    <div id="totalSalesListModalOverlay" onclick="closeTotalSalesListModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-sm hidden p-1.5 sm:p-3 transition-opacity">
-        <div onclick="event.stopPropagation()" class="expanded-shift-report-modal w-[97vw] max-w-[1740px] h-[90vh] max-h-[94vh] flex flex-col glass-panel bg-white/95 rounded-3xl p-4 sm:p-7 shadow-2xl border border-sky-200 space-y-4">
+    <!-- TOTAL SALES LIST FLOATING TABLE MODAL (+4in Width, +2in Height) -->
+    <div id="totalSalesListModalOverlay" onclick="closeTotalSalesListModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-sm hidden p-2 sm:p-4 transition-opacity">
+        <div onclick="event.stopPropagation()" class="shift-large-table-modal w-[96vw] max-w-[1520px] h-[88vh] max-h-[92vh] flex flex-col glass-panel bg-white/95 rounded-3xl p-4 sm:p-6 shadow-2xl border border-sky-200 space-y-4">
             <div class="flex items-center justify-between pb-2.5 border-b border-sky-100 flex-shrink-0">
                 <h3 class="luxury-heading text-base sm:text-lg font-bold text-slate-900 tracking-wide">Total Sales List</h3>
                 <button type="button" onclick="closeTotalSalesListModal()" class="p-1.5 rounded-xl hover:bg-sky-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer">
@@ -2120,23 +2094,18 @@
     </div>
 
     <script>
-        // Built-in vector fallback matching your exact circular sky-blue KS monogram on #eaedf4 background
         window.DEFAULT_KS_MONOGRAM_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
                 <rect width="512" height="512" fill="#eaedf4"/>
                 <g fill="#00adef">
-                    <!-- Left curved arc -->
                     <path d="M116 128 A182 182 0 0 0 116 384 L148 352 A136 136 0 0 1 148 160 Z"/>
-                    <!-- K vertical + diagonals -->
                     <path d="M186 84 A182 182 0 0 1 236 76 L236 184 L172 248 L236 312 L236 436 A182 182 0 0 1 186 428 L186 332 L134 280 L134 232 L186 180 Z"/>
                     <rect x="130" y="236" width="58" height="40"/>
-                    <!-- S monogram -->
                     <path d="M276 76 A182 182 0 0 1 448 196 L402 214 A136 136 0 0 0 326 130 L326 232 L456 232 A182 182 0 0 1 276 436 L276 346 L326 346 L326 382 A136 136 0 0 0 408 278 L276 278 Z"/>
                 </g>
             </svg>
         `);
 
-        // Supabase Configuration (Non-blocking background connection)
         const SUPABASE_URL = 'https://rzemcjkkevopjvgmzgcf.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_0agGmEjocqDxRl9t6swgcw_uTsR8oxV';
         let supabaseClient = null;
@@ -2152,7 +2121,6 @@
             return supabaseClient;
         }
 
-        // --- INDEXEDDB PERMANENT VAULT FOR iPHONE PWA (SURVIVES APP FORCE-CLOSE & REOPEN) ---
         const KSPOS_IDB_NAME = 'KSPOS_PersistentVault_v1';
         const KSPOS_IDB_STORE = 'keyval_store';
 
@@ -2189,9 +2157,7 @@
                 const tx = db.transaction(KSPOS_IDB_STORE, 'readwrite');
                 const store = tx.objectStore(KSPOS_IDB_STORE);
                 store.put(JSON.parse(JSON.stringify(value)), key);
-            } catch (err) {
-                console.warn('IndexedDB save skipped:', err);
-            }
+            } catch (err) {}
         }
 
         async function loadFromIndexedDBVault(key) {
@@ -2254,7 +2220,6 @@
             try {
                 await ensureCloudTablesReady();
 
-                // 0. Ensure local & IndexedDB stores are merged first so nothing is ever lost
                 const idbStores = await loadFromIndexedDBVault('rented_stores_vault');
                 if (Array.isArray(idbStores) && idbStores.length > 0) {
                     const existingMap = {};
@@ -2268,7 +2233,6 @@
                     });
                 }
 
-                // 1. Sync Rented Stores & Locations from Cloud (SDK + Direct REST fallback with cache-buster)
                 let storesData = null;
                 let storesErr = null;
 
@@ -2352,7 +2316,6 @@
 
                     persistMultiTenantAuthState();
 
-                    // Push any local-only stores up to cloud so every device sees them
                     for (const localSt of localOnlyStores) {
                         await pushStoreToSupabaseCloud({
                             store_id: localSt.storeId,
@@ -2403,7 +2366,6 @@
                     }
                 }
 
-                // 3. Sync Products, Customers, Orders, Shifts & Settings
                 if (client) {
                     const { data: prodData, error: prodErr } = await client.from('products').select('*');
                     if (!prodErr && Array.isArray(prodData) && prodData.length > 0 && samplePOSProducts.length === 0) {
@@ -2535,7 +2497,7 @@
                     const { data: brandData, error: brandErr } = await client
                         .from('app_settings')
                         .select('setting_key, setting_value')
-                        .or('setting_key.in.(official_brand_logo,admin_payment_qr,admin_payment_upi,admin_notify_email),setting_key.like.store_reg_%');
+                        .or('setting_key.in.(official_brand_logo,admin_payment_qr,admin_payment_upi,admin_notify_email,global_stock_transfers_v1),setting_key.like.store_reg_%');
                     if (!brandErr && Array.isArray(brandData) && brandData.length > 0) {
                         let foundBackupStores = false;
                         brandData.forEach(row => {
@@ -2550,6 +2512,15 @@
                             } else if (row.setting_key === 'admin_notify_email' && row.setting_value) {
                                 adminPaymentConfig.adminEmail = row.setting_value;
                                 persistAdminPaymentConfig();
+                            } else if (row.setting_key === 'global_stock_transfers_v1' && row.setting_value) {
+                                try {
+                                    const cloudTransfers = typeof row.setting_value === 'string'
+                                        ? JSON.parse(row.setting_value)
+                                        : row.setting_value;
+                                    if (Array.isArray(cloudTransfers)) {
+                                        mergeCloudStockTransfersIntoActiveStore(cloudTransfers);
+                                    }
+                                } catch (trErr) {}
                             } else if (row.setting_key && row.setting_key.startsWith('store_reg_') && row.setting_value) {
                                 try {
                                     const parsedStore = typeof row.setting_value === 'string'
@@ -2660,7 +2631,6 @@
                 }
             }
 
-            // Guaranteed Backup Cloud Registry via app_settings so cross-device stores NEVER fail to appear in Admin Panel
             let backupSaved = false;
             const backupKey = `store_reg_${String(storePayload.username).trim().toLowerCase()}`;
             const backupRecord = {
@@ -2766,9 +2736,7 @@
                 localStorage.setItem(`kspos_stock_transfers_v2_${suffix}`, JSON.stringify(stockTransfersList));
                 localStorage.setItem(`kspos_custom_branch_locations_v2_${suffix}`, JSON.stringify(customBranchLocations));
                 localStorage.setItem('kspos_session_user_v1', JSON.stringify(currentSessionUser));
-            } catch (err) {
-                console.warn('Local storage save warning:', err);
-            }
+            } catch (err) {}
         }
 
         function loadStoreScopedShiftState() {
@@ -2855,6 +2823,15 @@
 
                 const savedTransfers = localStorage.getItem(`kspos_stock_transfers_v2_${suffix}`);
                 stockTransfersList = savedTransfers ? (JSON.parse(savedTransfers) || []) : [];
+                try {
+                    const globalRaw = localStorage.getItem('kspos_global_stock_transfers_v1');
+                    if (globalRaw) {
+                        const globalList = JSON.parse(globalRaw);
+                        if (Array.isArray(globalList)) {
+                            mergeCloudStockTransfersIntoActiveStore(globalList);
+                        }
+                    }
+                } catch (gErr) {}
 
                 const savedLocs = localStorage.getItem(`kspos_custom_branch_locations_v2_${suffix}`);
                 customBranchLocations = savedLocs ? (JSON.parse(savedLocs) || []) : [];
@@ -2874,9 +2851,7 @@
                     creditUsed: 0,
                     orders: []
                 };
-            } catch (err) {
-                console.warn('Store scoped data load warning:', err);
-            }
+            } catch (err) {}
         }
 
         function loadAppStateFromLocal() {
@@ -2889,9 +2864,7 @@
                     }
                 }
                 loadStoreScopedShiftState();
-            } catch (err) {
-                console.warn('Local storage restore warning:', err);
-            }
+            } catch (err) {}
         }
 
         function saveRecordToSupabase(tableName, payload) {
@@ -2901,15 +2874,12 @@
                 client.from(tableName).insert([payload]).then(({ error }) => {
                     if (error) console.warn(`Supabase ${tableName} insert note:`, error.message);
                 });
-            } catch (e) {
-                console.warn(`Supabase ${tableName} error:`, e);
-            }
+            } catch (e) {}
         }
 
         let isFirstStartSellingAfterLogin = true;
         let uploadedLogoDataUrl = "";
 
-        // --- ADMIN PAYMENT QR & SUBSCRIPTION CONFIG ---
         let adminPaymentConfig = {
             qrDataUrl: "",
             upiId: "kspos@upi",
@@ -3450,7 +3420,6 @@
             }, 3000);
         }
 
-        // --- SUPER ADMIN & MULTI-TENANT STORE ACCESS CONTROL ---
         const DEFAULT_ALL_FEATURES = [
             'Sell Screen',
             'Order History',
@@ -3470,7 +3439,6 @@
         };
 
         let isDeleteOrderEnabled = true;
-
         let isAdminPinUnlocked = false;
         let isAdminImpersonatingStore = false;
         let currentSessionUser = {
@@ -3607,9 +3575,7 @@
                 if (savedDelToggle !== null) {
                     isDeleteOrderEnabled = savedDelToggle === 'true';
                 }
-            } catch (e) {
-                console.warn('Multi-tenant auth load warning:', e);
-            }
+            } catch (e) {}
         }
 
         async function restoreStoresFromIndexedDBVault() {
@@ -3631,9 +3597,7 @@
                         persistMultiTenantAuthState();
                     }
                 }
-            } catch (e) {
-                console.warn('IndexedDB restore warning:', e);
-            }
+            } catch (e) {}
         }
 
         function persistMultiTenantAuthState() {
@@ -3643,9 +3607,7 @@
                 localStorage.setItem('kspos_delete_order_enabled_v1', String(isDeleteOrderEnabled));
                 saveToIndexedDBVault('rented_stores_vault', rentedStoresList);
                 saveToIndexedDBVault('admin_creds_vault', adminCredentials);
-            } catch (e) {
-                console.warn('Multi-tenant auth save warning:', e);
-            }
+            } catch (e) {}
         }
 
         function applyRolePermissionsToUI() {
@@ -3878,17 +3840,17 @@
                     resetLoginButtonUI();
                     showNotification('Invalid username or password', 'warning');
                 } catch (err) {
-                    console.error('Login handler recovery:', err);
                     resetLoginButtonUI();
                     showNotification('Invalid username or password', 'warning');
                 }
             }, 400);
         }
 
-        // --- REAL-TIME ANYDESK-STYLE LIVE CO-BROWSING / REMOTE SUPPORT ---
+        // --- REAL-TIME ANYDESK-STYLE FULL APP LIVE CO-BROWSING (PHONE <-> DESKTOP) ---
         let liveSupportChannel = null;
         let isApplyingRemoteLiveCommand = false;
         let customerLiveBannerTimeout = null;
+        let lastLiveScrollSyncTs = 0;
 
         function disconnectLiveSupportChannel() {
             if (liveSupportChannel) {
@@ -3913,208 +3875,19 @@
             if (customerLiveBannerTimeout) clearTimeout(customerLiveBannerTimeout);
             customerLiveBannerTimeout = setTimeout(() => {
                 custBanner.classList.add('hidden');
-            }, 6000);
+            }, 9000);
         }
 
-        function spawnLiveTouchPointerAtRatio(xRatio, yRatio) {
+        function showLiveRemoteTouchPointer(xRatio, yRatio) {
             try {
-                const x = Math.max(12, Math.min(window.innerWidth - 12, (Number(xRatio) || 0.5) * window.innerWidth));
-                const y = Math.max(12, Math.min(window.innerHeight - 12, (Number(yRatio) || 0.5) * window.innerHeight));
                 const ring = document.createElement('div');
                 ring.className = 'live-touch-pointer-ring';
-                ring.style.left = `${x}px`;
-                ring.style.top = `${y}px`;
+                ring.style.left = `${Math.round((xRatio || 0.5) * window.innerWidth)}px`;
+                ring.style.top = `${Math.round((yRatio || 0.5) * window.innerHeight)}px`;
+                ring.innerHTML = `<span style="position:absolute;top:-22px;left:50%;transform:translateX(-50%);background:#065f46;color:#fff;font-size:10px;font-weight:700;padding:1px 7px;border-radius:9999px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.25);">Admin • KS POS</span>`;
                 document.body.appendChild(ring);
-
-                const tag = document.createElement('div');
-                tag.className = 'live-touch-pointer-tag';
-                tag.textContent = 'Admin • KS POS';
-                tag.style.left = `${x}px`;
-                tag.style.top = `${y}px`;
-                document.body.appendChild(tag);
-
-                setTimeout(() => {
-                    ring.remove();
-                    tag.remove();
-                }, 950);
+                setTimeout(() => ring.remove(), 900);
             } catch (e) {}
-        }
-
-        function buildLiveFullStateSnapshot() {
-            return {
-                activeShiftState: activeShiftState,
-                pastShiftHistory: pastShiftHistory,
-                posCart: posCart,
-                isRefundExchangeActive: isRefundExchangeActive,
-                refundCartMode: refundCartMode,
-                refundCartItems: refundCartItems,
-                exchangeCartItems: exchangeCartItems,
-                discountConfig: discountConfig,
-                currentCustomerName: currentCustomerName,
-                currentCustomerPhone: currentCustomerPhone,
-                currentCustomerData: currentCustomerData,
-                allCompletedOrders: allCompletedOrders,
-                stockTransfersList: stockTransfersList,
-                customBranchLocations: customBranchLocations,
-                isStockTransferSellMode: isStockTransferSellMode,
-                selectedTransferDestination: selectedTransferDestination,
-                selectedStaffMember: selectedStaffMember,
-                currentPaymentMethod: currentPaymentMethod,
-                isPerYearOn: isPerYearOn,
-                isCustomMonthsOn: isCustomMonthsOn,
-                isOrderHistoryGridView: isOrderHistoryGridView,
-                isStockTransferGridView: isStockTransferGridView,
-                customApplyTaxOn: customApplyTaxOn,
-                isCartSummaryExpanded: isCartSummaryExpanded,
-                orderHistoryFilterFulfillment: orderHistoryFilterFulfillment,
-                orderHistoryFilterDate: orderHistoryFilterDate
-            };
-        }
-
-        function syncToggleSwitchesVisualFromState() {
-            const perYrBtn = document.getElementById('perYearToggleBtn');
-            const perYrThumb = document.getElementById('perYearToggleThumb');
-            if (perYrBtn && perYrThumb) {
-                if (isPerYearOn) {
-                    perYrBtn.classList.remove('bg-slate-300');
-                    perYrBtn.classList.add('bg-sky-500');
-                    perYrThumb.classList.remove('translate-x-0');
-                    perYrThumb.classList.add('translate-x-6');
-                } else {
-                    perYrBtn.classList.remove('bg-sky-500');
-                    perYrBtn.classList.add('bg-slate-300');
-                    perYrThumb.classList.remove('translate-x-6');
-                    perYrThumb.classList.add('translate-x-0');
-                }
-            }
-
-            const custMosBtn = document.getElementById('customMonthsToggleBtn');
-            const custMosThumb = document.getElementById('customMonthsToggleThumb');
-            const custMosBar = document.getElementById('customMonthsBar');
-            if (custMosBtn && custMosThumb && custMosBar) {
-                if (isCustomMonthsOn) {
-                    custMosBtn.classList.remove('bg-slate-300');
-                    custMosBtn.classList.add('bg-sky-500');
-                    custMosThumb.classList.remove('translate-x-0');
-                    custMosThumb.classList.add('translate-x-6');
-                    custMosBar.classList.remove('hidden');
-                } else {
-                    custMosBtn.classList.remove('bg-sky-500');
-                    custMosBtn.classList.add('bg-slate-300');
-                    custMosThumb.classList.remove('translate-x-6');
-                    custMosThumb.classList.add('translate-x-0');
-                    custMosBar.classList.add('hidden');
-                }
-            }
-
-            const ohGridBtn = document.getElementById('orderHistoryGridToggleBtn');
-            const ohGridThumb = document.getElementById('orderHistoryGridToggleThumb');
-            const ohTableWrap = document.getElementById('orderHistoryTableWrapper');
-            const ohGridWrap = document.getElementById('orderHistoryGridWrapper');
-            if (ohGridBtn && ohGridThumb && ohTableWrap && ohGridWrap) {
-                if (isOrderHistoryGridView) {
-                    ohGridBtn.classList.remove('bg-slate-300');
-                    ohGridBtn.classList.add('bg-sky-500');
-                    ohGridThumb.classList.remove('translate-x-0');
-                    ohGridThumb.classList.add('translate-x-5');
-                    ohTableWrap.classList.add('hidden');
-                    ohGridWrap.classList.remove('hidden');
-                } else {
-                    ohGridBtn.classList.remove('bg-sky-500');
-                    ohGridBtn.classList.add('bg-slate-300');
-                    ohGridThumb.classList.remove('translate-x-5');
-                    ohGridThumb.classList.add('translate-x-0');
-                    ohGridWrap.classList.add('hidden');
-                    ohTableWrap.classList.remove('hidden');
-                }
-            }
-
-            const sumBox = document.getElementById('cartSummaryDetailsBox');
-            const sumChev = document.getElementById('cartSummaryChevronIcon');
-            if (sumBox && sumChev) {
-                if (isCartSummaryExpanded) {
-                    sumBox.classList.remove('hidden');
-                    sumChev.style.transform = 'rotate(0deg)';
-                } else {
-                    sumBox.classList.add('hidden');
-                    sumChev.style.transform = 'rotate(-90deg)';
-                }
-            }
-
-            const taxBtn = document.getElementById('customApplyTaxToggleBtn');
-            const taxThumb = document.getElementById('customApplyTaxToggleThumb');
-            if (taxBtn && taxThumb) {
-                if (customApplyTaxOn) {
-                    taxBtn.classList.remove('bg-slate-300');
-                    taxBtn.classList.add('bg-sky-500');
-                    taxThumb.classList.remove('translate-x-0');
-                    taxThumb.classList.add('translate-x-6');
-                } else {
-                    taxBtn.classList.remove('bg-sky-500');
-                    taxBtn.classList.add('bg-slate-300');
-                    taxThumb.classList.remove('translate-x-6');
-                    taxThumb.classList.add('translate-x-0');
-                }
-            }
-
-            updatePlanPricesUI();
-        }
-
-        function applyLiveFullStateSnapshot(snap) {
-            if (!snap || typeof snap !== 'object') return;
-            if (snap.activeShiftState) activeShiftState = snap.activeShiftState;
-            if (Array.isArray(snap.pastShiftHistory)) pastShiftHistory = snap.pastShiftHistory;
-            if (Array.isArray(snap.posCart)) posCart = snap.posCart;
-            if (typeof snap.isRefundExchangeActive === 'boolean') isRefundExchangeActive = snap.isRefundExchangeActive;
-            if (snap.refundCartMode) refundCartMode = snap.refundCartMode;
-            if (Array.isArray(snap.refundCartItems)) refundCartItems = snap.refundCartItems;
-            if (Array.isArray(snap.exchangeCartItems)) exchangeCartItems = snap.exchangeCartItems;
-            if (snap.discountConfig) discountConfig = snap.discountConfig;
-            if (typeof snap.currentCustomerName === 'string') currentCustomerName = snap.currentCustomerName;
-            if (typeof snap.currentCustomerPhone === 'string') currentCustomerPhone = snap.currentCustomerPhone;
-            if (snap.currentCustomerData) currentCustomerData = snap.currentCustomerData;
-            if (Array.isArray(snap.allCompletedOrders)) allCompletedOrders = snap.allCompletedOrders;
-            if (Array.isArray(snap.stockTransfersList)) stockTransfersList = snap.stockTransfersList;
-            if (Array.isArray(snap.customBranchLocations)) customBranchLocations = snap.customBranchLocations;
-            if (typeof snap.isStockTransferSellMode === 'boolean') isStockTransferSellMode = snap.isStockTransferSellMode;
-            if (typeof snap.selectedTransferDestination === 'string') selectedTransferDestination = snap.selectedTransferDestination;
-            if (typeof snap.selectedStaffMember === 'string') selectedStaffMember = snap.selectedStaffMember;
-            if (snap.currentPaymentMethod) currentPaymentMethod = snap.currentPaymentMethod;
-            if (typeof snap.isPerYearOn === 'boolean') isPerYearOn = snap.isPerYearOn;
-            if (typeof snap.isCustomMonthsOn === 'boolean') isCustomMonthsOn = snap.isCustomMonthsOn;
-            if (typeof snap.isOrderHistoryGridView === 'boolean') isOrderHistoryGridView = snap.isOrderHistoryGridView;
-            if (typeof snap.isStockTransferGridView === 'boolean') isStockTransferGridView = snap.isStockTransferGridView;
-            if (typeof snap.customApplyTaxOn === 'boolean') customApplyTaxOn = snap.customApplyTaxOn;
-            if (typeof snap.isCartSummaryExpanded === 'boolean') isCartSummaryExpanded = snap.isCartSummaryExpanded;
-            if (typeof snap.orderHistoryFilterFulfillment === 'string') {
-                orderHistoryFilterFulfillment = snap.orderHistoryFilterFulfillment;
-                const fLabel = document.getElementById('fulfillmentFilterBtnLabel');
-                if (fLabel) fLabel.textContent = `Fulfillment: ${orderHistoryFilterFulfillment}`;
-            }
-            if (typeof snap.orderHistoryFilterDate === 'string') {
-                orderHistoryFilterDate = snap.orderHistoryFilterDate;
-                const dLabel = document.getElementById('applyFilterBtnLabel');
-                if (dLabel) dLabel.textContent = orderHistoryFilterDate || 'Apply Filter';
-            }
-
-            persistAppStateToLocal();
-            persistStockTransfersToLocal();
-            syncToggleSwitchesVisualFromState();
-            updateCustomerCartDisplay();
-            applyStockTransferSellModeUI();
-            renderPOSProducts();
-            renderPOSCart();
-            renderOrderHistoryScreen();
-            renderShiftsScreen();
-            const sdScreen = document.getElementById('shiftsDetailsScreen');
-            if (sdScreen && !sdScreen.classList.contains('page-hidden')) {
-                renderShiftsDetailsScreen();
-            }
-            const modScreen = document.getElementById('sidebarModuleScreen');
-            const modTitle = document.getElementById('sidebarModuleTitleText')?.textContent;
-            if (modScreen && !modScreen.classList.contains('page-hidden') && modTitle === 'Stock Transfer' && !currentViewedTransferId) {
-                openSidebarModuleScreen('Stock Transfer');
-            }
         }
 
         function broadcastLiveSupportCommand(payload) {
@@ -4125,114 +3898,130 @@
                     event: 'admin_live_action',
                     payload: {
                         ...payload,
-                        snapshot: buildLiveFullStateSnapshot(),
                         ts: Date.now()
                     }
                 });
             } catch (e) {}
         }
 
-        function buildUniqueDomSelectorPath(el) {
-            if (!el || el === document.body || el === document.documentElement) return '';
-            if (el.id) return `#${CSS.escape(el.id)}`;
-            const parts = [];
-            let curr = el;
-            while (curr && curr !== document.body && curr.nodeType === 1) {
-                if (curr.id) {
-                    parts.unshift(`#${CSS.escape(curr.id)}`);
-                    break;
-                }
-                const tag = curr.tagName.toLowerCase();
-                let nth = 1;
-                let sib = curr.previousElementSibling;
-                while (sib) {
-                    if (sib.tagName === curr.tagName) nth++;
-                    sib = sib.previousElementSibling;
-                }
-                parts.unshift(`${tag}:nth-of-type(${nth})`);
-                curr = curr.parentElement;
-            }
-            return parts.join(' > ');
-        }
-
-        function triggerManualLiveStatePush() {
+        function pushFullLiveStateNow() {
             if (!isAdminImpersonatingStore) return;
-            const activeEl = document.querySelector('.page-view.page-visible');
-            const currentScr = activeEl ? activeEl.id : 'dashboardScreen';
+            const activeScreenEl = document.querySelector('.page-view.page-visible');
+            const activeScreenId = activeScreenEl ? activeScreenEl.id : 'dashboardScreen';
+            const modTitle = document.getElementById('sidebarModuleTitleText')?.textContent || '';
+
             broadcastLiveSupportCommand({
-                action: 'navigate',
-                screenId: currentScr
+                action: 'fullStateSync',
+                screenId: activeScreenId,
+                moduleName: modTitle,
+                isPerYearOn: isPerYearOn,
+                isCustomMonthsOn: isCustomMonthsOn,
+                isOrderHistoryGridView: isOrderHistoryGridView,
+                isStockTransferGridView: isStockTransferGridView,
+                customApplyTaxOn: customApplyTaxOn,
+                posCart: posCart,
+                activeShiftState: activeShiftState,
+                pastShiftHistory: pastShiftHistory,
+                allCompletedOrders: allCompletedOrders,
+                stockTransfersList: stockTransfersList,
+                samplePOSProducts: samplePOSProducts
             });
-            showNotification('Synced live screen & data to customer!', 'success', 2000);
+            showNotification('Live screen & states synced to customer device!', 'success', 2000);
         }
 
+        function applySemanticLiveToggleStates(data) {
+            if (typeof data.isPerYearOn === 'boolean' && data.isPerYearOn !== isPerYearOn) {
+                togglePerYearSwitch();
+            }
+            if (typeof data.isCustomMonthsOn === 'boolean' && data.isCustomMonthsOn !== isCustomMonthsOn) {
+                toggleCustomMonthsSwitch();
+            }
+            if (typeof data.isOrderHistoryGridView === 'boolean' && data.isOrderHistoryGridView !== isOrderHistoryGridView) {
+                toggleOrderHistoryGridView();
+            }
+            if (typeof data.isStockTransferGridView === 'boolean' && data.isStockTransferGridView !== isStockTransferGridView) {
+                toggleStockTransferGridView();
+            }
+            if (typeof data.customApplyTaxOn === 'boolean' && data.customApplyTaxOn !== customApplyTaxOn) {
+                toggleCustomApplyTax();
+            }
+        }
+
+        function executeSmartLiveTargetClick(data) {
+            let targetEl = null;
+            if (data.elementId) {
+                targetEl = document.getElementById(data.elementId);
+            }
+            if (!targetEl && data.onclickAttr) {
+                const candidates = Array.from(document.querySelectorAll('[onclick]')).filter(el => el.offsetParent !== null);
+                targetEl = candidates.find(el => el.getAttribute('onclick') === data.onclickAttr) ||
+                           candidates.find(el => (el.getAttribute('onclick') || '').includes(data.onclickAttr.split('(')[0]));
+            }
+            if (!targetEl && data.buttonText) {
+                const cleanTxt = data.buttonText.trim();
+                if (cleanTxt.length > 0 && cleanTxt.length <= 45) {
+                    const btns = Array.from(document.querySelectorAll('button, [role="button"], tr[onclick], div[onclick]')).filter(el => el.offsetParent !== null);
+                    targetEl = btns.find(el => (el.textContent || '').trim() === cleanTxt);
+                }
+            }
+            if (targetEl && typeof targetEl.click === 'function') {
+                targetEl.click();
+            }
+        }
+
+        // Global Capture Listeners for 100% Full App Live Control (Clicks, Inputs, Scrolls)
         document.addEventListener('click', (e) => {
-            if (!isAdminImpersonatingStore || isApplyingRemoteLiveCommand || !liveSupportChannel) return;
-            if (e.target && e.target.closest('#adminStoreImpersonationBanner')) return;
-            const xRatio = window.innerWidth > 0 ? (e.clientX / window.innerWidth) : 0.5;
-            const yRatio = window.innerHeight > 0 ? (e.clientY / window.innerHeight) : 0.5;
-            const clickableEl = e.target ? (e.target.closest('button, a, input, select, textarea, tr[onclick], div[onclick], label') || e.target) : null;
-            const domPath = buildUniqueDomSelectorPath(clickableEl);
-            const targetId = clickableEl && clickableEl.id ? clickableEl.id : '';
-            const inlineOnclick = clickableEl && typeof clickableEl.getAttribute === 'function' ? (clickableEl.getAttribute('onclick') || '') : '';
-            const targetText = clickableEl && clickableEl.textContent ? clickableEl.textContent.trim().slice(0, 60) : '';
+            if (!isAdminImpersonatingStore || isApplyingRemoteLiveCommand) return;
+            const target = e.target;
+            if (!target || target.closest('#adminStoreImpersonationBanner')) return;
+
+            const xRatio = e.clientX ? Number((e.clientX / window.innerWidth).toFixed(4)) : 0.5;
+            const yRatio = e.clientY ? Number((e.clientY / window.innerHeight).toFixed(4)) : 0.5;
+
+            const clickable = target.closest('button, [onclick], input[type="checkbox"], input[type="radio"], select, a') || target;
+            const elementId = clickable.id || '';
+            const onclickAttr = clickable.getAttribute ? (clickable.getAttribute('onclick') || '') : '';
+            const buttonText = (clickable.textContent || '').trim().slice(0, 45);
 
             setTimeout(() => {
                 broadcastLiveSupportCommand({
                     action: 'universalClick',
-                    xRatio: xRatio,
-                    yRatio: yRatio,
-                    targetId: targetId,
-                    domPath: domPath,
-                    inlineOnclick: inlineOnclick,
-                    targetText: targetText
+                    xRatio,
+                    yRatio,
+                    elementId,
+                    onclickAttr,
+                    buttonText,
+                    isPerYearOn,
+                    isCustomMonthsOn,
+                    isOrderHistoryGridView,
+                    isStockTransferGridView,
+                    customApplyTaxOn
                 });
-            }, 70);
+            }, 30);
         }, true);
 
         document.addEventListener('input', (e) => {
-            if (!isAdminImpersonatingStore || isApplyingRemoteLiveCommand || !liveSupportChannel) return;
+            if (!isAdminImpersonatingStore || isApplyingRemoteLiveCommand) return;
             const target = e.target;
-            if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
-                const domPath = buildUniqueDomSelectorPath(target);
-                broadcastLiveSupportCommand({
-                    action: 'fieldSync',
-                    fieldId: target.id || '',
-                    domPath: domPath,
-                    value: target.type === 'checkbox' ? target.checked : target.value,
-                    isCheckbox: target.type === 'checkbox'
-                });
-            }
+            if (!target || !target.id) return;
+            if (target.type === 'password') return;
+            broadcastLiveSupportCommand({
+                action: 'universalInput',
+                elementId: target.id,
+                value: target.value
+            });
         }, true);
 
-        let liveScrollThrottleTimer = null;
-        document.addEventListener('scroll', (e) => {
-            if (!isAdminImpersonatingStore || isApplyingRemoteLiveCommand || !liveSupportChannel) return;
-            if (liveScrollThrottleTimer) return;
-            liveScrollThrottleTimer = setTimeout(() => {
-                liveScrollThrottleTimer = null;
-                const target = e.target;
-                if (target === document || target === document.documentElement || target === document.body) {
-                    const maxScrollY = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-                    broadcastLiveSupportCommand({
-                        action: 'scrollSync',
-                        isWindow: true,
-                        scrollYRatio: window.scrollY / maxScrollY
-                    });
-                } else if (target && target.nodeType === 1) {
-                    const domPath = buildUniqueDomSelectorPath(target);
-                    const maxTop = Math.max(1, target.scrollHeight - target.clientHeight);
-                    const maxLeft = Math.max(1, target.scrollWidth - target.clientWidth);
-                    broadcastLiveSupportCommand({
-                        action: 'scrollSync',
-                        isWindow: false,
-                        domPath: domPath,
-                        topRatio: target.scrollTop / maxTop,
-                        leftRatio: target.scrollLeft / maxLeft
-                    });
-                }
-            }, 140);
-        }, true);
+        window.addEventListener('scroll', () => {
+            if (!isAdminImpersonatingStore || isApplyingRemoteLiveCommand) return;
+            const now = Date.now();
+            if (now - lastLiveScrollSyncTs < 180) return;
+            lastLiveScrollSyncTs = now;
+            broadcastLiveSupportCommand({
+                action: 'universalScroll',
+                scrollY: window.scrollY
+            });
+        }, { passive: true });
 
         function connectLiveSupportChannel(storeUsername, isController = false) {
             disconnectLiveSupportChannel();
@@ -4253,64 +4042,39 @@
                         isApplyingRemoteLiveCommand = true;
                         try {
                             showCustomerLiveSupportIndicator();
-                            if (data.action === 'admin_connected') {
-                                showNotification('Admin Live Support Connected!', 'success', 3000);
-                            }
-                            if (typeof data.xRatio === 'number' && typeof data.yRatio === 'number') {
-                                spawnLiveTouchPointerAtRatio(data.xRatio, data.yRatio);
-                            }
-                            if (data.snapshot) {
-                                applyLiveFullStateSnapshot(data.snapshot);
-                            }
                             if (data.action === 'universalClick') {
-                                let targetEl = null;
-                                if (data.targetId) {
-                                    targetEl = document.getElementById(data.targetId);
+                                if (typeof data.xRatio === 'number' && typeof data.yRatio === 'number') {
+                                    showLiveRemoteTouchPointer(data.xRatio, data.yRatio);
                                 }
-                                if (!targetEl && data.inlineOnclick) {
-                                    try {
-                                        const matches = Array.from(document.querySelectorAll('[onclick]')).filter(el => el.getAttribute('onclick') === data.inlineOnclick);
-                                        if (matches.length === 1) {
-                                            targetEl = matches[0];
-                                        } else if (matches.length > 1 && data.targetText) {
-                                            targetEl = matches.find(el => (el.textContent || '').trim().slice(0, 60) === data.targetText) || matches[0];
-                                        }
-                                    } catch (e) {}
+                                applySemanticLiveToggleStates(data);
+                                executeSmartLiveTargetClick(data);
+                            } else if (data.action === 'universalInput' && data.elementId) {
+                                const inp = document.getElementById(data.elementId);
+                                if (inp) {
+                                    inp.value = data.value ?? '';
+                                    inp.dispatchEvent(new Event('input', { bubbles: true }));
                                 }
-                                if (!targetEl && data.domPath) {
-                                    try { targetEl = document.querySelector(data.domPath); } catch (e) {}
+                            } else if (data.action === 'universalScroll' && typeof data.scrollY === 'number') {
+                                window.scrollTo({ top: data.scrollY, behavior: 'smooth' });
+                            } else if (data.action === 'fullStateSync') {
+                                if (Array.isArray(data.posCart)) posCart = data.posCart;
+                                if (data.activeShiftState) activeShiftState = data.activeShiftState;
+                                if (Array.isArray(data.pastShiftHistory)) pastShiftHistory = data.pastShiftHistory;
+                                if (Array.isArray(data.allCompletedOrders)) allCompletedOrders = data.allCompletedOrders;
+                                if (Array.isArray(data.stockTransfersList)) stockTransfersList = data.stockTransfersList;
+                                if (Array.isArray(data.samplePOSProducts)) {
+                                    samplePOSProducts.length = 0;
+                                    data.samplePOSProducts.forEach(p => samplePOSProducts.push(p));
                                 }
-                                if (targetEl && typeof targetEl.click === 'function') {
-                                    targetEl.click();
-                                }
-                            } else if (data.action === 'scrollSync') {
-                                if (data.isWindow) {
-                                    const maxScrollY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-                                    window.scrollTo({ top: (data.scrollYRatio || 0) * maxScrollY, behavior: 'smooth' });
-                                } else if (data.domPath) {
-                                    try {
-                                        const scrollEl = document.querySelector(data.domPath);
-                                        if (scrollEl) {
-                                            const maxTop = Math.max(0, scrollEl.scrollHeight - scrollEl.clientHeight);
-                                            const maxLeft = Math.max(0, scrollEl.scrollWidth - scrollEl.clientWidth);
-                                            scrollEl.scrollTop = (data.topRatio || 0) * maxTop;
-                                            scrollEl.scrollLeft = (data.leftRatio || 0) * maxLeft;
-                                        }
-                                    } catch (e) {}
-                                }
-                            } else if (data.action === 'fieldSync') {
-                                let el = data.fieldId ? document.getElementById(data.fieldId) : null;
-                                if (!el && data.domPath) {
-                                    try { el = document.querySelector(data.domPath); } catch (e) {}
-                                }
-                                if (el) {
-                                    if (data.isCheckbox) {
-                                        el.checked = Boolean(data.value);
-                                        el.dispatchEvent(new Event('change', { bubbles: true }));
-                                    } else if (el.value !== data.value) {
-                                        el.value = data.value;
-                                        el.dispatchEvent(new Event('input', { bubbles: true }));
-                                    }
+                                applySemanticLiveToggleStates(data);
+                                renderPOSProducts();
+                                renderPOSCart();
+                                renderShiftsScreen();
+                                renderOrderHistoryScreen();
+                                if (data.screenId === 'sidebarModuleScreen' && data.moduleName) {
+                                    openSidebarModuleScreen(data.moduleName);
+                                } else if (data.screenId) {
+                                    navigateTo(data.screenId);
                                 }
                             } else if (data.action === 'navigate' && data.screenId) {
                                 navigateTo(data.screenId);
@@ -4356,13 +4120,6 @@
                                 else if (data.type === 'clearCart') clearPOSCart();
                                 else if (data.type === 'switchCartMode' && data.mode) switchCartMode(data.mode);
                                 else if (data.type === 'paymentMethod' && data.method) selectPaymentMethod(data.method);
-                            } else if (data.action === 'shiftControl') {
-                                renderShiftsScreen();
-                                renderPOSCart();
-                                const sdScreen = document.getElementById('shiftsDetailsScreen');
-                                if (sdScreen && !sdScreen.classList.contains('page-hidden')) {
-                                    renderShiftsDetailsScreen();
-                                }
                             }
                         } finally {
                             setTimeout(() => {
@@ -4373,46 +4130,13 @@
                 }
 
                 channel.subscribe((status) => {
-                    if (status === 'SUBSCRIBED') {
-                        if (isController) {
-                            broadcastLiveSupportCommand({ action: 'admin_connected' });
-                            setTimeout(() => {
-                                broadcastLiveSupportCommand({ action: 'navigate', screenId: 'dashboardScreen' });
-                            }, 250);
-                        } else {
-                            try {
-                                channel.send({
-                                    type: 'broadcast',
-                                    event: 'customer_online_ping',
-                                    payload: {
-                                        storeUsername: storeUsername,
-                                        customerSnapshot: buildLiveFullStateSnapshot(),
-                                        ts: Date.now()
-                                    }
-                                });
-                            } catch (e) {}
-                        }
+                    if (status === 'SUBSCRIBED' && isController) {
+                        broadcastLiveSupportCommand({ action: 'navigate', screenId: 'dashboardScreen' });
                     }
                 });
 
-                if (isController) {
-                    channel.on('broadcast', { event: 'customer_online_ping' }, (pingMsg) => {
-                        if (pingMsg?.payload?.customerSnapshot) {
-                            applyLiveFullStateSnapshot(pingMsg.payload.customerSnapshot);
-                        }
-                        const activeEl = document.querySelector('.page-view.page-visible');
-                        const currentScr = activeEl ? activeEl.id : 'dashboardScreen';
-                        broadcastLiveSupportCommand({ action: 'admin_connected' });
-                        setTimeout(() => {
-                            broadcastLiveSupportCommand({ action: 'navigate', screenId: currentScr });
-                        }, 200);
-                    });
-                }
-
                 liveSupportChannel = channel;
-            } catch (e) {
-                console.warn('Live support channel note:', e);
-            }
+            } catch (e) {}
         }
 
         function openStoreAppAsAdmin(storeId) {
@@ -4456,7 +4180,7 @@
 
             connectLiveSupportChannel(store.username, true);
             navigateTo('dashboardScreen');
-            showNotification(`See Store: ${store.storeName} (Live Control Connected)`, 'success', 2500);
+            showNotification(`See Store: ${store.storeName} (Full Live Control Connected)`, 'success', 2500);
         }
 
         function exitStoreImpersonationToAdmin() {
@@ -4894,9 +4618,6 @@
                 persistAppStateToLocal();
                 renderShiftsScreen();
                 renderPOSCart();
-                if (isAdminImpersonatingStore) {
-                    broadcastLiveSupportCommand({ action: 'shiftControl', type: 'openShift' });
-                }
                 if (window.innerWidth < 768) {
                     switchMobilePOSTab('products');
                 }
@@ -5051,7 +4772,9 @@
                     }
                 });
 
+                persistAppStateToLocal();
                 persistStockTransfersToLocal();
+                pushGlobalStockTransferRecord(record);
 
                 if (btn) btn.disabled = false;
                 if (spinner) spinner.classList.add('hidden');
@@ -5087,18 +4810,88 @@
                     const prod = samplePOSProducts.find(p => p.id === rItem.id || p.sku === rItem.sku);
                     if (prod && typeof prod.stock === 'number') {
                         prod.stock = (prod.stock || 0) + (Number(rItem.qty) || 0);
+                    } else {
+                        samplePOSProducts.push({
+                            id: rItem.id || Date.now() + Math.floor(Math.random() * 1000),
+                            name: rItem.name || 'Transferred Item',
+                            variant: rItem.variant || 'Standard',
+                            sku: rItem.sku || `KS-${Date.now().toString().slice(-6)}`,
+                            price: Number(rItem.price || 0),
+                            stock: Number(rItem.qty || 1)
+                        });
                     }
                 });
 
+                persistAppStateToLocal();
                 persistStockTransfersToLocal();
+                pushGlobalStockTransferRecord(record);
+                renderPOSProducts();
 
                 if (btn) btn.disabled = false;
                 if (spinner) spinner.classList.add('hidden');
                 if (btnText) btnText.textContent = 'Receive';
 
                 openSidebarModuleScreen('Stock Transfer');
-                showNotification(`Transfer ${record.transferId} received into ${record.toBranch}!`, 'success');
+                showNotification(`Transfer ${record.transferId} received into ${record.toBranch} inventory!`, 'success');
             }, 3000);
+        }
+
+        function mergeCloudStockTransfersIntoActiveStore(globalList) {
+            if (!Array.isArray(globalList)) return;
+            const isMainAdmin = currentSessionUser && currentSessionUser.role === 'admin' && !isAdminImpersonatingStore;
+            const storeNameLower = (currentSessionUser?.storeName || '').toLowerCase().trim();
+            const usernameLower = (currentSessionUser?.username || '').toLowerCase().trim();
+            const dashLocLower = (document.getElementById('dashboardLocationText')?.textContent || '').toLowerCase().trim();
+
+            globalList.forEach(tr => {
+                if (!tr || !tr.transferId) return;
+                const toBranchLower = (tr.toBranch || '').toLowerCase();
+                const fromBranchLower = (tr.fromBranch || '').toLowerCase();
+                const matchesStore = isMainAdmin ||
+                    (storeNameLower && (toBranchLower.includes(storeNameLower) || fromBranchLower.includes(storeNameLower))) ||
+                    (usernameLower && (toBranchLower.includes(usernameLower) || fromBranchLower.includes(usernameLower))) ||
+                    (dashLocLower && (toBranchLower.includes(dashLocLower) || fromBranchLower.includes(dashLocLower)));
+
+                if (matchesStore) {
+                    const existingIdx = stockTransfersList.findIndex(x => x.transferId === tr.transferId);
+                    if (existingIdx >= 0) {
+                        stockTransfersList[existingIdx] = { ...stockTransfersList[existingIdx], ...tr };
+                    } else {
+                        stockTransfersList.unshift(tr);
+                    }
+                }
+            });
+            persistStockTransfersToLocal();
+        }
+
+        function pushGlobalStockTransferRecord(record) {
+            if (!record || !record.transferId) return;
+            let globalList = [];
+            try {
+                const raw = localStorage.getItem('kspos_global_stock_transfers_v1');
+                globalList = raw ? (JSON.parse(raw) || []) : [];
+            } catch (e) {
+                globalList = [];
+            }
+            const idx = globalList.findIndex(x => x.transferId === record.transferId);
+            if (idx >= 0) {
+                globalList[idx] = record;
+            } else {
+                globalList.unshift(record);
+            }
+            try {
+                localStorage.setItem('kspos_global_stock_transfers_v1', JSON.stringify(globalList));
+            } catch (e) {}
+
+            const client = getSupabaseClient();
+            if (client) {
+                try {
+                    client.from('app_settings').upsert(
+                        [{ setting_key: 'global_stock_transfers_v1', setting_value: JSON.stringify(globalList) }],
+                        { onConflict: 'setting_key' }
+                    ).then(() => {});
+                } catch (e) {}
+            }
         }
 
         function persistStockTransfersToLocal() {
@@ -5106,9 +4899,7 @@
                 const suffix = getStoreStorageSuffix();
                 localStorage.setItem(`kspos_stock_transfers_v2_${suffix}`, JSON.stringify(stockTransfersList));
                 localStorage.setItem(`kspos_custom_branch_locations_v2_${suffix}`, JSON.stringify(customBranchLocations));
-            } catch (e) {
-                console.warn('Stock transfer save warning:', e);
-            }
+            } catch (e) {}
         }
 
         function loadStockTransfersFromLocal() {
@@ -5121,6 +4912,13 @@
                 } else {
                     stockTransfersList = [];
                 }
+                const globalRaw = localStorage.getItem('kspos_global_stock_transfers_v1');
+                if (globalRaw) {
+                    const globalList = JSON.parse(globalRaw);
+                    if (Array.isArray(globalList)) {
+                        mergeCloudStockTransfersIntoActiveStore(globalList);
+                    }
+                }
                 const savedLocs = localStorage.getItem(`kspos_custom_branch_locations_v2_${suffix}`);
                 if (savedLocs) {
                     const parsedLocs = JSON.parse(savedLocs);
@@ -5128,9 +4926,7 @@
                 } else {
                     customBranchLocations = [];
                 }
-            } catch (e) {
-                console.warn('Stock transfer load warning:', e);
-            }
+            } catch (e) {}
         }
 
         function openSidebarModuleScreen(sectionName) {
@@ -6207,12 +6003,30 @@
             try {
                 await restoreStoresFromIndexedDBVault();
                 await syncInitialDataFromSupabase(false);
+                try {
+                    const globalRaw = localStorage.getItem('kspos_global_stock_transfers_v1');
+                    if (globalRaw) {
+                        const globalList = JSON.parse(globalRaw);
+                        if (Array.isArray(globalList)) {
+                            mergeCloudStockTransfersIntoActiveStore(globalList);
+                        }
+                    }
+                } catch (gErr) {}
             } catch (e) {}
 
             setTimeout(() => {
                 try {
                     loadAdminPaymentConfig();
                     loadStoreScopedShiftState();
+                    try {
+                        const globalRaw = localStorage.getItem('kspos_global_stock_transfers_v1');
+                        if (globalRaw) {
+                            const globalList = JSON.parse(globalRaw);
+                            if (Array.isArray(globalList)) {
+                                mergeCloudStockTransfersIntoActiveStore(globalList);
+                            }
+                        }
+                    } catch (gErr) {}
                     if (currentSessionUser.role === 'store' && currentSessionUser.username) {
                         const latestStore = rentedStoresList.find(s => (s.username || '').toLowerCase() === currentSessionUser.username.toLowerCase());
                         if (latestStore && Array.isArray(latestStore.allowedFeatures)) {
@@ -6226,6 +6040,11 @@
                     renderPOSCart();
                     renderOrderHistoryScreen();
                     renderShiftsScreen();
+                    const modScreen = document.getElementById('sidebarModuleScreen');
+                    const modTitle = document.getElementById('sidebarModuleTitleText')?.textContent;
+                    if (modScreen && !modScreen.classList.contains('page-hidden') && (modTitle === 'Stock Transfer' || modTitle === 'KS Inventory')) {
+                        openSidebarModuleScreen(modTitle);
+                    }
                     if (window.lucide) lucide.createIcons();
                 } catch (err) {}
 
@@ -7472,15 +7291,13 @@
 
         function getAllRealTimeBranchLocations() {
             const locSet = new Set();
-            if (currentSessionUser && currentSessionUser.role === 'admin' && !isAdminImpersonatingStore) {
-                (rentedStoresList || []).forEach(st => {
-                    if (st.storeName && st.location) {
-                        locSet.add(`${st.storeName} (${st.location}${st.pincode ? ' - ' + st.pincode : ''})`);
-                    } else if (st.location) {
-                        locSet.add(`${st.location}${st.pincode ? ' - ' + st.pincode : ''}`);
-                    }
-                });
-            }
+            (rentedStoresList || []).forEach(st => {
+                if (st.storeName && st.location) {
+                    locSet.add(`${st.storeName} (${st.location}${st.pincode ? ' - ' + st.pincode : ''})`);
+                } else if (st.location) {
+                    locSet.add(`${st.location}${st.pincode ? ' - ' + st.pincode : ''}`);
+                }
+            });
             (customBranchLocations || []).forEach(loc => {
                 if (loc && loc.trim()) locSet.add(loc.trim());
             });
@@ -7692,9 +7509,13 @@
                 if (overlay) overlay.classList.add('hidden');
 
                 const nowFmt = formatOrderDateTime(new Date());
+                const fromStoreLabel = currentSessionUser?.storeName
+                    ? `${currentSessionUser.storeName} (${document.getElementById('dashboardLocationText')?.textContent.trim() || 'Main Store'})`
+                    : (document.getElementById('dashboardLocationText')?.textContent.trim() || "Main Store");
+
                 const newTransfer = {
                     transferId: `TR-${1001 + stockTransfersList.length}`,
-                    fromBranch: document.getElementById('dashboardLocationText')?.textContent.trim() || "Main Store",
+                    fromBranch: fromStoreLabel,
                     toBranch: selectedTransferDestination,
                     createdAt: nowFmt.fullStr,
                     status: "Pending",
@@ -7711,6 +7532,7 @@
 
                 stockTransfersList.unshift(newTransfer);
                 persistStockTransfersToLocal();
+                pushGlobalStockTransferRecord(newTransfer);
 
                 posCart = [];
                 exitStockTransferSellMode();
@@ -8773,9 +8595,6 @@
             persistAppStateToLocal();
             closeAdjustCashModal();
             renderShiftsDetailsScreen();
-            if (isAdminImpersonatingStore) {
-                broadcastLiveSupportCommand({ action: 'shiftControl', type: 'adjustCash' });
-            }
             showNotification('Cash drawer adjusted successfully', 'success');
         }
 
@@ -8858,20 +8677,20 @@
             salesOrders.forEach(o => {
                 const pm = o.paymentMode;
                 const userStr = o.staff || activeShiftState.cashier || 'Kishore Kumar';
-                const rowClickAttr = `onclick="closeSalesCashListModal(); orderDetailsReturnScreen='shiftsDetailsScreen'; populateOrderDetailsScreen(allCompletedOrders.find(x => x.orderId === '${o.orderId}')); navigateTo('orderDetailsScreen');"`;
+                const rowClick = `closeSalesCashListModal(); orderDetailsReturnScreen='shiftsDetailsScreen'; populateOrderDetailsScreen(allCompletedOrders.find(x => x.orderId === '${o.orderId}')); navigateTo('orderDetailsScreen');`;
 
                 if (o.isRefundExchange) {
-                    const refVal = Number(o.totalRefundValue || 0);
-                    const exchVal = Number(o.totalExchangeValue || 0);
+                    const refVal = Math.abs(o.totalRefundValue || 0);
+                    const exchVal = Math.max(0, o.totalExchangeValue || 0);
 
                     if (refVal > 0 && pm === 'Cash Refund') {
                         const refBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700 border border-red-200">Cash Refund</span>`;
                         rowsHtml.push(`
-                            <tr ${rowClickAttr} class="hover:bg-sky-50/70 cursor-pointer transition-colors">
+                            <tr onclick="${rowClick}" class="hover:bg-red-50/40 cursor-pointer transition-colors">
                                 <td class="py-3.5 px-4 font-bold text-sky-700">${o.orderId} <span class="text-[10px] font-semibold text-red-600">(Refund)</span></td>
                                 <td class="py-3.5 px-4 text-slate-700">${o.dateStr}</td>
                                 <td class="py-3.5 px-4 text-slate-500">${o.timeStr}</td>
-                                <td class="py-3.5 px-4 text-right font-bold text-red-600">-₹${Math.abs(refVal).toFixed(2)}</td>
+                                <td class="py-3.5 px-4 text-right font-bold text-red-600">-₹${refVal.toFixed(2)}</td>
                                 <td class="py-3.5 px-4 text-center">${refBadge}</td>
                                 <td class="py-3.5 px-4 font-medium text-slate-800">${userStr}</td>
                             </tr>
@@ -8881,41 +8700,38 @@
                     if (exchVal > 0) {
                         const exchBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Exchange Sale</span>`;
                         rowsHtml.push(`
-                            <tr ${rowClickAttr} class="hover:bg-sky-50/70 cursor-pointer transition-colors bg-emerald-50/20">
-                                <td class="py-3.5 px-4 font-bold text-sky-700">${o.orderId} <span class="text-[10px] font-semibold text-emerald-700">(Exchange)</span></td>
+                            <tr onclick="${rowClick}" class="hover:bg-emerald-50/40 cursor-pointer transition-colors">
+                                <td class="py-3.5 px-4 font-bold text-sky-700">${o.orderId} <span class="text-[10px] font-semibold text-emerald-700">(Exchange Value)</span></td>
                                 <td class="py-3.5 px-4 text-slate-700">${o.dateStr}</td>
                                 <td class="py-3.5 px-4 text-slate-500">${o.timeStr}</td>
-                                <td class="py-3.5 px-4 text-right font-bold text-emerald-700">+₹${Math.abs(exchVal).toFixed(2)}</td>
+                                <td class="py-3.5 px-4 text-right font-bold text-emerald-700">+₹${exchVal.toFixed(2)}</td>
                                 <td class="py-3.5 px-4 text-center">${exchBadge}</td>
                                 <td class="py-3.5 px-4 font-medium text-slate-800">${userStr}</td>
                             </tr>
                         `);
                     }
-                    return;
+                } else {
+                    let modeBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">${pm}</span>`;
+                    if (pm === 'UPI') {
+                        modeBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800 border border-purple-200">UPI</span>`;
+                    } else if (pm === 'Card') {
+                        modeBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-200">Card</span>`;
+                    } else if (pm === 'Cash Refund') {
+                        modeBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700 border border-red-200">Cash Refund</span>`;
+                    }
+
+                    const displayAmt = pm === 'Cash Refund' ? -Math.abs(o.totalRefundValue || o.total) : o.total;
+                    rowsHtml.push(`
+                        <tr onclick="${rowClick}" class="hover:bg-sky-50/70 cursor-pointer transition-colors">
+                            <td class="py-3.5 px-4 font-bold text-sky-700">${o.orderId}</td>
+                            <td class="py-3.5 px-4 text-slate-700">${o.dateStr}</td>
+                            <td class="py-3.5 px-4 text-slate-500">${o.timeStr}</td>
+                            <td class="py-3.5 px-4 text-right font-bold ${displayAmt < 0 ? 'text-red-600' : 'text-slate-900'}">₹${displayAmt.toFixed(2)}</td>
+                            <td class="py-3.5 px-4 text-center">${modeBadge}</td>
+                            <td class="py-3.5 px-4 font-medium text-slate-800">${userStr}</td>
+                        </tr>
+                    `);
                 }
-
-                let modeBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">${pm}</span>`;
-                if (pm === 'UPI') {
-                    modeBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800 border border-purple-200">UPI</span>`;
-                } else if (pm === 'Card') {
-                    modeBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-200">Card</span>`;
-                } else if (pm === 'Cash Refund') {
-                    modeBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700 border border-red-200">Cash Refund</span>`;
-                }
-
-                const totalAmt = Number(o.total || 0);
-                const displayAmt = pm === 'Cash Refund' ? -Math.abs(o.totalRefundValue || totalAmt) : totalAmt;
-
-                rowsHtml.push(`
-                    <tr ${rowClickAttr} class="hover:bg-sky-50/70 cursor-pointer transition-colors">
-                        <td class="py-3.5 px-4 font-bold text-sky-700">${o.orderId}</td>
-                        <td class="py-3.5 px-4 text-slate-700">${o.dateStr}</td>
-                        <td class="py-3.5 px-4 text-slate-500">${o.timeStr}</td>
-                        <td class="py-3.5 px-4 text-right font-bold ${displayAmt < 0 ? 'text-red-600' : 'text-slate-900'}">₹${displayAmt.toFixed(2)}</td>
-                        <td class="py-3.5 px-4 text-center">${modeBadge}</td>
-                        <td class="py-3.5 px-4 font-medium text-slate-800">${userStr}</td>
-                    </tr>
-                `);
             });
             tbody.innerHTML = rowsHtml.join('');
             if (window.lucide) lucide.createIcons();
@@ -9018,32 +8834,29 @@
                 tbody.innerHTML = `<tr><td colspan="7" class="py-10 px-4 text-center text-xs sm:text-sm text-slate-500 font-medium">No sales or store credit orders recorded in this shift yet.</td></tr>`;
                 return;
             }
-            const totalRowsHtml = [];
+            const rowsHtml = [];
             shiftOrders.forEach(o => {
                 const pm = o.paymentMode;
-                const isStoreCreditOrder = pm === 'Store Credit' || (o.storeCreditUsed || 0) > 0 || (o.storeCreditGiven || 0) > 0;
-                const categoryLabel = pm === 'Store Credit'
-                    ? 'Store Credit'
-                    : (isStoreCreditOrder ? 'Sales Cash + Store Credit' : 'Sales Cash');
                 const userStr = o.staff || activeShiftState.cashier || 'Kishore Kumar';
-                const rowClickAttr = `onclick="closeTotalSalesListModal(); orderDetailsReturnScreen='shiftsDetailsScreen'; populateOrderDetailsScreen(allCompletedOrders.find(x => x.orderId === '${o.orderId}')); navigateTo('orderDetailsScreen');"`;
+                const rowClick = `closeTotalSalesListModal(); orderDetailsReturnScreen='shiftsDetailsScreen'; populateOrderDetailsScreen(allCompletedOrders.find(x => x.orderId === '${o.orderId}')); navigateTo('orderDetailsScreen');`;
 
                 if (o.isRefundExchange) {
-                    const refVal = Number(o.totalRefundValue || 0);
-                    const exchVal = Number(o.totalExchangeValue || 0);
+                    const refVal = Math.abs(o.totalRefundValue || 0);
+                    const exchVal = Math.max(0, o.totalExchangeValue || 0);
 
                     if (refVal > 0) {
-                        const refBadge = pm === 'Store Credit'
+                        const isScRef = pm === 'Store Credit';
+                        const refBadge = isScRef
                             ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">Store Credit</span>`
                             : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700 border border-red-200">Cash Refund</span>`;
-                        totalRowsHtml.push(`
-                            <tr ${rowClickAttr} class="hover:bg-sky-50/70 cursor-pointer transition-colors">
+                        rowsHtml.push(`
+                            <tr onclick="${rowClick}" class="hover:bg-red-50/40 cursor-pointer transition-colors">
                                 <td class="py-3.5 px-4 font-bold text-sky-700">${o.orderId} <span class="text-[10px] font-semibold text-red-600">(Refund)</span></td>
                                 <td class="py-3.5 px-4 text-slate-700">${o.dateStr}</td>
                                 <td class="py-3.5 px-4 text-slate-500">${o.timeStr}</td>
-                                <td class="py-3.5 px-4 font-semibold text-slate-700">${pm === 'Store Credit' ? 'Store Credit' : 'Sales Cash'}</td>
+                                <td class="py-3.5 px-4 font-semibold text-red-700">${isScRef ? 'Store Credit Refund' : 'Refund'}</td>
                                 <td class="py-3.5 px-4 text-center">${refBadge}</td>
-                                <td class="py-3.5 px-4 text-right font-bold text-red-600">-₹${Math.abs(refVal).toFixed(2)}</td>
+                                <td class="py-3.5 px-4 text-right font-bold text-red-600">-₹${refVal.toFixed(2)}</td>
                                 <td class="py-3.5 px-4 font-medium text-slate-800">${userStr}</td>
                             </tr>
                         `);
@@ -9051,50 +8864,54 @@
 
                     if (exchVal > 0) {
                         const exchBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Exchange Sale</span>`;
-                        totalRowsHtml.push(`
-                            <tr ${rowClickAttr} class="hover:bg-sky-50/70 cursor-pointer transition-colors bg-emerald-50/20">
-                                <td class="py-3.5 px-4 font-bold text-sky-700">${o.orderId} <span class="text-[10px] font-semibold text-emerald-700">(Exchange)</span></td>
+                        rowsHtml.push(`
+                            <tr onclick="${rowClick}" class="hover:bg-emerald-50/40 cursor-pointer transition-colors">
+                                <td class="py-3.5 px-4 font-bold text-sky-700">${o.orderId} <span class="text-[10px] font-semibold text-emerald-700">(Exchange Value)</span></td>
                                 <td class="py-3.5 px-4 text-slate-700">${o.dateStr}</td>
                                 <td class="py-3.5 px-4 text-slate-500">${o.timeStr}</td>
-                                <td class="py-3.5 px-4 font-semibold text-slate-700">Sales Cash</td>
+                                <td class="py-3.5 px-4 font-semibold text-emerald-700">Exchange Sale</td>
                                 <td class="py-3.5 px-4 text-center">${exchBadge}</td>
-                                <td class="py-3.5 px-4 text-right font-bold text-emerald-700">+₹${Math.abs(exchVal).toFixed(2)}</td>
+                                <td class="py-3.5 px-4 text-right font-bold text-emerald-700">+₹${exchVal.toFixed(2)}</td>
                                 <td class="py-3.5 px-4 font-medium text-slate-800">${userStr}</td>
                             </tr>
                         `);
                     }
-                    return;
+                } else {
+                    const isStoreCreditOrder = pm === 'Store Credit' || (o.storeCreditUsed || 0) > 0 || (o.storeCreditGiven || 0) > 0;
+                    const categoryLabel = pm === 'Store Credit'
+                        ? 'Store Credit'
+                        : (isStoreCreditOrder ? 'Sales Cash + Store Credit' : 'Sales Cash');
+
+                    let modeBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">${pm}</span>`;
+                    if (pm === 'UPI') {
+                        modeBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800 border border-purple-200">UPI</span>`;
+                    } else if (pm === 'Card') {
+                        modeBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-200">Card</span>`;
+                    } else if (pm === 'Cash Refund') {
+                        modeBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700 border border-red-200">Cash Refund</span>`;
+                    } else if (pm === 'Store Credit') {
+                        modeBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">Store Credit</span>`;
+                    }
+
+                    const grossOrderTotal = o.total + (o.storeCreditUsed || 0);
+                    const displayTotalVal = (pm === 'Cash Refund' || pm === 'Store Credit')
+                        ? -Math.abs(o.totalRefundValue || grossOrderTotal)
+                        : grossOrderTotal;
+
+                    rowsHtml.push(`
+                        <tr onclick="${rowClick}" class="hover:bg-sky-50/70 cursor-pointer transition-colors">
+                            <td class="py-3.5 px-4 font-bold text-sky-700">${o.orderId}</td>
+                            <td class="py-3.5 px-4 text-slate-700">${o.dateStr}</td>
+                            <td class="py-3.5 px-4 text-slate-500">${o.timeStr}</td>
+                            <td class="py-3.5 px-4 font-semibold text-slate-700">${categoryLabel}</td>
+                            <td class="py-3.5 px-4 text-center">${modeBadge}</td>
+                            <td class="py-3.5 px-4 text-right font-bold ${displayTotalVal < 0 ? 'text-red-600' : 'text-slate-900'}">₹${displayTotalVal.toFixed(2)}</td>
+                            <td class="py-3.5 px-4 font-medium text-slate-800">${userStr}</td>
+                        </tr>
+                    `);
                 }
-
-                let modeBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">${pm}</span>`;
-                if (pm === 'UPI') {
-                    modeBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800 border border-purple-200">UPI</span>`;
-                } else if (pm === 'Card') {
-                    modeBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-200">Card</span>`;
-                } else if (pm === 'Cash Refund') {
-                    modeBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700 border border-red-200">Cash Refund</span>`;
-                } else if (pm === 'Store Credit') {
-                    modeBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">Store Credit</span>`;
-                }
-
-                const grossOrderTotal = Number(o.total || 0) + (o.storeCreditUsed || 0);
-                const displayTotalVal = (pm === 'Cash Refund' || pm === 'Store Credit')
-                    ? -Math.abs(o.totalRefundValue || grossOrderTotal)
-                    : grossOrderTotal;
-
-                totalRowsHtml.push(`
-                    <tr ${rowClickAttr} class="hover:bg-sky-50/70 cursor-pointer transition-colors">
-                        <td class="py-3.5 px-4 font-bold text-sky-700">${o.orderId}</td>
-                        <td class="py-3.5 px-4 text-slate-700">${o.dateStr}</td>
-                        <td class="py-3.5 px-4 text-slate-500">${o.timeStr}</td>
-                        <td class="py-3.5 px-4 font-semibold text-slate-700">${categoryLabel}</td>
-                        <td class="py-3.5 px-4 text-center">${modeBadge}</td>
-                        <td class="py-3.5 px-4 text-right font-bold ${displayTotalVal < 0 ? 'text-red-600' : 'text-slate-900'}">₹${displayTotalVal.toFixed(2)}</td>
-                        <td class="py-3.5 px-4 font-medium text-slate-800">${userStr}</td>
-                    </tr>
-                `);
             });
-            tbody.innerHTML = totalRowsHtml.join('');
+            tbody.innerHTML = rowsHtml.join('');
             if (window.lucide) lucide.createIcons();
         }
 
@@ -9260,9 +9077,6 @@
 
                 closeShiftActionModal();
                 navigateTo('shiftsScreen');
-                if (isAdminImpersonatingStore) {
-                    broadcastLiveSupportCommand({ action: 'shiftControl', type: 'closeShift' });
-                }
                 showNotification('Shift closed & added to Closed History', 'success');
             }, 3000);
         }
@@ -9295,9 +9109,6 @@
             persistAppStateToLocal();
             closeShiftActionModal();
             navigateTo('shiftsScreen');
-            if (isAdminImpersonatingStore) {
-                broadcastLiveSupportCommand({ action: 'shiftControl', type: 'openShift' });
-            }
             showNotification('Open shift successful', 'success');
         }
 
@@ -9386,9 +9197,7 @@
                     } else {
                         localStorage.removeItem('kspos_official_brand_logo_v1');
                     }
-                } catch (e) {
-                    console.warn('Brand logo local save warning:', e);
-                }
+                } catch (e) {}
             }
 
             const effectiveSrc = uploadedLogoDataUrl || './IMG_8948.jpeg';
@@ -9510,25 +9319,6 @@
             }
         }
 
-        function triggerSamePageThreeSecondRefreshOverlay() {
-            const resumeOverlay = document.getElementById('appResumeSyncOverlay');
-            if (!resumeOverlay) return;
-            const labelEl = resumeOverlay.querySelector('p');
-            if (labelEl) labelEl.textContent = 'Refreshing page...';
-            resumeOverlay.classList.remove('hidden', 'opacity-0');
-            resumeOverlay.classList.add('flex');
-
-            setTimeout(() => {
-                resumeOverlay.classList.add('opacity-0');
-                setTimeout(() => {
-                    resumeOverlay.classList.add('hidden');
-                    resumeOverlay.classList.remove('flex', 'opacity-0');
-                    if (labelEl) labelEl.textContent = 'Syncing store data...';
-                }, 280);
-            }, 3000);
-        }
-
-        // Exact 3-second launch splash timer for both Browser & Home Screen Standalone App
         let splashDismissScheduled = false;
         function scheduleExactThreeSecondSplashDismiss() {
             if (splashDismissScheduled) return;
@@ -9537,7 +9327,6 @@
         }
         scheduleExactThreeSecondSplashDismiss();
 
-        // Listen for instant cross-tab / cross-window store registrations & updates (without disrupting open inputs)
         window.addEventListener('storage', (e) => {
             if (e && (e.key === 'kspos_rented_stores_v2' || e.key === 'kspos_last_store_sync_ping')) {
                 loadMultiTenantAuthState();
