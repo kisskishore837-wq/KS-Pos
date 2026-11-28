@@ -215,15 +215,31 @@
 
         .live-touch-pointer-ring {
             position: fixed;
-            width: 38px;
-            height: 38px;
+            width: 42px;
+            height: 42px;
             border-radius: 9999px;
             border: 3px solid #10b981;
-            background: rgba(16, 185, 129, 0.22);
-            box-shadow: 0 0 18px rgba(16, 185, 129, 0.65);
+            background: rgba(16, 185, 129, 0.24);
+            box-shadow: 0 0 22px rgba(16, 185, 129, 0.72);
             pointer-events: none;
             z-index: 9999;
-            animation: livePointerRipple 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            animation: livePointerRipple 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .live-touch-pointer-tag {
+            position: fixed;
+            transform: translate(16px, -24px);
+            background: #065f46;
+            color: #ffffff;
+            border: 1px solid #34d399;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 9999px;
+            box-shadow: 0 6px 16px rgba(6, 95, 70, 0.35);
+            pointer-events: none;
+            z-index: 10000;
+            white-space: nowrap;
         }
     </style>
 </head>
@@ -254,9 +270,9 @@
     </div>
 
     <!-- CUSTOMER LIVE SUPPORT INDICATOR BANNER (VISIBLE WHEN ADMIN IS CONTROLLING LIVE) -->
-    <div id="customerLiveSupportBanner" class="hidden fixed top-2.5 right-3 z-[84] rounded-full bg-emerald-600/95 backdrop-blur-md border border-emerald-300 text-white px-3 py-1 shadow-lg flex items-center gap-1.5 text-[11px] font-bold">
+    <div id="customerLiveSupportBanner" class="hidden fixed top-2.5 right-3 z-[84] rounded-full bg-emerald-600/95 backdrop-blur-md border border-emerald-300 text-white px-3.5 py-1.5 shadow-xl flex items-center gap-2 text-[11px] font-bold">
         <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
-        <span>Admin Live Support Active</span>
+        <span>KS POS Live Co-Browsing • Admin Connected</span>
     </div>
 
     <!-- APP LAUNCH SPLASH SCREEN (3 SECONDS WHITE SPINNER) -->
@@ -3902,14 +3918,25 @@
 
         function spawnLiveTouchPointerAtRatio(xRatio, yRatio) {
             try {
-                const x = Math.max(8, Math.min(window.innerWidth - 8, (Number(xRatio) || 0.5) * window.innerWidth));
-                const y = Math.max(8, Math.min(window.innerHeight - 8, (Number(yRatio) || 0.5) * window.innerHeight));
+                const x = Math.max(12, Math.min(window.innerWidth - 12, (Number(xRatio) || 0.5) * window.innerWidth));
+                const y = Math.max(12, Math.min(window.innerHeight - 12, (Number(yRatio) || 0.5) * window.innerHeight));
                 const ring = document.createElement('div');
                 ring.className = 'live-touch-pointer-ring';
                 ring.style.left = `${x}px`;
                 ring.style.top = `${y}px`;
                 document.body.appendChild(ring);
-                setTimeout(() => ring.remove(), 900);
+
+                const tag = document.createElement('div');
+                tag.className = 'live-touch-pointer-tag';
+                tag.textContent = 'Admin • KS POS';
+                tag.style.left = `${x}px`;
+                tag.style.top = `${y}px`;
+                document.body.appendChild(tag);
+
+                setTimeout(() => {
+                    ring.remove();
+                    tag.remove();
+                }, 950);
             } catch (e) {}
         }
 
@@ -3932,8 +3959,105 @@
                 isStockTransferSellMode: isStockTransferSellMode,
                 selectedTransferDestination: selectedTransferDestination,
                 selectedStaffMember: selectedStaffMember,
-                currentPaymentMethod: currentPaymentMethod
+                currentPaymentMethod: currentPaymentMethod,
+                isPerYearOn: isPerYearOn,
+                isCustomMonthsOn: isCustomMonthsOn,
+                isOrderHistoryGridView: isOrderHistoryGridView,
+                isStockTransferGridView: isStockTransferGridView,
+                customApplyTaxOn: customApplyTaxOn,
+                isCartSummaryExpanded: isCartSummaryExpanded,
+                orderHistoryFilterFulfillment: orderHistoryFilterFulfillment,
+                orderHistoryFilterDate: orderHistoryFilterDate
             };
+        }
+
+        function syncToggleSwitchesVisualFromState() {
+            const perYrBtn = document.getElementById('perYearToggleBtn');
+            const perYrThumb = document.getElementById('perYearToggleThumb');
+            if (perYrBtn && perYrThumb) {
+                if (isPerYearOn) {
+                    perYrBtn.classList.remove('bg-slate-300');
+                    perYrBtn.classList.add('bg-sky-500');
+                    perYrThumb.classList.remove('translate-x-0');
+                    perYrThumb.classList.add('translate-x-6');
+                } else {
+                    perYrBtn.classList.remove('bg-sky-500');
+                    perYrBtn.classList.add('bg-slate-300');
+                    perYrThumb.classList.remove('translate-x-6');
+                    perYrThumb.classList.add('translate-x-0');
+                }
+            }
+
+            const custMosBtn = document.getElementById('customMonthsToggleBtn');
+            const custMosThumb = document.getElementById('customMonthsToggleThumb');
+            const custMosBar = document.getElementById('customMonthsBar');
+            if (custMosBtn && custMosThumb && custMosBar) {
+                if (isCustomMonthsOn) {
+                    custMosBtn.classList.remove('bg-slate-300');
+                    custMosBtn.classList.add('bg-sky-500');
+                    custMosThumb.classList.remove('translate-x-0');
+                    custMosThumb.classList.add('translate-x-6');
+                    custMosBar.classList.remove('hidden');
+                } else {
+                    custMosBtn.classList.remove('bg-sky-500');
+                    custMosBtn.classList.add('bg-slate-300');
+                    custMosThumb.classList.remove('translate-x-6');
+                    custMosThumb.classList.add('translate-x-0');
+                    custMosBar.classList.add('hidden');
+                }
+            }
+
+            const ohGridBtn = document.getElementById('orderHistoryGridToggleBtn');
+            const ohGridThumb = document.getElementById('orderHistoryGridToggleThumb');
+            const ohTableWrap = document.getElementById('orderHistoryTableWrapper');
+            const ohGridWrap = document.getElementById('orderHistoryGridWrapper');
+            if (ohGridBtn && ohGridThumb && ohTableWrap && ohGridWrap) {
+                if (isOrderHistoryGridView) {
+                    ohGridBtn.classList.remove('bg-slate-300');
+                    ohGridBtn.classList.add('bg-sky-500');
+                    ohGridThumb.classList.remove('translate-x-0');
+                    ohGridThumb.classList.add('translate-x-5');
+                    ohTableWrap.classList.add('hidden');
+                    ohGridWrap.classList.remove('hidden');
+                } else {
+                    ohGridBtn.classList.remove('bg-sky-500');
+                    ohGridBtn.classList.add('bg-slate-300');
+                    ohGridThumb.classList.remove('translate-x-5');
+                    ohGridThumb.classList.add('translate-x-0');
+                    ohGridWrap.classList.add('hidden');
+                    ohTableWrap.classList.remove('hidden');
+                }
+            }
+
+            const sumBox = document.getElementById('cartSummaryDetailsBox');
+            const sumChev = document.getElementById('cartSummaryChevronIcon');
+            if (sumBox && sumChev) {
+                if (isCartSummaryExpanded) {
+                    sumBox.classList.remove('hidden');
+                    sumChev.style.transform = 'rotate(0deg)';
+                } else {
+                    sumBox.classList.add('hidden');
+                    sumChev.style.transform = 'rotate(-90deg)';
+                }
+            }
+
+            const taxBtn = document.getElementById('customApplyTaxToggleBtn');
+            const taxThumb = document.getElementById('customApplyTaxToggleThumb');
+            if (taxBtn && taxThumb) {
+                if (customApplyTaxOn) {
+                    taxBtn.classList.remove('bg-slate-300');
+                    taxBtn.classList.add('bg-sky-500');
+                    taxThumb.classList.remove('translate-x-0');
+                    taxThumb.classList.add('translate-x-6');
+                } else {
+                    taxBtn.classList.remove('bg-sky-500');
+                    taxBtn.classList.add('bg-slate-300');
+                    taxThumb.classList.remove('translate-x-6');
+                    taxThumb.classList.add('translate-x-0');
+                }
+            }
+
+            updatePlanPricesUI();
         }
 
         function applyLiveFullStateSnapshot(snap) {
@@ -3956,9 +4080,26 @@
             if (typeof snap.selectedTransferDestination === 'string') selectedTransferDestination = snap.selectedTransferDestination;
             if (typeof snap.selectedStaffMember === 'string') selectedStaffMember = snap.selectedStaffMember;
             if (snap.currentPaymentMethod) currentPaymentMethod = snap.currentPaymentMethod;
+            if (typeof snap.isPerYearOn === 'boolean') isPerYearOn = snap.isPerYearOn;
+            if (typeof snap.isCustomMonthsOn === 'boolean') isCustomMonthsOn = snap.isCustomMonthsOn;
+            if (typeof snap.isOrderHistoryGridView === 'boolean') isOrderHistoryGridView = snap.isOrderHistoryGridView;
+            if (typeof snap.isStockTransferGridView === 'boolean') isStockTransferGridView = snap.isStockTransferGridView;
+            if (typeof snap.customApplyTaxOn === 'boolean') customApplyTaxOn = snap.customApplyTaxOn;
+            if (typeof snap.isCartSummaryExpanded === 'boolean') isCartSummaryExpanded = snap.isCartSummaryExpanded;
+            if (typeof snap.orderHistoryFilterFulfillment === 'string') {
+                orderHistoryFilterFulfillment = snap.orderHistoryFilterFulfillment;
+                const fLabel = document.getElementById('fulfillmentFilterBtnLabel');
+                if (fLabel) fLabel.textContent = `Fulfillment: ${orderHistoryFilterFulfillment}`;
+            }
+            if (typeof snap.orderHistoryFilterDate === 'string') {
+                orderHistoryFilterDate = snap.orderHistoryFilterDate;
+                const dLabel = document.getElementById('applyFilterBtnLabel');
+                if (dLabel) dLabel.textContent = orderHistoryFilterDate || 'Apply Filter';
+            }
 
             persistAppStateToLocal();
             persistStockTransfersToLocal();
+            syncToggleSwitchesVisualFromState();
             updateCustomerCartDisplay();
             applyStockTransferSellModeUI();
             renderPOSProducts();
@@ -3968,6 +4109,11 @@
             const sdScreen = document.getElementById('shiftsDetailsScreen');
             if (sdScreen && !sdScreen.classList.contains('page-hidden')) {
                 renderShiftsDetailsScreen();
+            }
+            const modScreen = document.getElementById('sidebarModuleScreen');
+            const modTitle = document.getElementById('sidebarModuleTitleText')?.textContent;
+            if (modScreen && !modScreen.classList.contains('page-hidden') && modTitle === 'Stock Transfer' && !currentViewedTransferId) {
+                openSidebarModuleScreen('Stock Transfer');
             }
         }
 
@@ -4027,17 +4173,21 @@
             const yRatio = window.innerHeight > 0 ? (e.clientY / window.innerHeight) : 0.5;
             const clickableEl = e.target ? (e.target.closest('button, a, input, select, textarea, tr[onclick], div[onclick], label') || e.target) : null;
             const domPath = buildUniqueDomSelectorPath(clickableEl);
+            const targetId = clickableEl && clickableEl.id ? clickableEl.id : '';
             const inlineOnclick = clickableEl && typeof clickableEl.getAttribute === 'function' ? (clickableEl.getAttribute('onclick') || '') : '';
+            const targetText = clickableEl && clickableEl.textContent ? clickableEl.textContent.trim().slice(0, 60) : '';
 
             setTimeout(() => {
                 broadcastLiveSupportCommand({
                     action: 'universalClick',
                     xRatio: xRatio,
                     yRatio: yRatio,
+                    targetId: targetId,
                     domPath: domPath,
-                    inlineOnclick: inlineOnclick
+                    inlineOnclick: inlineOnclick,
+                    targetText: targetText
                 });
-            }, 60);
+            }, 70);
         }, true);
 
         document.addEventListener('input', (e) => {
@@ -4114,13 +4264,21 @@
                             }
                             if (data.action === 'universalClick') {
                                 let targetEl = null;
-                                if (data.domPath) {
-                                    try { targetEl = document.querySelector(data.domPath); } catch (e) {}
+                                if (data.targetId) {
+                                    targetEl = document.getElementById(data.targetId);
                                 }
                                 if (!targetEl && data.inlineOnclick) {
                                     try {
-                                        targetEl = Array.from(document.querySelectorAll('[onclick]')).find(el => el.getAttribute('onclick') === data.inlineOnclick);
+                                        const matches = Array.from(document.querySelectorAll('[onclick]')).filter(el => el.getAttribute('onclick') === data.inlineOnclick);
+                                        if (matches.length === 1) {
+                                            targetEl = matches[0];
+                                        } else if (matches.length > 1 && data.targetText) {
+                                            targetEl = matches.find(el => (el.textContent || '').trim().slice(0, 60) === data.targetText) || matches[0];
+                                        }
                                     } catch (e) {}
+                                }
+                                if (!targetEl && data.domPath) {
+                                    try { targetEl = document.querySelector(data.domPath); } catch (e) {}
                                 }
                                 if (targetEl && typeof targetEl.click === 'function') {
                                     targetEl.click();
