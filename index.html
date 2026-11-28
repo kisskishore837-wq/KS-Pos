@@ -3841,18 +3841,19 @@
                     showNotification('Invalid username or password', 'warning');
                 } catch (err) {
                     resetLoginButtonUI();
-                    showNotification('Invalid username or password', 'warning');
+                    showNotification('Login error occurred. Please try again.', 'warning');
                 }
-            }, 400);
+            }, 900);
         }
 
-        // --- REAL-TIME ANYDESK-STYLE FULL APP LIVE CO-BROWSING (PHONE <-> DESKTOP) ---
+        // --- REAL-TIME LIVE REMOTE SUPPORT & FULL APP CONTROL (ADMIN -> CUSTOMER STORE) ---
         let liveSupportChannel = null;
         let isApplyingRemoteLiveCommand = false;
-        let customerLiveBannerTimeout = null;
         let lastLiveScrollSyncTs = 0;
 
         function disconnectLiveSupportChannel() {
+            const custBanner = document.getElementById('customerLiveSupportBanner');
+            if (custBanner) custBanner.classList.add('hidden');
             if (liveSupportChannel) {
                 try {
                     const client = getSupabaseClient();
@@ -3864,47 +3865,39 @@
                 } catch (e) {}
                 liveSupportChannel = null;
             }
-            const custBanner = document.getElementById('customerLiveSupportBanner');
-            if (custBanner) custBanner.classList.add('hidden');
         }
 
-        function showCustomerLiveSupportIndicator() {
-            const custBanner = document.getElementById('customerLiveSupportBanner');
-            if (!custBanner) return;
-            custBanner.classList.remove('hidden');
-            if (customerLiveBannerTimeout) clearTimeout(customerLiveBannerTimeout);
-            customerLiveBannerTimeout = setTimeout(() => {
-                custBanner.classList.add('hidden');
-            }, 9000);
+        function broadcastLiveSupportCommand(payload) {
+            if (!isAdminImpersonatingStore || !liveSupportChannel || isApplyingRemoteLiveCommand) return;
+            try {
+                liveSupportChannel.send({
+                    type: 'broadcast',
+                    event: 'admin_live_action',
+                    payload: payload
+                });
+            } catch (e) {}
         }
 
         function showLiveRemoteTouchPointer(xRatio, yRatio) {
             try {
                 const ring = document.createElement('div');
                 ring.className = 'live-touch-pointer-ring';
-                ring.style.left = `${Math.round((xRatio || 0.5) * window.innerWidth)}px`;
-                ring.style.top = `${Math.round((yRatio || 0.5) * window.innerHeight)}px`;
-                ring.innerHTML = `<span style="position:absolute;top:-22px;left:50%;transform:translateX(-50%);background:#065f46;color:#fff;font-size:10px;font-weight:700;padding:1px 7px;border-radius:9999px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.25);">Admin • KS POS</span>`;
+                ring.style.left = `${Math.round(xRatio * window.innerWidth)}px`;
+                ring.style.top = `${Math.round(yRatio * window.innerHeight)}px`;
+                ring.innerHTML = `<span style="position:absolute;top:-22px;left:50%;transform:translateX(-50%);background:#065f46;color:#fff;font-size:9px;font-weight:800;padding:1px 6px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.2);">Admin • KS POS</span>`;
                 document.body.appendChild(ring);
                 setTimeout(() => ring.remove(), 900);
             } catch (e) {}
         }
 
-        function broadcastLiveSupportCommand(payload) {
-            if (!isAdminImpersonatingStore || isApplyingRemoteLiveCommand || !liveSupportChannel) return;
-            try {
-                liveSupportChannel.send({
-                    type: 'broadcast',
-                    event: 'admin_live_action',
-                    payload: {
-                        ...payload,
-                        ts: Date.now()
-                    }
-                });
-            } catch (e) {}
+        function showCustomerLiveSupportIndicator() {
+            const custBanner = document.getElementById('customerLiveSupportBanner');
+            if (custBanner) {
+                custBanner.classList.remove('hidden');
+            }
         }
 
-        function pushFullLiveStateNow() {
+        function pushFullLiveStateNow(silent = false) {
             if (!isAdminImpersonatingStore) return;
             const activeScreenEl = document.querySelector('.page-view.page-visible');
             const activeScreenId = activeScreenEl ? activeScreenEl.id : 'dashboardScreen';
@@ -3919,14 +3912,26 @@
                 isOrderHistoryGridView: isOrderHistoryGridView,
                 isStockTransferGridView: isStockTransferGridView,
                 customApplyTaxOn: customApplyTaxOn,
+                orderHistoryFilterDate: orderHistoryFilterDate,
+                orderHistoryFilterFulfillment: orderHistoryFilterFulfillment,
+                orderHistorySearchQuery: orderHistorySearchQuery,
+                shiftsDateFilter: shiftsDateFilter,
+                isCartSummaryExpanded: isCartSummaryExpanded,
                 posCart: posCart,
+                refundCartItems: refundCartItems,
+                exchangeCartItems: exchangeCartItems,
+                isRefundExchangeActive: isRefundExchangeActive,
+                refundCartMode: refundCartMode,
+                discountConfig: discountConfig,
                 activeShiftState: activeShiftState,
                 pastShiftHistory: pastShiftHistory,
                 allCompletedOrders: allCompletedOrders,
                 stockTransfersList: stockTransfersList,
                 samplePOSProducts: samplePOSProducts
             });
-            showNotification('Live screen & states synced to customer device!', 'success', 2000);
+            if (!silent) {
+                showNotification('Live screen & states synced to customer device!', 'success', 2000);
+            }
         }
 
         function applySemanticLiveToggleStates(data) {
@@ -3945,9 +3950,42 @@
             if (typeof data.customApplyTaxOn === 'boolean' && data.customApplyTaxOn !== customApplyTaxOn) {
                 toggleCustomApplyTax();
             }
+            if (typeof data.isCartSummaryExpanded === 'boolean' && data.isCartSummaryExpanded !== isCartSummaryExpanded) {
+                toggleCartSummarySection();
+            }
+            if (typeof data.orderHistoryFilterDate === 'string' && data.orderHistoryFilterDate !== orderHistoryFilterDate) {
+                applyOrderHistoryDateFilter(data.orderHistoryFilterDate);
+            }
+            if (typeof data.orderHistoryFilterFulfillment === 'string' && data.orderHistoryFilterFulfillment !== orderHistoryFilterFulfillment) {
+                selectOrderHistoryFulfillmentFilter(data.orderHistoryFilterFulfillment);
+            }
+            if (typeof data.shiftsDateFilter === 'string' && data.shiftsDateFilter !== shiftsDateFilter) {
+                applyShiftsDateFilter(data.shiftsDateFilter);
+            }
         }
 
         function executeSmartLiveTargetClick(data) {
+            const toggleIds = new Set([
+                'perYearToggleBtn',
+                'customMonthsToggleBtn',
+                'orderHistoryGridToggleBtn',
+                'customApplyTaxToggleBtn'
+            ]);
+            const toggleOnclickPrefixes = [
+                'togglePerYearSwitch',
+                'toggleCustomMonthsSwitch',
+                'toggleOrderHistoryGridView',
+                'toggleStockTransferGridView',
+                'toggleCustomApplyTax',
+                'toggleCartSummarySection'
+            ];
+            if (
+                (data.elementId && toggleIds.has(data.elementId)) ||
+                (data.onclickAttr && toggleOnclickPrefixes.some(fn => data.onclickAttr.includes(fn)))
+            ) {
+                return;
+            }
+
             let targetEl = null;
             if (data.elementId) {
                 targetEl = document.getElementById(data.elementId);
@@ -3969,7 +4007,7 @@
             }
         }
 
-        // Global Capture Listeners for 100% Full App Live Control (Clicks, Inputs, Scrolls)
+        // Global Capture Listeners for 100% Full App Live Control (Clicks, Inputs, Changes, Scrolls)
         document.addEventListener('click', (e) => {
             if (!isAdminImpersonatingStore || isApplyingRemoteLiveCommand) return;
             const target = e.target;
@@ -3995,9 +4033,27 @@
                     isCustomMonthsOn,
                     isOrderHistoryGridView,
                     isStockTransferGridView,
-                    customApplyTaxOn
+                    customApplyTaxOn,
+                    isCartSummaryExpanded,
+                    orderHistoryFilterDate,
+                    orderHistoryFilterFulfillment,
+                    shiftsDateFilter
                 });
-            }, 30);
+                setTimeout(() => pushFullLiveStateNow(true), 120);
+            }, 40);
+        }, true);
+
+        document.addEventListener('change', (e) => {
+            if (!isAdminImpersonatingStore || isApplyingRemoteLiveCommand) return;
+            const target = e.target;
+            if (!target) return;
+            if (target.id === 'orderHistoryDateInput') {
+                broadcastLiveSupportCommand({ action: 'dateFilter', target: 'orderHistory', value: target.value });
+            } else if (target.id === 'shiftsDateFilterInput') {
+                broadcastLiveSupportCommand({ action: 'dateFilter', target: 'shifts', value: target.value });
+            } else {
+                setTimeout(() => pushFullLiveStateNow(true), 60);
+            }
         }, true);
 
         document.addEventListener('input', (e) => {
@@ -4048,6 +4104,12 @@
                                 }
                                 applySemanticLiveToggleStates(data);
                                 executeSmartLiveTargetClick(data);
+                            } else if (data.action === 'dateFilter') {
+                                if (data.target === 'orderHistory') {
+                                    applyOrderHistoryDateFilter(data.value || '');
+                                } else if (data.target === 'shifts') {
+                                    applyShiftsDateFilter(data.value || '');
+                                }
                             } else if (data.action === 'universalInput' && data.elementId) {
                                 const inp = document.getElementById(data.elementId);
                                 if (inp) {
@@ -4058,6 +4120,11 @@
                                 window.scrollTo({ top: data.scrollY, behavior: 'smooth' });
                             } else if (data.action === 'fullStateSync') {
                                 if (Array.isArray(data.posCart)) posCart = data.posCart;
+                                if (Array.isArray(data.refundCartItems)) refundCartItems = data.refundCartItems;
+                                if (Array.isArray(data.exchangeCartItems)) exchangeCartItems = data.exchangeCartItems;
+                                if (typeof data.isRefundExchangeActive === 'boolean') isRefundExchangeActive = data.isRefundExchangeActive;
+                                if (data.refundCartMode) refundCartMode = data.refundCartMode;
+                                if (data.discountConfig) discountConfig = data.discountConfig;
                                 if (data.activeShiftState) activeShiftState = data.activeShiftState;
                                 if (Array.isArray(data.pastShiftHistory)) pastShiftHistory = data.pastShiftHistory;
                                 if (Array.isArray(data.allCompletedOrders)) allCompletedOrders = data.allCompletedOrders;
