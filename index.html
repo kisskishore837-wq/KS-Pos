@@ -230,21 +230,27 @@
 <body class="bg-white text-slate-900 min-h-screen w-full relative selection:bg-sky-200 selection:text-sky-900">
 
     <!-- ADMIN STORE IMPERSONATION TOP BANNER (VISIBLE WHEN ADMIN OPENS A STORE APP) -->
-    <div id="adminStoreImpersonationBanner" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-[85] w-[94vw] max-w-md rounded-2xl bg-neutral-950/95 backdrop-blur-md border border-amber-400/70 text-white px-3.5 py-2.5 shadow-2xl flex items-center justify-between gap-2">
+    <div id="adminStoreImpersonationBanner" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-[85] w-[95vw] max-w-lg rounded-2xl bg-neutral-950/95 backdrop-blur-md border border-amber-400/70 text-white px-3.5 py-2.5 shadow-2xl flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse flex-shrink-0"></span>
             <div class="min-w-0">
                 <div class="flex items-center gap-1.5">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Admin Preview Mode</span>
-                    <span class="px-1.5 py-0.2 rounded bg-emerald-500/20 border border-emerald-400/50 text-[9px] font-bold text-emerald-300 uppercase">Live Control ON</span>
+                    <span class="px-1.5 py-0.2 rounded bg-emerald-500/20 border border-emerald-400/50 text-[9px] font-bold text-emerald-300 uppercase">100% Live Control</span>
                 </div>
                 <span id="adminPreviewStoreNameText" class="text-xs font-bold text-white truncate block">Viewing Store App</span>
             </div>
         </div>
-        <button type="button" onclick="exitStoreImpersonationToAdmin()" class="py-1.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-neutral-950 font-bold text-xs whitespace-nowrap flex items-center gap-1 cursor-pointer transition-colors flex-shrink-0">
-            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
-            <span>Back to Admin</span>
-        </button>
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+            <button type="button" onclick="triggerManualLiveStatePush()" title="Sync Current Screen & Data to Customer Now" class="py-1.5 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] whitespace-nowrap flex items-center gap-1 cursor-pointer transition-colors">
+                <i data-lucide="radio" class="w-3.5 h-3.5"></i>
+                <span>Sync Live</span>
+            </button>
+            <button type="button" onclick="exitStoreImpersonationToAdmin()" class="py-1.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-neutral-950 font-bold text-xs whitespace-nowrap flex items-center gap-1 cursor-pointer transition-colors">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                <span>Back to Admin</span>
+            </button>
+        </div>
     </div>
 
     <!-- CUSTOMER LIVE SUPPORT INDICATOR BANNER (VISIBLE WHEN ADMIN IS CONTROLLING LIVE) -->
@@ -2762,7 +2768,6 @@
                         activeShiftState = {
                             ...createDefaultClosedShiftState(cashierLabel),
                             ...parsed,
-                            // Never auto-open an active shift on app/session load unless explicitly opened by user
                             isOpen: Boolean(parsed.isOpen) && !isMainAdminAccount
                         };
                     } else {
@@ -2772,7 +2777,6 @@
                     activeShiftState = createDefaultClosedShiftState(cashierLabel);
                 }
 
-                // Ensure main admin / fresh sessions always start with Shift Closed until explicitly opened
                 if (isMainAdminAccount) {
                     activeShiftState.isOpen = false;
                 }
@@ -2807,7 +2811,6 @@
                     registeredCustomersDatabase = {};
                 }
 
-                // Isolate recent contacts per store so new store users never see admin dummy contacts
                 if (isMainAdminAccount) {
                     dummyRecentContacts = [
                         { name: "Rahul Sharma", phone: "+91 98765 43210" },
@@ -3983,16 +3986,56 @@
             } catch (e) {}
         }
 
+        function buildUniqueDomSelectorPath(el) {
+            if (!el || el === document.body || el === document.documentElement) return '';
+            if (el.id) return `#${CSS.escape(el.id)}`;
+            const parts = [];
+            let curr = el;
+            while (curr && curr !== document.body && curr.nodeType === 1) {
+                if (curr.id) {
+                    parts.unshift(`#${CSS.escape(curr.id)}`);
+                    break;
+                }
+                const tag = curr.tagName.toLowerCase();
+                let nth = 1;
+                let sib = curr.previousElementSibling;
+                while (sib) {
+                    if (sib.tagName === curr.tagName) nth++;
+                    sib = sib.previousElementSibling;
+                }
+                parts.unshift(`${tag}:nth-of-type(${nth})`);
+                curr = curr.parentElement;
+            }
+            return parts.join(' > ');
+        }
+
+        function triggerManualLiveStatePush() {
+            if (!isAdminImpersonatingStore) return;
+            const activeEl = document.querySelector('.page-view.page-visible');
+            const currentScr = activeEl ? activeEl.id : 'dashboardScreen';
+            broadcastLiveSupportCommand({
+                action: 'navigate',
+                screenId: currentScr
+            });
+            showNotification('Synced live screen & data to customer!', 'success', 2000);
+        }
+
         document.addEventListener('click', (e) => {
             if (!isAdminImpersonatingStore || isApplyingRemoteLiveCommand || !liveSupportChannel) return;
             if (e.target && e.target.closest('#adminStoreImpersonationBanner')) return;
             const xRatio = window.innerWidth > 0 ? (e.clientX / window.innerWidth) : 0.5;
             const yRatio = window.innerHeight > 0 ? (e.clientY / window.innerHeight) : 0.5;
+            const clickableEl = e.target ? (e.target.closest('button, a, input, select, textarea, tr[onclick], div[onclick], label') || e.target) : null;
+            const domPath = buildUniqueDomSelectorPath(clickableEl);
+            const inlineOnclick = clickableEl && typeof clickableEl.getAttribute === 'function' ? (clickableEl.getAttribute('onclick') || '') : '';
+
             setTimeout(() => {
                 broadcastLiveSupportCommand({
-                    action: 'pointerAndSync',
+                    action: 'universalClick',
                     xRatio: xRatio,
-                    yRatio: yRatio
+                    yRatio: yRatio,
+                    domPath: domPath,
+                    inlineOnclick: inlineOnclick
                 });
             }, 60);
         }, true);
@@ -4000,13 +4043,45 @@
         document.addEventListener('input', (e) => {
             if (!isAdminImpersonatingStore || isApplyingRemoteLiveCommand || !liveSupportChannel) return;
             const target = e.target;
-            if (target && target.id && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
+            if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
+                const domPath = buildUniqueDomSelectorPath(target);
                 broadcastLiveSupportCommand({
                     action: 'fieldSync',
-                    fieldId: target.id,
-                    value: target.value
+                    fieldId: target.id || '',
+                    domPath: domPath,
+                    value: target.type === 'checkbox' ? target.checked : target.value,
+                    isCheckbox: target.type === 'checkbox'
                 });
             }
+        }, true);
+
+        let liveScrollThrottleTimer = null;
+        document.addEventListener('scroll', (e) => {
+            if (!isAdminImpersonatingStore || isApplyingRemoteLiveCommand || !liveSupportChannel) return;
+            if (liveScrollThrottleTimer) return;
+            liveScrollThrottleTimer = setTimeout(() => {
+                liveScrollThrottleTimer = null;
+                const target = e.target;
+                if (target === document || target === document.documentElement || target === document.body) {
+                    const maxScrollY = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+                    broadcastLiveSupportCommand({
+                        action: 'scrollSync',
+                        isWindow: true,
+                        scrollYRatio: window.scrollY / maxScrollY
+                    });
+                } else if (target && target.nodeType === 1) {
+                    const domPath = buildUniqueDomSelectorPath(target);
+                    const maxTop = Math.max(1, target.scrollHeight - target.clientHeight);
+                    const maxLeft = Math.max(1, target.scrollWidth - target.clientWidth);
+                    broadcastLiveSupportCommand({
+                        action: 'scrollSync',
+                        isWindow: false,
+                        domPath: domPath,
+                        topRatio: target.scrollTop / maxTop,
+                        leftRatio: target.scrollLeft / maxLeft
+                    });
+                }
+            }, 140);
         }, true);
 
         function connectLiveSupportChannel(storeUsername, isController = false) {
@@ -4037,11 +4112,47 @@
                             if (data.snapshot) {
                                 applyLiveFullStateSnapshot(data.snapshot);
                             }
-                            if (data.action === 'fieldSync' && data.fieldId) {
-                                const el = document.getElementById(data.fieldId);
-                                if (el && el.value !== data.value) {
-                                    el.value = data.value;
-                                    el.dispatchEvent(new Event('input', { bubbles: true }));
+                            if (data.action === 'universalClick') {
+                                let targetEl = null;
+                                if (data.domPath) {
+                                    try { targetEl = document.querySelector(data.domPath); } catch (e) {}
+                                }
+                                if (!targetEl && data.inlineOnclick) {
+                                    try {
+                                        targetEl = Array.from(document.querySelectorAll('[onclick]')).find(el => el.getAttribute('onclick') === data.inlineOnclick);
+                                    } catch (e) {}
+                                }
+                                if (targetEl && typeof targetEl.click === 'function') {
+                                    targetEl.click();
+                                }
+                            } else if (data.action === 'scrollSync') {
+                                if (data.isWindow) {
+                                    const maxScrollY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+                                    window.scrollTo({ top: (data.scrollYRatio || 0) * maxScrollY, behavior: 'smooth' });
+                                } else if (data.domPath) {
+                                    try {
+                                        const scrollEl = document.querySelector(data.domPath);
+                                        if (scrollEl) {
+                                            const maxTop = Math.max(0, scrollEl.scrollHeight - scrollEl.clientHeight);
+                                            const maxLeft = Math.max(0, scrollEl.scrollWidth - scrollEl.clientWidth);
+                                            scrollEl.scrollTop = (data.topRatio || 0) * maxTop;
+                                            scrollEl.scrollLeft = (data.leftRatio || 0) * maxLeft;
+                                        }
+                                    } catch (e) {}
+                                }
+                            } else if (data.action === 'fieldSync') {
+                                let el = data.fieldId ? document.getElementById(data.fieldId) : null;
+                                if (!el && data.domPath) {
+                                    try { el = document.querySelector(data.domPath); } catch (e) {}
+                                }
+                                if (el) {
+                                    if (data.isCheckbox) {
+                                        el.checked = Boolean(data.value);
+                                        el.dispatchEvent(new Event('change', { bubbles: true }));
+                                    } else if (el.value !== data.value) {
+                                        el.value = data.value;
+                                        el.dispatchEvent(new Event('input', { bubbles: true }));
+                                    }
                                 }
                             } else if (data.action === 'navigate' && data.screenId) {
                                 navigateTo(data.screenId);
@@ -4115,7 +4226,11 @@
                                 channel.send({
                                     type: 'broadcast',
                                     event: 'customer_online_ping',
-                                    payload: { storeUsername: storeUsername, ts: Date.now() }
+                                    payload: {
+                                        storeUsername: storeUsername,
+                                        customerSnapshot: buildLiveFullStateSnapshot(),
+                                        ts: Date.now()
+                                    }
                                 });
                             } catch (e) {}
                         }
@@ -4123,7 +4238,10 @@
                 });
 
                 if (isController) {
-                    channel.on('broadcast', { event: 'customer_online_ping' }, () => {
+                    channel.on('broadcast', { event: 'customer_online_ping' }, (pingMsg) => {
+                        if (pingMsg?.payload?.customerSnapshot) {
+                            applyLiveFullStateSnapshot(pingMsg.payload.customerSnapshot);
+                        }
                         const activeEl = document.querySelector('.page-view.page-visible');
                         const currentScr = activeEl ? activeEl.id : 'dashboardScreen';
                         broadcastLiveSupportCommand({ action: 'admin_connected' });
@@ -9292,13 +9410,10 @@
                 loadAppStateFromLocal();
                 loadStockTransfersFromLocal();
 
-                // Always keep shift closed unless explicitly opened by the user
                 if (activeShiftState) {
                     activeShiftState.isOpen = false;
                 }
 
-                // Always start cleanly on Welcome Screen after the 3-second KS POS white spinner
-                // (Login details remain auto-saved on Login Screen for trusted admin device)
                 isAdminImpersonatingStore = false;
                 isAdminPinUnlocked = false;
                 currentSessionUser = {
@@ -9330,7 +9445,6 @@
                 console.warn('Init error:', initErr);
             }
 
-            // One-time silent cloud sync on initial launch (afterwards app refreshes ONLY via 3-dots Refresh or resume)
             syncInitialDataFromSupabase(false);
         });
 
