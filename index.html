@@ -784,7 +784,7 @@
                     <div class="rounded-2xl border border-sky-200 bg-white p-5 shadow-sm flex flex-col justify-between space-y-4">
                         <div>
                             <div class="flex items-center justify-between">
-                                <h3 class="text-base sm:text-lg font-bold text-slate-900">KS POS Standard</h3>
+                                <h3 id="standardPlanCardHeading" class="text-base sm:text-lg font-bold text-slate-900">KS POS Standard</h3>
                                 <span id="planBillingBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700">Monthly</span>
                             </div>
                             <p id="planPriceDisplay" class="text-2xl sm:text-3xl font-bold text-sky-600 mt-2">
@@ -807,7 +807,7 @@
                     <div class="rounded-2xl border border-sky-200 bg-sky-50/40 p-5 shadow-sm flex flex-col justify-between space-y-4">
                         <div>
                             <div class="flex items-center justify-between">
-                                <h3 class="text-base sm:text-lg font-bold text-slate-900">KS POS Pro</h3>
+                                <h3 id="proPlanCardHeading" class="text-base sm:text-lg font-bold text-slate-900">KS POS Pro</h3>
                                 <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">All-Access</span>
                             </div>
                             <p id="proPlanPriceDisplay" class="text-2xl sm:text-3xl font-bold text-sky-700 mt-2">
@@ -847,6 +847,10 @@
 
             <div class="w-full flex-1 py-5 space-y-5">
                 <div class="w-full rounded-2xl border border-sky-200 bg-sky-50/50 p-4 space-y-3.5">
+                    <div>
+                        <label for="editPlanTitleInput" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Plan Title (Card Heading)</label>
+                        <input type="text" id="editPlanTitleInput" placeholder="e.g. KS POS Standard" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-900">
+                    </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                         <div>
                             <label for="editPlanMonthlyPriceInput" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Price (₹ / Month)</label>
@@ -2345,6 +2349,7 @@
                             currentSessionUser.allowedFeatures = activeStore.allowedFeatures;
                             currentSessionUser.trialDaysLeft = remDays;
                             applyRolePermissionsToUI();
+                            updateDeleteOrderButtonVisibility();
                         }
                     }
 
@@ -2362,7 +2367,7 @@
                     const modTitle = document.getElementById('sidebarModuleTitleText')?.textContent;
                     const modScreen = document.getElementById('sidebarModuleScreen');
                     if (showToastOnComplete && modTitle === 'Admin Panel' && modScreen && !modScreen.classList.contains('page-hidden')) {
-                        openSidebarModuleScreen('Admin Panel');
+                        openSidebarModuleScreen('Admin Panel', true);
                     }
                 }
 
@@ -2920,7 +2925,7 @@
             const reader = new FileReader();
             reader.onload = function(e) {
                 pendingAdminQrDataUrl = e.target.result;
-                openSidebarModuleScreen('Admin Panel');
+                openSidebarModuleScreen('Admin Panel', true);
                 showNotification('QR Code selected! Click "Save QR" to publish.', 'success');
             };
             reader.readAsDataURL(file);
@@ -2955,7 +2960,7 @@
                 } catch (e) {}
             }
 
-            openSidebarModuleScreen('Admin Panel');
+            openSidebarModuleScreen('Admin Panel', true);
             showNotification('Admin Payment QR & Notification details saved!', 'success');
         }
 
@@ -3063,6 +3068,7 @@
             }
 
             const planCfg = subscriptionPlansConfig[planTier] || subscriptionPlansConfig.Standard;
+            const planDisplayTitle = planCfg.title || `KS POS ${planTier}`;
             const basePrice = Number(planCfg.monthlyPrice) || (planTier === 'Pro' ? 1999 : 999);
             let totalAmount = basePrice;
             let days = 30;
@@ -3084,7 +3090,7 @@
             }
 
             selectedRenewalPlanDetails = {
-                planName: `KS POS ${planTier}`,
+                planName: planDisplayTitle,
                 billingCycle: cycleLabel,
                 amount: totalAmount,
                 days: days
@@ -3291,7 +3297,7 @@
                 } catch (e) {}
             }
 
-            openSidebarModuleScreen('Admin Panel');
+            openSidebarModuleScreen('Admin Panel', true);
             showNotification(`Accepted! ${store.storeName} renewed for ${daysToGrant} days.`, 'success', 4000);
         }
 
@@ -3384,7 +3390,7 @@
                 if (btnText) btnText.textContent = 'Delete Store';
 
                 closeDeleteStoreModal();
-                openSidebarModuleScreen('Admin Panel');
+                openSidebarModuleScreen('Admin Panel', true);
                 showNotification(`Store "${targetStoreName}" permanently deleted (${reason})`, 'warning', 4000);
             }, 3000);
         }
@@ -3415,9 +3421,53 @@
                 if (icon) icon.classList.remove('hidden');
                 if (textEl) textEl.textContent = 'Sync Stores';
 
-                openSidebarModuleScreen('Admin Panel');
+                openSidebarModuleScreen('Admin Panel', true);
                 showNotification(`Synced ${rentedStoresList.length} registered store(s) & locations!`, 'success');
             }, 3000);
+        }
+
+        async function handleRestoreStoresFromBackup() {
+            if (isSyncingStoresNow) return;
+            isSyncingStoresNow = true;
+
+            const btn = document.getElementById('adminRestoreStoresBtn');
+            const spinner = document.getElementById('adminRestoreStoresSpinner');
+            const icon = document.getElementById('adminRestoreStoresIcon');
+            const textEl = document.getElementById('adminRestoreStoresText');
+
+            if (btn) btn.disabled = true;
+            if (icon) icon.classList.add('hidden');
+            if (spinner) spinner.classList.remove('hidden');
+            if (textEl) textEl.textContent = 'Restoring...';
+
+            try {
+                loadMultiTenantAuthState();
+                await restoreStoresFromIndexedDBVault();
+                const legacyRaw = localStorage.getItem('kspos_rented_stores_v1');
+                if (legacyRaw) {
+                    const legacyList = JSON.parse(legacyRaw);
+                    if (Array.isArray(legacyList)) {
+                        legacyList.forEach(st => {
+                            if (st && st.username && !rentedStoresList.some(x => (x.username || '').toLowerCase() === st.username.toLowerCase())) {
+                                rentedStoresList.push(st);
+                            }
+                        });
+                    }
+                }
+                await syncInitialDataFromSupabase(false);
+                persistMultiTenantAuthState();
+            } catch (e) {}
+
+            setTimeout(() => {
+                isSyncingStoresNow = false;
+                if (btn) btn.disabled = false;
+                if (spinner) spinner.classList.add('hidden');
+                if (icon) icon.classList.remove('hidden');
+                if (textEl) textEl.textContent = 'Restore Stores';
+
+                openSidebarModuleScreen('Admin Panel', true);
+                showNotification(`Restored ${rentedStoresList.length} registered store(s) from backup & cloud!`, 'success');
+            }, 1500);
         }
 
         const DEFAULT_ALL_FEATURES = [
@@ -3430,6 +3480,11 @@
             'Settings',
             'Dashboard',
             'Barcode'
+        ];
+
+        const STORE_PERMISSION_FEATURES = [
+            ...DEFAULT_ALL_FEATURES,
+            'Delete Order'
         ];
 
         let adminCredentials = {
@@ -4007,7 +4062,6 @@
             }
         }
 
-        // Global Capture Listeners for 100% Full App Live Control (Clicks, Inputs, Changes, Scrolls)
         document.addEventListener('click', (e) => {
             if (!isAdminImpersonatingStore || isApplyingRemoteLiveCommand) return;
             const target = e.target;
@@ -4447,7 +4501,8 @@
                 store.allowedFeatures.push(featureName);
             }
             persistMultiTenantAuthState();
-            openSidebarModuleScreen('Admin Panel');
+            // Re-render Admin Panel preserving exact scroll position so page never jumps up
+            openSidebarModuleScreen('Admin Panel', true);
         }
 
         async function saveStoreAllowedFeatures(storeId) {
@@ -4563,7 +4618,7 @@
                 } catch (e) {}
             }
 
-            openSidebarModuleScreen('Admin Panel');
+            openSidebarModuleScreen('Admin Panel', true);
             showNotification(`${store.storeName} is now ${store.status}`, store.status === 'Active' ? 'success' : 'warning');
         }
 
@@ -4571,15 +4626,25 @@
             isDeleteOrderEnabled = !isDeleteOrderEnabled;
             persistMultiTenantAuthState();
             updateDeleteOrderButtonVisibility();
-            openSidebarModuleScreen('Admin Panel');
+            openSidebarModuleScreen('Admin Panel', true);
             showNotification(`Delete Order button ${isDeleteOrderEnabled ? 'Enabled' : 'Disabled'}`, isDeleteOrderEnabled ? 'success' : 'warning');
+        }
+
+        function canCurrentUserDeleteOrders() {
+            const isMainSuperAdmin = currentSessionUser.role === 'admin' && !isAdminImpersonatingStore;
+            if (isMainSuperAdmin) return isDeleteOrderEnabled;
+            if (currentSessionUser.role === 'store') {
+                const liveStore = rentedStoresList.find(s => (s.username || '').toLowerCase() === (currentSessionUser.username || '').toLowerCase());
+                const feats = Array.isArray(liveStore?.allowedFeatures) ? liveStore.allowedFeatures : (currentSessionUser.allowedFeatures || []);
+                return feats.includes('Delete Order');
+            }
+            return false;
         }
 
         function updateDeleteOrderButtonVisibility() {
             const delBtn = document.getElementById('odDeleteOrderBtn');
             if (!delBtn) return;
-            const isMainSuperAdmin = currentSessionUser.role === 'admin' && !isAdminImpersonatingStore;
-            const canDeleteOrder = isMainSuperAdmin && isDeleteOrderEnabled;
+            const canDeleteOrder = canCurrentUserDeleteOrders();
             if (canDeleteOrder) {
                 delBtn.disabled = false;
                 delBtn.className = "py-2 px-3.5 rounded-xl bg-red-600 hover:bg-red-700 text-white border border-red-600 font-bold text-xs whitespace-nowrap flex-shrink-0 transition-all cursor-pointer shadow-2xs";
@@ -4590,8 +4655,7 @@
         }
 
         function openDeleteOrderModal() {
-            const isMainSuperAdmin = currentSessionUser.role === 'admin' && !isAdminImpersonatingStore;
-            if (!isMainSuperAdmin || !isDeleteOrderEnabled || !currentViewedOrder) return;
+            if (!canCurrentUserDeleteOrders() || !currentViewedOrder) return;
             const input = document.getElementById('deleteOrderReasonInput');
             if (input) input.value = '';
             document.getElementById('deleteOrderModalOverlay').classList.remove('hidden');
@@ -4996,7 +5060,8 @@
             } catch (e) {}
         }
 
-        function openSidebarModuleScreen(sectionName) {
+        function openSidebarModuleScreen(sectionName, preserveScroll = false) {
+            const prevScrollY = window.scrollY;
             if (sectionName === 'Admin Panel' && (currentSessionUser.role !== 'admin' || isAdminImpersonatingStore)) {
                 showNotification('Access restricted to Super Admin only', 'warning');
                 return;
@@ -5211,7 +5276,7 @@
                                 <div class="w-full rounded-2xl border border-sky-200 bg-sky-50/40 p-6 text-center space-y-1.5">
                                     <i data-lucide="store" class="w-8 h-8 mx-auto text-sky-500"></i>
                                     <h4 class="text-sm font-bold text-slate-800">No Registered Stores Yet</h4>
-                                    <p class="text-xs text-slate-500">When any store signs up, their store details, location &amp; PIN code will appear here in real time. Tap <b>Sync Stores</b> to fetch from cloud.</p>
+                                    <p class="text-xs text-slate-500">When any store signs up, their store details, location &amp; PIN code will appear here in real time. Tap <b>Restore Stores</b> or <b>Sync Stores</b> to fetch from cloud.</p>
                                 </div>
                             `
                             : rentedStoresList.map(st => {
@@ -5277,16 +5342,23 @@
                                         <div>
                                             <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2.5">Allowed App Features:</p>
                                             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                                                ${DEFAULT_ALL_FEATURES.map(feat => {
+                                                ${STORE_PERMISSION_FEATURES.map(feat => {
                                                     const currentAllowed = Array.isArray(st.allowedFeatures) ? st.allowedFeatures : ['Dashboard', 'Sell Screen', 'Order History', 'Shifts'];
                                                     const enabled = currentAllowed.includes(feat);
-                                                    const trackClass = enabled ? 'bg-sky-500' : 'bg-slate-300';
+                                                    const isDelFeat = feat === 'Delete Order';
+                                                    const trackClass = enabled ? (isDelFeat ? 'bg-red-600' : 'bg-sky-500') : 'bg-slate-300';
                                                     const thumbClass = enabled ? 'translate-x-5' : 'translate-x-0';
+                                                    const cardBorderClass = isDelFeat
+                                                        ? (enabled ? 'border-red-300 bg-red-50/80' : 'border-red-200/80 bg-red-50/35')
+                                                        : (enabled ? 'border-sky-300 bg-sky-50/70' : 'border-slate-200 bg-slate-50/60');
+                                                    const labelTextClass = isDelFeat
+                                                        ? (enabled ? 'text-red-700' : 'text-red-500')
+                                                        : (enabled ? 'text-slate-900' : 'text-slate-500');
                                                     return `
-                                                        <div onclick="toggleStoreFeaturePermission('${st.storeId}', '${feat}')" class="px-3.5 py-2.5 rounded-xl border ${enabled ? 'border-sky-300 bg-sky-50/70' : 'border-slate-200 bg-slate-50/60'} flex items-center justify-between gap-3 cursor-pointer hover:border-sky-400 transition-all select-none">
-                                                            <span class="text-xs font-bold ${enabled ? 'text-slate-900' : 'text-slate-500'} truncate">${feat}</span>
-                                                            <button type="button" aria-pressed="${enabled}" class="toggle-track w-11 h-6 rounded-full ${trackClass} p-0.5 flex items-center flex-shrink-0 cursor-pointer">
-                                                                <span class="toggle-thumb w-5 h-5 rounded-full bg-white shadow-sm transform ${thumbClass}"></span>
+                                                        <div class="px-3.5 py-2.5 rounded-xl border ${cardBorderClass} flex items-center justify-between gap-3 transition-all select-none">
+                                                            <span class="text-xs font-bold ${labelTextClass} truncate">${feat}</span>
+                                                            <button type="button" onclick="event.stopPropagation(); toggleStoreFeaturePermission('${st.storeId}', '${feat}')" aria-pressed="${enabled}" class="toggle-track w-11 h-6 rounded-full ${trackClass} p-0.5 flex items-center flex-shrink-0 cursor-pointer">
+                                                                <span class="toggle-thumb w-5 h-5 rounded-full bg-white shadow-sm transform ${thumbClass} pointer-events-none"></span>
                                                             </button>
                                                         </div>
                                                     `;
@@ -5409,11 +5481,18 @@
                             <div class="w-full space-y-3 pt-2">
                                 <div class="flex flex-wrap items-center justify-between gap-2 px-1">
                                     <h3 class="text-sm sm:text-base font-bold text-slate-900">Registered Stores &amp; Locations (${rentedStoresList.length})</h3>
-                                    <button type="button" id="adminSyncStoresBtn" onclick="handleManualSyncStores()" class="px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white border border-sky-600 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-2xs">
-                                        <div id="adminSyncStoresSpinner" class="hidden w-3.5 h-3.5 rounded-full border-2 border-white/40 border-t-white animate-spin"></div>
-                                        <i id="adminSyncStoresIcon" data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                                        <span id="adminSyncStoresText">Sync Stores</span>
-                                    </button>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <button type="button" id="adminRestoreStoresBtn" onclick="handleRestoreStoresFromBackup()" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-neutral-950 border border-amber-500 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-2xs" title="Restore all previously registered stores from backup & cloud">
+                                            <div id="adminRestoreStoresSpinner" class="hidden w-3.5 h-3.5 rounded-full border-2 border-neutral-900/30 border-t-neutral-950 animate-spin"></div>
+                                            <i id="adminRestoreStoresIcon" data-lucide="archive-restore" class="w-3.5 h-3.5"></i>
+                                            <span id="adminRestoreStoresText">Restore Stores</span>
+                                        </button>
+                                        <button type="button" id="adminSyncStoresBtn" onclick="handleManualSyncStores()" class="px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white border border-sky-600 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-2xs">
+                                            <div id="adminSyncStoresSpinner" class="hidden w-3.5 h-3.5 rounded-full border-2 border-white/40 border-t-white animate-spin"></div>
+                                            <i id="adminSyncStoresIcon" data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                            <span id="adminSyncStoresText">Sync Stores</span>
+                                        </button>
+                                    </div>
                                 </div>
                                 ${storesListHtml}
                             </div>
@@ -5421,10 +5500,10 @@
                             <div class="w-full rounded-2xl border border-red-200 bg-red-50/40 p-4 sm:p-5 flex items-center justify-between gap-3 shadow-2xs mt-2">
                                 <div>
                                     <h3 class="text-sm sm:text-base font-bold text-slate-900">Delete Order</h3>
-                                    <p class="text-xs text-slate-600 mt-0.5">Enable or disable the Delete Order button on Order Details screen</p>
+                                    <p class="text-xs text-slate-600 mt-0.5">Enable or disable the Delete Order button inside Admin Panel</p>
                                 </div>
-                                <button type="button" onclick="toggleDeleteOrderVisibilitySetting()" aria-pressed="${isDeleteOrderEnabled}" class="toggle-track w-12 h-6 rounded-full ${isDeleteOrderEnabled ? 'bg-red-500' : 'bg-slate-300'} p-0.5 flex items-center flex-shrink-0 cursor-pointer">
-                                    <span class="toggle-thumb w-5 h-5 rounded-full bg-white shadow-sm transform ${isDeleteOrderEnabled ? 'translate-x-6' : 'translate-x-0'}"></span>
+                                <button type="button" onclick="event.stopPropagation(); toggleDeleteOrderVisibilitySetting()" aria-pressed="${isDeleteOrderEnabled}" class="toggle-track w-12 h-6 rounded-full ${isDeleteOrderEnabled ? 'bg-red-500' : 'bg-slate-300'} p-0.5 flex items-center flex-shrink-0 cursor-pointer">
+                                    <span class="toggle-thumb w-5 h-5 rounded-full bg-white shadow-sm transform ${isDeleteOrderEnabled ? 'translate-x-6' : 'translate-x-0'} pointer-events-none"></span>
                                 </button>
                             </div>
                         `;
@@ -5439,7 +5518,10 @@
                 }
             }
 
-            navigateTo('sidebarModuleScreen');
+            navigateTo('sidebarModuleScreen', preserveScroll);
+            if (preserveScroll) {
+                requestAnimationFrame(() => window.scrollTo({ top: prevScrollY, behavior: 'instant' }));
+            }
         }
 
         function handleLogout() {
@@ -5510,12 +5592,15 @@
             }
             currentlyEditingPlanTier = planTier === 'Pro' ? 'Pro' : 'Standard';
             const cfg = subscriptionPlansConfig[currentlyEditingPlanTier];
+            const currentTitle = cfg.title || `KS POS ${currentlyEditingPlanTier}`;
             const heading = document.getElementById('editPlanModalHeading');
-            if (heading) heading.textContent = `Edit KS POS ${currentlyEditingPlanTier}`;
+            if (heading) heading.textContent = `Edit ${currentTitle}`;
 
+            const titleInput = document.getElementById('editPlanTitleInput');
             const priceInput = document.getElementById('editPlanMonthlyPriceInput');
             const discInput = document.getElementById('editPlanDiscountInput');
             const noteInput = document.getElementById('editPlanOptionalNoteInput');
+            if (titleInput) titleInput.value = currentTitle;
             if (priceInput) priceInput.value = cfg.monthlyPrice;
             if (discInput) discInput.value = cfg.discountText || '';
             if (noteInput) noteInput.value = cfg.optionalNote || '';
@@ -5529,6 +5614,7 @@
         let currentlyEditingPlanTier = 'Standard';
         let subscriptionPlansConfig = {
             Standard: {
+                title: "KS POS Standard",
                 monthlyPrice: 999,
                 discountText: "",
                 optionalNote: "",
@@ -5540,6 +5626,7 @@
                 ]
             },
             Pro: {
+                title: "KS POS Pro",
                 monthlyPrice: 1999,
                 discountText: "",
                 optionalNote: "",
@@ -5558,7 +5645,10 @@
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     if (parsed && parsed.Standard && parsed.Pro) {
-                        subscriptionPlansConfig = parsed;
+                        subscriptionPlansConfig = {
+                            Standard: { title: "KS POS Standard", ...parsed.Standard },
+                            Pro: { title: "KS POS Pro", ...parsed.Pro }
+                        };
                         planFeatures = [...(subscriptionPlansConfig.Standard.features || [])];
                     }
                 }
@@ -5599,6 +5689,11 @@
         function renderPlanFeaturesPreview() {
             applyRolePermissionsToUI();
             updatePlanPricesUI();
+
+            const stdTitleEl = document.getElementById('standardPlanCardHeading');
+            const proTitleEl = document.getElementById('proPlanCardHeading');
+            if (stdTitleEl) stdTitleEl.textContent = subscriptionPlansConfig.Standard.title || 'KS POS Standard';
+            if (proTitleEl) proTitleEl.textContent = subscriptionPlansConfig.Pro.title || 'KS POS Pro';
 
             const stdBtn = document.getElementById('stdPlanActionBtn');
             const stdBtnText = document.getElementById('stdPlanActionBtnText');
@@ -5741,6 +5836,7 @@
 
         function saveEditedFeatures() {
             const cleanedFeatures = planFeatures.map(f => f.trim()).filter(f => f.length > 0);
+            const customTitle = (document.getElementById('editPlanTitleInput')?.value || '').trim() || `KS POS ${currentlyEditingPlanTier}`;
             const rawPrice = parseFloat(document.getElementById('editPlanMonthlyPriceInput')?.value || '0');
             const discountText = (document.getElementById('editPlanDiscountInput')?.value || '').trim();
             const optionalNote = (document.getElementById('editPlanOptionalNoteInput')?.value || '').trim();
@@ -5766,6 +5862,7 @@
                 text.textContent = 'Save';
 
                 subscriptionPlansConfig[currentlyEditingPlanTier] = {
+                    title: customTitle,
                     monthlyPrice: rawPrice,
                     discountText: discountText,
                     optionalNote: optionalNote,
@@ -5774,7 +5871,7 @@
                 persistSubscriptionPlansConfig();
 
                 renderPlanFeaturesPreview();
-                showNotification(`KS POS ${currentlyEditingPlanTier} plan saved!`, 'success');
+                showNotification(`${customTitle} plan saved!`, 'success');
                 navigateTo('plansScreen');
             }, 3000);
         }
@@ -7553,7 +7650,7 @@
 
         function toggleStockTransferGridView() {
             isStockTransferGridView = !isStockTransferGridView;
-            openSidebarModuleScreen('Stock Transfer');
+            openSidebarModuleScreen('Stock Transfer', true);
         }
 
         function handleCreateNewStockTransfer() {
@@ -9179,7 +9276,7 @@
             showNotification('Open shift successful', 'success');
         }
 
-        function navigateTo(screenId) {
+        function navigateTo(screenId, skipScrollTop = false) {
             if (isAdminImpersonatingStore) {
                 broadcastLiveSupportCommand({ action: 'navigate', screenId: screenId });
             }
@@ -9215,7 +9312,9 @@
                 renderShiftsDetailsScreen();
             }
 
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (!skipScrollTop) {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
             if (window.lucide) lucide.createIcons();
         }
 
@@ -9318,7 +9417,7 @@
                     ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
 
                     pendingAdminLogoDataUrl = canvas.toDataURL('image/png', 0.92);
-                    openSidebarModuleScreen('Admin Panel');
+                    openSidebarModuleScreen('Admin Panel', true);
                     showNotification('Photo selected! Click "Save Logo" to apply for all users.', 'success');
                 };
                 img.src = e.target.result;
@@ -9358,7 +9457,7 @@
                 if (spinner) spinner.classList.add('hidden');
                 if (btnText) btnText.textContent = 'Save Logo';
 
-                openSidebarModuleScreen('Admin Panel');
+                openSidebarModuleScreen('Admin Panel', true);
                 showNotification('Official App Logo saved across the app!', 'success', 4000);
             }, 1200);
         }
@@ -9372,7 +9471,7 @@
                     client.from('app_settings').delete().eq('setting_key', 'official_brand_logo').then(() => {});
                 } catch (e) {}
             }
-            openSidebarModuleScreen('Admin Panel');
+            openSidebarModuleScreen('Admin Panel', true);
             showNotification('Reset to default KS logo', 'warning');
         }
 
@@ -9506,6 +9605,7 @@
                                 resumeOverlay.classList.remove('flex', 'opacity-0');
                                 isResumeSyncRunning = false;
                                 applyRolePermissionsToUI();
+                                updateDeleteOrderButtonVisibility();
                                 showNotification('Store data synced successfully', 'success');
                             }, 300);
                         }, 3000);
