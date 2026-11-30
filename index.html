@@ -6298,7 +6298,7 @@
                         </div>
                     </div>
                     <div class="flex items-center gap-3 flex-shrink-0">
-                        <span class="text-xs sm:text-sm font-bold text-sky-700">₹${p.price.toLocaleString()}</span>
+                        <span class="text-xs sm:text-sm font-bold text-sky-700">₹${formatCurrencyWithCommas(p.price)}</span>
                         <button type="button" onclick="addToPOSCart(${p.id})" class="py-1.5 px-3 rounded-xl bg-sky-100 hover:bg-sky-600 text-sky-800 hover:text-white border border-sky-200 text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center gap-1">
                             <span>Add</span>
                             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
@@ -6815,7 +6815,7 @@
             if (subCreditEl) {
                 const creditAvailable = Math.max(0, (currentCustomerData.creditGiven || 0) - (currentCustomerData.creditUsed || 0));
                 if (creditAvailable > 0 && currentCustomerData.isSaved) {
-                    subCreditEl.textContent = `Store Credit: ₹${creditAvailable.toFixed(2)}`;
+                    subCreditEl.textContent = `Store Credit: ₹${formatCurrencyWithCommas(creditAvailable)}`;
                     subCreditEl.classList.remove('hidden');
                 } else {
                     subCreditEl.classList.add('hidden');
@@ -6882,8 +6882,8 @@
             const creditGiven = currentCustomerData.creditGiven || 0;
             const creditUsed = currentCustomerData.creditUsed || 0;
             const availableCreditBalance = Math.max(0, creditGiven - creditUsed);
-            document.getElementById('custCreditGivenText').textContent = `₹${availableCreditBalance.toFixed(2)}`;
-            document.getElementById('custCreditUsedText').textContent = `₹${creditUsed.toFixed(2)}`;
+            document.getElementById('custCreditGivenText').textContent = `₹${formatCurrencyWithCommas(availableCreditBalance)}`;
+            document.getElementById('custCreditUsedText').textContent = `₹${formatCurrencyWithCommas(creditUsed)}`;
 
             renderCustomerOrderHistory();
 
@@ -6939,9 +6939,9 @@
             persistAppStateToLocal();
             input.value = '';
             const availableCreditBalance = Math.max(0, currentCustomerData.creditGiven - (currentCustomerData.creditUsed || 0));
-            document.getElementById('custCreditGivenText').textContent = `₹${availableCreditBalance.toFixed(2)}`;
+            document.getElementById('custCreditGivenText').textContent = `₹${formatCurrencyWithCommas(availableCreditBalance)}`;
             updateCustomerCartDisplay();
-            showNotification(`₹${amt.toFixed(2)} Store Credit added`, 'success');
+            showNotification(`₹${formatCurrencyWithCommas(amt)} Store Credit added`, 'success');
         }
 
         function renderCustomerOrderHistory() {
@@ -6970,7 +6970,7 @@
                         <span class="text-[11px] font-medium text-slate-700 block">${bill.itemCount} Items • ${bill.paymentMode}</span>
                     </div>
                     <div class="text-right">
-                        <span class="text-sm font-bold text-slate-900 block">₹${(bill.isRefundExchange && bill.totalExchangeValue > 0 ? bill.totalExchangeValue : bill.total).toFixed(2)}</span>
+                        <span class="text-sm font-bold text-slate-900 block">₹${formatCurrencyWithCommas(bill.isRefundExchange && bill.totalExchangeValue > 0 ? bill.totalExchangeValue : bill.total)}</span>
                         <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Paid</span>
                     </div>
                 </div>
@@ -7306,7 +7306,7 @@
                                         <p class="font-bold text-slate-900 truncate">${item.name} ${badgeTxt}</p>
                                         <p class="text-[11px] text-slate-500 truncate">${item.variant || 'Standard'}</p>
                                         <p class="text-[11px] text-sky-700 font-medium">SKU: ${cleanSkuCode}</p>
-                                        <p class="text-xs font-bold text-slate-800">₹${item.price.toFixed(2)}</p>
+                                        <p class="text-xs font-bold text-slate-800">₹${formatCurrencyWithCommas(item.price)}</p>
                                     </div>
                                 </div>
                                 <div class="flex items-center gap-1.5 flex-shrink-0">
@@ -7335,7 +7335,7 @@
                             const unitDiscount = item.itemDiscount || 0;
                             const discountedUnitPrice = Math.max(0, item.price - unitDiscount);
                             const itemTotal = discountedUnitPrice * item.qty;
-                            const discountBadge = unitDiscount > 0 ? `<span class="text-red-500 font-semibold text-[11px] ml-1">(-₹${unitDiscount.toFixed(2)})</span>` : '';
+                            const discountBadge = unitDiscount > 0 ? `<span class="text-red-500 font-semibold text-[11px] ml-1">(-₹${formatCurrencyWithCommas(unitDiscount)})</span>` : '';
 
                             return `
                             <div class="bg-white rounded-xl border border-sky-100 text-xs shadow-2xs relative overflow-hidden">
@@ -7344,7 +7344,7 @@
                                         <p class="font-bold text-slate-900 truncate">${item.name}</p>
                                         <p class="text-[11px] text-slate-500 truncate">${item.variant || 'Standard'}</p>
                                         <p class="text-[11px] text-sky-700 font-medium">SKU: ${cleanSkuCode}</p>
-                                        <p class="text-xs font-bold text-slate-800">₹${item.price.toFixed(2)} <span class="item-discount-badge-${idx}">${discountBadge}</span></p>
+                                        <p class="text-xs font-bold text-slate-800">₹${formatCurrencyWithCommas(item.price)} <span class="item-discount-badge-${idx}">${discountBadge}</span></p>
                                     </div>
                                     <div class="flex-shrink-0 flex items-center gap-3">
                                         <div class="flex items-center gap-1" onclick="event.stopPropagation()">
@@ -7352,7 +7352,7 @@
                                             <input type="number" min="1" value="${item.qty}" onchange="setPOSCartQtyDirect(${idx}, this.value, 'exchange')" onfocus="this.select()" title="Tap to type quantity" class="w-10 h-6 rounded-lg border border-sky-200 bg-sky-50/70 text-center font-bold text-xs text-slate-900 focus:outline-none focus:border-sky-500 focus:bg-white">
                                             <button type="button" onclick="updatePOSCartQty(${idx}, 1, 'exchange')" class="w-6 h-6 rounded-lg bg-sky-50 border border-sky-200 font-bold text-slate-700 hover:bg-sky-100 flex items-center justify-center cursor-pointer">+</button>
                                         </div>
-                                        <span class="text-xs sm:text-sm font-bold text-sky-700 text-right min-w-[55px]">₹${itemTotal.toFixed(2)}</span>
+                                        <span class="text-xs sm:text-sm font-bold text-sky-700 text-right min-w-[55px]">₹${formatCurrencyWithCommas(itemTotal)}</span>
                                     </div>
                                 </div>
                                 <div id="itemDiscountDropdown-${idx}" class="hidden bg-sky-50/90 border-t border-sky-100 p-3 space-y-2" onclick="event.stopPropagation()">
@@ -7375,7 +7375,7 @@
                 const lastClosingEl = document.getElementById('cartNoShiftLastClosingText');
                 if (!activeShiftState.isOpen && !isStockTransferSellMode) {
                     const lastClosed = pastShiftHistory[0];
-                    const lastClosingAmt = lastClosed ? Number(lastClosed.closingCash || 0).toFixed(2) : '0.00';
+                    const lastClosingAmt = lastClosed ? formatCurrencyWithCommas(lastClosed.closingCash || 0) : '0.00';
                     if (lastClosingEl) lastClosingEl.textContent = `₹${lastClosingAmt}`;
                     if (lockOverlay) lockOverlay.classList.remove('hidden');
                 } else {
@@ -7398,7 +7398,7 @@
                         const unitDiscount = item.itemDiscount || 0;
                         const discountedUnitPrice = Math.max(0, item.price - unitDiscount);
                         const itemTotal = discountedUnitPrice * item.qty;
-                        const discountBadge = unitDiscount > 0 ? `<span class="text-red-500 font-semibold text-[11px] ml-1">(-₹${unitDiscount.toFixed(2)})</span>` : '';
+                        const discountBadge = unitDiscount > 0 ? `<span class="text-red-500 font-semibold text-[11px] ml-1">(-₹${formatCurrencyWithCommas(unitDiscount)})</span>` : '';
 
                         return `
                         <div class="bg-white rounded-xl border border-sky-100 text-xs shadow-2xs relative overflow-hidden">
@@ -7407,7 +7407,7 @@
                                     <p class="font-bold text-slate-900 truncate">${item.name}</p>
                                     <p class="text-[11px] text-slate-500 truncate">${item.variant || 'Standard'}</p>
                                     <p class="text-[11px] text-sky-700 font-medium">SKU: ${cleanSkuCode}</p>
-                                    <p class="text-xs font-bold text-slate-800">₹${item.price.toFixed(2)} <span class="item-discount-badge-${idx}">${discountBadge}</span></p>
+                                    <p class="text-xs font-bold text-slate-800">₹${formatCurrencyWithCommas(item.price)} <span class="item-discount-badge-${idx}">${discountBadge}</span></p>
                                 </div>
                                 <div class="flex-shrink-0 flex items-center gap-3">
                                     <div class="flex items-center gap-1" onclick="event.stopPropagation()">
@@ -7415,7 +7415,7 @@
                                         <input type="number" min="1" value="${item.qty}" onchange="setPOSCartQtyDirect(${idx}, this.value, 'pos')" onfocus="this.select()" title="Tap to type quantity" class="w-10 h-6 rounded-lg border border-sky-200 bg-sky-50/70 text-center font-bold text-xs text-slate-900 focus:outline-none focus:border-sky-500 focus:bg-white">
                                         <button type="button" onclick="updatePOSCartQty(${idx}, 1)" class="w-6 h-6 rounded-lg bg-sky-50 border border-sky-200 font-bold text-slate-700 hover:bg-sky-100 flex items-center justify-center cursor-pointer">+</button>
                                     </div>
-                                    <span class="text-xs sm:text-sm font-bold text-sky-700 text-right min-w-[55px]">₹${itemTotal.toFixed(2)}</span>
+                                    <span class="text-xs sm:text-sm font-bold text-sky-700 text-right min-w-[55px]">₹${formatCurrencyWithCommas(itemTotal)}</span>
                                 </div>
                             </div>
                             <div id="itemDiscountDropdown-${idx}" class="hidden bg-sky-50/90 border-t border-sky-100 p-3 space-y-2" onclick="event.stopPropagation()">
@@ -7470,13 +7470,13 @@
                 if (sumRefundRow) {
                     const refCount = selectedRefunds.reduce((acc, i) => acc + i.qty, 0);
                     document.getElementById('cartSummaryRefundLabel').textContent = `Total Refund Value (${refCount})`;
-                    document.getElementById('cartSummaryRefundAmountText').textContent = `₹${totalRefundVal.toFixed(2)}`;
+                    document.getElementById('cartSummaryRefundAmountText').textContent = `₹${formatCurrencyWithCommas(totalRefundVal)}`;
                     sumRefundRow.classList.remove('hidden');
                 }
                 if (sumExchangeRow) {
                     const exchCount = exchangeCartItems.reduce((acc, i) => acc + i.qty, 0);
                     document.getElementById('cartSummaryExchangeLabel').textContent = `Total Exchange Value (${exchCount})`;
-                    document.getElementById('cartSummaryExchangeAmountText').textContent = `₹${totalExchangeVal.toFixed(2)}`;
+                    document.getElementById('cartSummaryExchangeAmountText').textContent = `₹${formatCurrencyWithCommas(totalExchangeVal)}`;
                     sumExchangeRow.classList.remove('hidden');
                 }
             } else {
@@ -7491,9 +7491,9 @@
                 grandTotal = Math.max(0, subtotal - discountAmount);
             }
 
-            document.getElementById('cartSubtotalText').textContent = `₹${subtotal.toFixed(2)}`;
-            document.getElementById('cartDiscountText').textContent = `-₹${discountAmount.toFixed(2)}`;
-            document.getElementById('cartTaxText').textContent = `₹${displayTax.toFixed(2)}`;
+            document.getElementById('cartSubtotalText').textContent = `₹${formatCurrencyWithCommas(subtotal)}`;
+            document.getElementById('cartDiscountText').textContent = `-₹${formatCurrencyWithCommas(discountAmount)}`;
+            document.getElementById('cartTaxText').textContent = `₹${formatCurrencyWithCommas(displayTax)}`;
 
             const standardSummaryRows = document.getElementById('cartSummaryStandardRows');
             const transferQtyRow = document.getElementById('cartSummaryTransferQtyRow');
@@ -7510,7 +7510,7 @@
             
             const totalValEl = document.getElementById('cartGrandTotalText');
             if (isRefundExchangeActive) {
-                totalValEl.textContent = `₹${grandTotal.toFixed(2)}`;
+                totalValEl.textContent = `₹${formatCurrencyWithCommas(grandTotal)}`;
                 if (grandTotal > 0) {
                     totalValEl.className = "text-emerald-700 font-bold text-sm";
                 } else if (grandTotal < 0) {
@@ -7519,7 +7519,7 @@
                     totalValEl.className = "text-slate-800 font-bold text-sm";
                 }
             } else {
-                totalValEl.textContent = `₹${grandTotal.toFixed(2)}`;
+                totalValEl.textContent = `₹${formatCurrencyWithCommas(grandTotal)}`;
                 totalValEl.className = "text-sky-700";
             }
             if (window.lucide) lucide.createIcons();
@@ -7737,9 +7737,9 @@
             }
 
             currentPayableAmount = finalDue;
-            document.getElementById('payTotalDueText').textContent = `₹${Math.abs(grandTotal).toFixed(2)}`;
-            document.getElementById('payStoreCreditText').textContent = `₹${appliedStoreCreditDeduction.toFixed(2)}`;
-            document.getElementById('payTotalAmountText').textContent = `₹${Math.abs(finalDue).toFixed(2)}`;
+            document.getElementById('payTotalDueText').textContent = `₹${formatCurrencyWithCommas(Math.abs(grandTotal))}`;
+            document.getElementById('payStoreCreditText').textContent = `₹${formatCurrencyWithCommas(appliedStoreCreditDeduction)}`;
+            document.getElementById('payTotalAmountText').textContent = `₹${formatCurrencyWithCommas(Math.abs(finalDue))}`;
 
             document.getElementById('cashReceivedInput').value = Math.abs(finalDue).toFixed(2);
             document.getElementById('changeDueText').textContent = '₹0.00';
@@ -7859,7 +7859,7 @@
             const received = parseFloat(receivedInput.value) || 0;
             const due = Math.abs(currentPayableAmount || 0);
             const change = Math.max(0, received - due);
-            changeEl.textContent = `₹${change.toFixed(2)}`;
+            changeEl.textContent = `₹${formatCurrencyWithCommas(change)}`;
         }
 
         let currentViewedOrder = null;
@@ -8436,9 +8436,9 @@
                             <td class="py-2.5 px-3 font-semibold text-slate-900">${item.name}${refundedBadge}</td>
                             <td class="py-2.5 px-3 text-slate-600">${item.variant || 'Standard'}</td>
                             <td class="py-2.5 px-3 text-sky-700 font-medium">${cleanSku}</td>
-                            <td class="py-2.5 px-3 text-right font-medium">₹${(item.unitEffectivePrice ?? item.price).toFixed(2)}</td>
+                            <td class="py-2.5 px-3 text-right font-medium">₹${formatCurrencyWithCommas(item.unitEffectivePrice ?? item.price)}</td>
                             <td class="py-2.5 px-3 text-center font-bold">${item.qty}</td>
-                            <td class="py-2.5 px-3 text-right font-bold text-slate-900">₹${(item.lineTotal ?? (item.price * item.qty)).toFixed(2)}</td>
+                            <td class="py-2.5 px-3 text-right font-bold text-slate-900">₹${formatCurrencyWithCommas(item.lineTotal ?? (item.price * item.qty))}</td>
                         </tr>
                     `;
                 }).join('');
@@ -8448,11 +8448,11 @@
 
             const totalQty = order.items.reduce((acc, i) => acc + i.qty, 0);
             document.getElementById('odTableTotalQtyText').textContent = totalQty;
-            document.getElementById('odTableSubtotalText').textContent = `₹${order.subtotal.toFixed(2)}`;
+            document.getElementById('odTableSubtotalText').textContent = `₹${formatCurrencyWithCommas(order.subtotal)}`;
 
-            document.getElementById('odSummarySubtotalText').textContent = `₹${order.subtotal.toFixed(2)}`;
-            document.getElementById('odSummaryDiscountText').textContent = `-₹${order.discount.toFixed(2)}`;
-            document.getElementById('odSummaryTaxText').textContent = `₹${order.tax.toFixed(2)}`;
+            document.getElementById('odSummarySubtotalText').textContent = `₹${formatCurrencyWithCommas(order.subtotal)}`;
+            document.getElementById('odSummaryDiscountText').textContent = `-₹${formatCurrencyWithCommas(order.discount)}`;
+            document.getElementById('odSummaryTaxText').textContent = `₹${formatCurrencyWithCommas(order.tax)}`;
 
             const refRow = document.getElementById('odSummaryRefundRow');
             const exchRow = document.getElementById('odSummaryExchangeRow');
@@ -8462,11 +8462,11 @@
             if (order.isRefundExchange) {
                 const fromSuffix = order.originOrderId ? ` from ${order.originOrderId}` : '';
                 document.getElementById('odSummaryRefundLabel').textContent = `Total Refund Value (${order.refundItemCount || 0})${fromSuffix}`;
-                document.getElementById('odSummaryRefundAmountText').textContent = `₹${(order.totalRefundValue || 0).toFixed(2)}`;
+                document.getElementById('odSummaryRefundAmountText').textContent = `₹${formatCurrencyWithCommas(order.totalRefundValue || 0)}`;
                 refRow.classList.remove('hidden');
 
                 document.getElementById('odSummaryExchangeLabel').textContent = `Total Exchange Value (${order.exchangeItemCount || 0})`;
-                document.getElementById('odSummaryExchangeAmountText').textContent = `₹${(order.totalExchangeValue || 0).toFixed(2)}`;
+                document.getElementById('odSummaryExchangeAmountText').textContent = `₹${formatCurrencyWithCommas(order.totalExchangeValue || 0)}`;
                 exchRow.classList.remove('hidden');
             } else {
                 refRow.classList.add('hidden');
@@ -8475,7 +8475,7 @@
 
             if (scGivenRow) {
                 if ((order.storeCreditGiven || 0) > 0) {
-                    document.getElementById('odSummaryStoreCreditGivenText').textContent = `₹${order.storeCreditGiven.toFixed(2)}`;
+                    document.getElementById('odSummaryStoreCreditGivenText').textContent = `₹${formatCurrencyWithCommas(order.storeCreditGiven)}`;
                     scGivenRow.classList.remove('hidden');
                 } else {
                     scGivenRow.classList.add('hidden');
@@ -8484,7 +8484,7 @@
 
             if (scUsedRow) {
                 if ((order.storeCreditUsed || 0) > 0) {
-                    document.getElementById('odSummaryStoreCreditUsedText').textContent = `-₹${order.storeCreditUsed.toFixed(2)}`;
+                    document.getElementById('odSummaryStoreCreditUsedText').textContent = `-₹${formatCurrencyWithCommas(order.storeCreditUsed)}`;
                     scUsedRow.classList.remove('hidden');
                 } else {
                     scUsedRow.classList.add('hidden');
@@ -8492,11 +8492,11 @@
             }
 
             const displayFinalTotal = order.total;
-            document.getElementById('odSummaryTotalText').textContent = `₹${displayFinalTotal.toFixed(2)}`;
+            document.getElementById('odSummaryTotalText').textContent = `₹${formatCurrencyWithCommas(displayFinalTotal)}`;
             document.getElementById('odOverviewItemCountText').textContent = `${order.itemCount} ${order.itemCount === 1 ? 'Item' : 'Items'}`;
 
             const overviewTotalEl = document.getElementById('odOverviewTotalAmountText');
-            overviewTotalEl.textContent = `₹${displayFinalTotal.toFixed(2)}`;
+            overviewTotalEl.textContent = `₹${formatCurrencyWithCommas(displayFinalTotal)}`;
             overviewTotalEl.className = "text-sm sm:text-base font-bold text-emerald-700";
 
             const fulfillBadge = document.getElementById('odFulfillmentStatusBadge');
@@ -8783,7 +8783,7 @@
                             <td class="py-3 px-3 text-slate-500">${o.timeStr}</td>
                             <td class="py-3 px-3 font-semibold text-slate-900">${o.customerName}</td>
                             <td class="py-3 px-3 text-slate-600">${o.customerPhone}</td>
-                            <td class="py-3 px-3 text-right font-bold text-slate-900">₹${displayTotal.toFixed(2)}</td>
+                            <td class="py-3 px-3 text-right font-bold text-slate-900">₹${formatCurrencyWithCommas(displayTotal)}</td>
                             <td class="py-3 px-3 text-center"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">${o.paymentStatus}</span></td>
                             <td class="py-3 px-3 text-center"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${fulfillClass}">${o.fulfillmentStatus}</span></td>
                         </tr>
@@ -8808,7 +8808,7 @@
                             </div>
                             <div class="pt-2 border-t border-sky-100 flex items-center justify-between">
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">${o.paymentStatus}</span>
-                                <span class="text-sm font-bold text-slate-900">₹${displayTotal.toFixed(2)}</span>
+                                <span class="text-sm font-bold text-slate-900">₹${formatCurrencyWithCommas(displayTotal)}</span>
                             </div>
                         </div>
                     `;
@@ -8890,6 +8890,16 @@
                 isoDate: `${year}-${month}-${day}`,
                 fullStr: `${day}/${month}/${year} ${strHours}:${minutes}:${seconds} ${ampm}`
             };
+        }
+
+        function formatCurrencyWithCommas(amount) {
+            const num = Number(amount) || 0;
+            const isNeg = num < 0;
+            const absFormatted = Math.abs(num).toLocaleString('en-IN', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+            return isNeg ? `-${absFormatted}` : absFormatted;
         }
 
         function updateShiftsLiveClock() {
@@ -8992,8 +9002,8 @@
             const sidebarDot = document.getElementById('sidebarShiftDot');
             const sidebarBadge = document.getElementById('sidebarShiftBadge');
 
-            if (salesEl) salesEl.textContent = Math.max(0, m.totalNet).toFixed(2);
-            if (openCashEl) openCashEl.textContent = (activeShiftState.openingFloat || 0).toFixed(2);
+            if (salesEl) salesEl.textContent = formatCurrencyWithCommas(Math.max(0, m.totalNet));
+            if (openCashEl) openCashEl.textContent = formatCurrencyWithCommas(activeShiftState.openingFloat || 0);
 
             if (activeShiftState.isOpen) {
                 if (cardEl) cardEl.classList.remove('hidden');
@@ -9030,10 +9040,10 @@
                     listEl.innerHTML = filteredHistory.map(sh => `
                         <div onclick="openClosedShiftDetails('${sh.shiftId}')" class="w-full rounded-2xl border border-sky-200 bg-white hover:border-sky-400 hover:bg-sky-50/40 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-start justify-between gap-3 cursor-pointer transition-all">
                             <div class="space-y-1.5 text-xs sm:text-sm">
-                                <p class="font-semibold text-slate-700">Sales : <span class="font-bold text-slate-900">${sh.sales.toFixed(2)}</span></p>
-                                <p class="font-semibold text-slate-700">Opening Cash : <span class="font-bold text-slate-900">${sh.openingCash.toFixed(2)}</span></p>
-                                <p class="font-semibold text-slate-700">Closing Cash : <span class="font-bold text-slate-900">${sh.closingCash.toFixed(2)}</span></p>
-                                <p class="font-semibold text-slate-700">Difference : <span class="font-bold ${sh.difference < 0 ? 'text-red-600' : (sh.difference > 0 ? 'text-emerald-700' : 'text-slate-900')}">${sh.difference.toFixed(2)}</span></p>
+                                <p class="font-semibold text-slate-700">Sales : <span class="font-bold text-slate-900">${formatCurrencyWithCommas(sh.sales)}</span></p>
+                                <p class="font-semibold text-slate-700">Opening Cash : <span class="font-bold text-slate-900">${formatCurrencyWithCommas(sh.openingCash)}</span></p>
+                                <p class="font-semibold text-slate-700">Closing Cash : <span class="font-bold text-slate-900">${formatCurrencyWithCommas(sh.closingCash)}</span></p>
+                                <p class="font-semibold text-slate-700">Difference : <span class="font-bold ${sh.difference < 0 ? 'text-red-600' : (sh.difference > 0 ? 'text-emerald-700' : 'text-slate-900')}">${formatCurrencyWithCommas(sh.difference)}</span></p>
                             </div>
                             <div class="sm:text-right text-xs sm:text-sm border-t sm:border-t-0 pt-2 sm:pt-0 border-sky-100 flex-shrink-0">
                                 <p class="font-bold text-slate-700">DATE &amp; TIME : <span class="text-sky-700">${sh.dateStr}</span></p>
@@ -9091,32 +9101,32 @@
                 document.getElementById('sdHeaderOpenedAtText').textContent = sh.openedAt || `${sh.dateStr} ${sh.timeStr}`;
                 document.getElementById('sdHeaderLiveLabel').textContent = 'Closed:';
                 document.getElementById('sdHeaderDateTimeText').textContent = sh.closedAt || `${sh.dateStr} ${sh.timeStr}`;
-                document.getElementById('sdHeaderOpeningCashText').textContent = (sh.openingCash || 0).toFixed(2);
-                document.getElementById('sdNetSalesAmountText').textContent = totalNet.toFixed(2);
+                document.getElementById('sdHeaderOpeningCashText').textContent = formatCurrencyWithCommas(sh.openingCash || 0);
+                document.getElementById('sdNetSalesAmountText').textContent = formatCurrencyWithCommas(totalNet);
 
                 const cSaleCnt = sh.cashSaleCount || 0;
                 const cRefCnt = sh.cashRefundCount || 0;
                 document.getElementById('sdCashModeLabel').innerHTML = `Sales Cash <span class="text-red-600 font-bold">- ${cRefCnt}</span> <span class="text-emerald-600 font-bold">+ ${cSaleCnt}</span>`;
-                document.getElementById('sdCashSaleText').textContent = cashSale.toFixed(2);
-                document.getElementById('sdCashRefundText').textContent = cashRef.toFixed(2);
-                document.getElementById('sdCashNetText').textContent = cashNet.toFixed(2);
+                document.getElementById('sdCashSaleText').textContent = formatCurrencyWithCommas(cashSale);
+                document.getElementById('sdCashRefundText').textContent = formatCurrencyWithCommas(cashRef);
+                document.getElementById('sdCashNetText').textContent = formatCurrencyWithCommas(cashNet);
 
                 const scSaleCnt = sh.storeCreditSaleCount || 0;
                 const scRefCnt = sh.storeCreditRefundCount || 0;
                 document.getElementById('sdStoreCreditModeLabel').innerHTML = `Store Credit <span class="text-red-600 font-bold">- ${scRefCnt}</span> <span class="text-emerald-600 font-bold">+ ${scSaleCnt}</span>`;
-                document.getElementById('sdStoreCreditSaleText').textContent = scSale.toFixed(2);
-                document.getElementById('sdStoreCreditRefundText').textContent = scRef.toFixed(2);
-                document.getElementById('sdStoreCreditNetText').textContent = scNet.toFixed(2);
+                document.getElementById('sdStoreCreditSaleText').textContent = formatCurrencyWithCommas(scSale);
+                document.getElementById('sdStoreCreditRefundText').textContent = formatCurrencyWithCommas(scRef);
+                document.getElementById('sdStoreCreditNetText').textContent = formatCurrencyWithCommas(scNet);
 
                 const totSaleCnt = cSaleCnt + scSaleCnt + (sh.digitalSaleCount || 0);
                 const totRefCnt = cRefCnt + scRefCnt;
                 document.getElementById('sdTotalModeLabel').innerHTML = `Total Sales <span class="text-red-600 font-bold">- ${totRefCnt}</span> <span class="text-emerald-600 font-bold">+ ${totSaleCnt}</span>`;
-                document.getElementById('sdTotalSaleText').textContent = totalSale.toFixed(2);
-                document.getElementById('sdTotalRefundText').textContent = totalRef.toFixed(2);
-                document.getElementById('sdTotalNetText').textContent = totalNet.toFixed(2);
+                document.getElementById('sdTotalSaleText').textContent = formatCurrencyWithCommas(totalSale);
+                document.getElementById('sdTotalRefundText').textContent = formatCurrencyWithCommas(totalRef);
+                document.getElementById('sdTotalNetText').textContent = formatCurrencyWithCommas(totalNet);
 
-                document.getElementById('sdExpectedDrawerCashText').textContent = expectedCash.toFixed(2);
-                document.getElementById('sdClosedShiftClosingCashText').textContent = (sh.closingCash || 0).toFixed(2);
+                document.getElementById('sdExpectedDrawerCashText').textContent = formatCurrencyWithCommas(expectedCash);
+                document.getElementById('sdClosedShiftClosingCashText').textContent = formatCurrencyWithCommas(sh.closingCash || 0);
 
                 if (adjustBtn) adjustBtn.classList.add('hidden');
                 if (actionBtn) actionBtn.classList.add('hidden');
@@ -9126,31 +9136,31 @@
                 const m = getShiftCalculatedMetrics();
                 updateShiftsLiveClock();
 
-                document.getElementById('sdHeaderOpeningCashText').textContent = (activeShiftState.openingFloat || 0).toFixed(2);
-                document.getElementById('sdNetSalesAmountText').textContent = m.totalNet.toFixed(2);
+                document.getElementById('sdHeaderOpeningCashText').textContent = formatCurrencyWithCommas(activeShiftState.openingFloat || 0);
+                document.getElementById('sdNetSalesAmountText').textContent = formatCurrencyWithCommas(m.totalNet);
 
                 const cSaleCnt = activeShiftState.cashSaleCount || 0;
                 const cRefCnt = activeShiftState.cashRefundCount || 0;
                 document.getElementById('sdCashModeLabel').innerHTML = `Sales Cash <span class="text-red-600 font-bold">- ${cRefCnt}</span> <span class="text-emerald-600 font-bold">+ ${cSaleCnt}</span>`;
-                document.getElementById('sdCashSaleText').textContent = m.cashSale.toFixed(2);
-                document.getElementById('sdCashRefundText').textContent = m.cashRef.toFixed(2);
-                document.getElementById('sdCashNetText').textContent = m.cashNet.toFixed(2);
+                document.getElementById('sdCashSaleText').textContent = formatCurrencyWithCommas(m.cashSale);
+                document.getElementById('sdCashRefundText').textContent = formatCurrencyWithCommas(m.cashRef);
+                document.getElementById('sdCashNetText').textContent = formatCurrencyWithCommas(m.cashNet);
 
                 const scSaleCnt = activeShiftState.storeCreditSaleCount || 0;
                 const scRefCnt = activeShiftState.storeCreditRefundCount || 0;
                 document.getElementById('sdStoreCreditModeLabel').innerHTML = `Store Credit <span class="text-red-600 font-bold">- ${scRefCnt}</span> <span class="text-emerald-600 font-bold">+ ${scSaleCnt}</span>`;
-                document.getElementById('sdStoreCreditSaleText').textContent = m.scSale.toFixed(2);
-                document.getElementById('sdStoreCreditRefundText').textContent = m.scRef.toFixed(2);
-                document.getElementById('sdStoreCreditNetText').textContent = m.scNet.toFixed(2);
+                document.getElementById('sdStoreCreditSaleText').textContent = formatCurrencyWithCommas(m.scSale);
+                document.getElementById('sdStoreCreditRefundText').textContent = formatCurrencyWithCommas(m.scRef);
+                document.getElementById('sdStoreCreditNetText').textContent = formatCurrencyWithCommas(m.scNet);
 
                 const totSaleCnt = cSaleCnt + scSaleCnt + (activeShiftState.digitalSaleCount || 0);
                 const totRefCnt = cRefCnt + scRefCnt;
                 document.getElementById('sdTotalModeLabel').innerHTML = `Total Sales <span class="text-red-600 font-bold">- ${totRefCnt}</span> <span class="text-emerald-600 font-bold">+ ${totSaleCnt}</span>`;
-                document.getElementById('sdTotalSaleText').textContent = m.totalSale.toFixed(2);
-                document.getElementById('sdTotalRefundText').textContent = m.totalRef.toFixed(2);
-                document.getElementById('sdTotalNetText').textContent = m.totalNet.toFixed(2);
+                document.getElementById('sdTotalSaleText').textContent = formatCurrencyWithCommas(m.totalSale);
+                document.getElementById('sdTotalRefundText').textContent = formatCurrencyWithCommas(m.totalRef);
+                document.getElementById('sdTotalNetText').textContent = formatCurrencyWithCommas(m.totalNet);
 
-                document.getElementById('sdExpectedDrawerCashText').textContent = m.expectedDrawerCash.toFixed(2);
+                document.getElementById('sdExpectedDrawerCashText').textContent = formatCurrencyWithCommas(m.expectedDrawerCash);
 
                 if (closedPrintBtn) closedPrintBtn.classList.add('hidden');
                 if (closedFooterInfo) closedFooterInfo.classList.add('hidden');
@@ -9276,7 +9286,7 @@
                                 <td class="py-3.5 px-4 text-center">
                                     <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${badgeClass}">${modeLabel}</span>
                                 </td>
-                                <td class="py-3.5 px-4 text-right font-bold ${isCredit ? 'text-emerald-700' : 'text-red-600'}">₹${adj.amount.toFixed(2)}</td>
+                                <td class="py-3.5 px-4 text-right font-bold ${isCredit ? 'text-emerald-700' : 'text-red-600'}">₹${formatCurrencyWithCommas(adj.amount)}</td>
                                 <td class="py-3.5 px-4 font-medium text-slate-800">${userStr}</td>
                             </tr>
                         `;
@@ -9357,7 +9367,7 @@
                                 <td class="py-3.5 px-4 font-bold text-sky-700">${o.orderId} <span class="text-[10px] font-semibold text-red-600">(Refund)</span></td>
                                 <td class="py-3.5 px-4 text-slate-700">${o.dateStr}</td>
                                 <td class="py-3.5 px-4 text-slate-500">${o.timeStr}</td>
-                                <td class="py-3.5 px-4 text-right font-bold text-red-600">-₹${refVal.toFixed(2)}</td>
+                                <td class="py-3.5 px-4 text-right font-bold text-red-600">-₹${formatCurrencyWithCommas(refVal)}</td>
                                 <td class="py-3.5 px-4 text-center">${refBadge}</td>
                                 <td class="py-3.5 px-4 font-medium text-slate-800">${userStr}</td>
                             </tr>
@@ -9371,7 +9381,7 @@
                                 <td class="py-3.5 px-4 font-bold text-sky-700">${o.orderId} <span class="text-[10px] font-semibold text-emerald-700">(Exchange Value)</span></td>
                                 <td class="py-3.5 px-4 text-slate-700">${o.dateStr}</td>
                                 <td class="py-3.5 px-4 text-slate-500">${o.timeStr}</td>
-                                <td class="py-3.5 px-4 text-right font-bold text-emerald-700">+₹${exchVal.toFixed(2)}</td>
+                                <td class="py-3.5 px-4 text-right font-bold text-emerald-700">+₹${formatCurrencyWithCommas(exchVal)}</td>
                                 <td class="py-3.5 px-4 text-center">${exchBadge}</td>
                                 <td class="py-3.5 px-4 font-medium text-slate-800">${userStr}</td>
                             </tr>
@@ -9393,7 +9403,7 @@
                             <td class="py-3.5 px-4 font-bold text-sky-700">${o.orderId}</td>
                             <td class="py-3.5 px-4 text-slate-700">${o.dateStr}</td>
                             <td class="py-3.5 px-4 text-slate-500">${o.timeStr}</td>
-                            <td class="py-3.5 px-4 text-right font-bold ${displayAmt < 0 ? 'text-red-600' : 'text-slate-900'}">₹${displayAmt.toFixed(2)}</td>
+                            <td class="py-3.5 px-4 text-right font-bold ${displayAmt < 0 ? 'text-red-600' : 'text-slate-900'}">₹${formatCurrencyWithCommas(displayAmt)}</td>
                             <td class="py-3.5 px-4 text-center">${modeBadge}</td>
                             <td class="py-3.5 px-4 font-medium text-slate-800">${userStr}</td>
                         </tr>
@@ -9468,7 +9478,7 @@
                         <td class="py-3.5 px-4 text-center">
                             <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${badgeClass}">${entry.mode}</span>
                         </td>
-                        <td class="py-3.5 px-4 text-right font-bold ${isCredit ? 'text-emerald-700' : 'text-red-600'}">₹${entry.amount.toFixed(2)}</td>
+                        <td class="py-3.5 px-4 text-right font-bold ${isCredit ? 'text-emerald-700' : 'text-red-600'}">₹${formatCurrencyWithCommas(entry.amount)}</td>
                         <td class="py-3.5 px-4 font-medium text-slate-800">${entry.user}</td>
                     </tr>
                 `;
@@ -9523,7 +9533,7 @@
                                 <td class="py-3.5 px-4 text-slate-500">${o.timeStr}</td>
                                 <td class="py-3.5 px-4 font-semibold text-red-700">${isScRef ? 'Store Credit Refund' : 'Refund'}</td>
                                 <td class="py-3.5 px-4 text-center">${refBadge}</td>
-                                <td class="py-3.5 px-4 text-right font-bold text-red-600">-₹${refVal.toFixed(2)}</td>
+                                <td class="py-3.5 px-4 text-right font-bold text-red-600">-₹${formatCurrencyWithCommas(refVal)}</td>
                                 <td class="py-3.5 px-4 font-medium text-slate-800">${userStr}</td>
                             </tr>
                         `);
@@ -9538,7 +9548,7 @@
                                 <td class="py-3.5 px-4 text-slate-500">${o.timeStr}</td>
                                 <td class="py-3.5 px-4 font-semibold text-emerald-700">Exchange Sale</td>
                                 <td class="py-3.5 px-4 text-center">${exchBadge}</td>
-                                <td class="py-3.5 px-4 text-right font-bold text-emerald-700">+₹${exchVal.toFixed(2)}</td>
+                                <td class="py-3.5 px-4 text-right font-bold text-emerald-700">+₹${formatCurrencyWithCommas(exchVal)}</td>
                                 <td class="py-3.5 px-4 font-medium text-slate-800">${userStr}</td>
                             </tr>
                         `);
@@ -9572,7 +9582,7 @@
                             <td class="py-3.5 px-4 text-slate-500">${o.timeStr}</td>
                             <td class="py-3.5 px-4 font-semibold text-slate-700">${categoryLabel}</td>
                             <td class="py-3.5 px-4 text-center">${modeBadge}</td>
-                            <td class="py-3.5 px-4 text-right font-bold ${displayTotalVal < 0 ? 'text-red-600' : 'text-slate-900'}">₹${displayTotalVal.toFixed(2)}</td>
+                            <td class="py-3.5 px-4 text-right font-bold ${displayTotalVal < 0 ? 'text-red-600' : 'text-slate-900'}">₹${formatCurrencyWithCommas(displayTotalVal)}</td>
                             <td class="py-3.5 px-4 font-medium text-slate-800">${userStr}</td>
                         </tr>
                     `);
@@ -9593,7 +9603,7 @@
             if (activeShiftState.isOpen) {
                 const m = getShiftCalculatedMetrics();
                 heading.textContent = 'Close Shift';
-                document.getElementById('modalCloseExpectedCash').textContent = m.expectedDrawerCash.toFixed(2);
+                document.getElementById('modalCloseExpectedCash').textContent = formatCurrencyWithCommas(m.expectedDrawerCash);
                 document.getElementById('modalClosingCashInput').value = '0.00';
                 const reasonInput = document.getElementById('modalCloseReasonInput');
                 if (reasonInput) reasonInput.value = '';
@@ -9632,7 +9642,7 @@
             } else {
                 if (diffBadge) {
                     const sign = diff > 0 ? '+' : '';
-                    diffBadge.textContent = `Difference: ${sign}${diff.toFixed(2)}`;
+                    diffBadge.textContent = `Difference: ${sign}${formatCurrencyWithCommas(diff)}`;
                     diffBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-lg bg-red-50 text-red-600 border border-red-200';
                 }
                 if (reasonContainer) {
