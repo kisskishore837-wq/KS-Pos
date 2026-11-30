@@ -13,6 +13,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -220,6 +221,45 @@
             box-shadow: 0 0 22px rgba(16, 185, 129, 0.65);
             pointer-events: none;
             animation: livePointerPulse 0.85s ease-out forwards;
+        }
+
+        /* Real-Time Camera Barcode Scanner Laser Animation */
+        @keyframes barcodeLaserSweep {
+            0%, 100% { top: 14%; opacity: 0.95; }
+            50% { top: 82%; opacity: 1; }
+        }
+        .scanner-laser-line {
+            position: absolute;
+            left: 8%;
+            right: 8%;
+            height: 2.5px;
+            background: linear-gradient(90deg, transparent, #ef4444, #38bdf8, #ef4444, transparent);
+            box-shadow: 0 0 12px 2px rgba(239, 68, 68, 0.85);
+            border-radius: 9999px;
+            z-index: 25;
+            pointer-events: none;
+            animation: barcodeLaserSweep 2s ease-in-out infinite;
+        }
+        #ksBarcodeReader video {
+            width: 100% !important;
+            height: 100% !important;
+            max-width: 100% !important;
+            max-height: 100% !important;
+            object-fit: cover !important;
+            transform: scale(1) !important;
+            border-radius: 1rem;
+            display: block !important;
+        }
+        #ksBarcodeReader,
+        #ksBarcodeReader__scan_region {
+            width: 100% !important;
+            height: 100% !important;
+            overflow: hidden !important;
+            position: relative !important;
+        }
+        #ksBarcodeReader__scan_region img,
+        #ksBarcodeReader__dashboard {
+            display: none !important;
         }
     </style>
 </head>
@@ -2097,6 +2137,55 @@
         </div>
     </div>
 
+    <!-- Real-Time Camera Barcode Scanner Modal -->
+    <div id="cameraBarcodeScannerOverlay" onclick="closeCameraBarcodeScanner()" class="fixed inset-0 z-[75] flex items-center justify-center bg-slate-950/75 backdrop-blur-md hidden p-3 sm:p-5 transition-opacity">
+        <div onclick="event.stopPropagation()" class="w-full max-w-sm glass-panel bg-white/95 rounded-3xl p-4 sm:p-5 shadow-2xl border border-sky-200 space-y-3.5">
+            <div class="flex items-center justify-between pb-2 border-b border-sky-100">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+                    <h3 class="luxury-heading text-sm sm:text-base font-bold text-slate-900 tracking-wide">Scan Barcode</h3>
+                </div>
+                <button type="button" onclick="closeCameraBarcodeScanner()" class="p-1.5 rounded-xl hover:bg-red-50 text-slate-500 hover:text-red-600 transition-colors cursor-pointer" title="Close Camera">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Strict Compact Inline Camera Viewport (Never Fullscreen Video, Zero Over-Zoom) -->
+            <div class="relative w-full h-[210px] sm:h-[230px] rounded-2xl bg-slate-950 overflow-hidden border-2 border-sky-400/80 shadow-inner flex items-center justify-center">
+                <div id="ksBarcodeReader" class="w-full h-full"></div>
+
+                <!-- Viewfinder Corner Brackets & Laser Overlay -->
+                <div class="absolute inset-0 pointer-events-none flex items-center justify-center z-20">
+                    <div class="relative w-[82%] h-[64%] rounded-2xl">
+                        <span class="absolute top-0 left-0 w-6 h-6 border-t-[3.5px] border-l-[3.5px] border-sky-400 rounded-tl-xl"></span>
+                        <span class="absolute top-0 right-0 w-6 h-6 border-t-[3.5px] border-r-[3.5px] border-sky-400 rounded-tr-xl"></span>
+                        <span class="absolute bottom-0 left-0 w-6 h-6 border-b-[3.5px] border-l-[3.5px] border-sky-400 rounded-bl-xl"></span>
+                        <span class="absolute bottom-0 right-0 w-6 h-6 border-b-[3.5px] border-r-[3.5px] border-sky-400 rounded-br-xl"></span>
+                        <div class="scanner-laser-line"></div>
+                    </div>
+                </div>
+
+                <!-- Camera Status / Permission Message -->
+                <div id="cameraScannerStatusOverlay" class="absolute inset-0 z-30 bg-slate-900/90 text-white flex flex-col items-center justify-center p-4 text-center space-y-2">
+                    <div class="w-7 h-7 rounded-full border-2 border-sky-300/30 border-t-sky-400 animate-spin"></div>
+                    <p id="cameraScannerStatusMsg" class="text-xs font-bold text-sky-100">Opening camera...</p>
+                </div>
+            </div>
+
+            <!-- Bottom Heading: Align Barcode Inside Frame -->
+            <div class="text-center pt-0.5">
+                <h4 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-wide">Align barcode inside the frame</h4>
+            </div>
+
+            <!-- Single Clean Close Button -->
+            <div class="pt-1 border-t border-sky-100">
+                <button type="button" onclick="closeCameraBarcodeScanner()" class="w-full py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm uppercase tracking-wider cursor-pointer transition-colors shadow-2xs">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
         window.DEFAULT_KS_MONOGRAM_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
@@ -2421,6 +2510,7 @@
                                 hasNewCloudOrders = true;
                                 allCompletedOrders.push({
                                     orderId: oid,
+                                    shiftId: o.shift_id || '',
                                     dateStr: o.date_str || '',
                                     timeStr: o.time_str || '',
                                     isoDate: o.iso_date || '',
@@ -2469,6 +2559,7 @@
                                 pastShiftHistory.push({
                                     shiftId: sid,
                                     isoDate: s.iso_date || '',
+                                    openedIsoDate: s.iso_date || '',
                                     openedAt: s.opened_at || '',
                                     closedAt: s.closed_at || '',
                                     dateStr: s.date_str || '',
@@ -2493,9 +2584,33 @@
                                 });
                             }
                         });
+                        const cloudOpenShift = shiftData.find(s => (s.store_username || 'admin').toLowerCase() === activeStoreTag && s.status === 'open');
+                        if (cloudOpenShift && !activeShiftState.isOpen && activeStoreTag !== 'admin') {
+                            activeShiftState = {
+                                ...createDefaultClosedShiftState(currentSessionUser?.storeName || currentSessionUser?.username || 'Store Cashier'),
+                                shiftId: cloudOpenShift.shift_id || activeShiftState.shiftId,
+                                isOpen: true,
+                                openedAt: cloudOpenShift.opened_at || '',
+                                openedIsoDate: cloudOpenShift.iso_date || formatReferenceDateTime(new Date()).isoDate,
+                                openingFloat: Number(cloudOpenShift.opening_cash || 0),
+                                cashSales: Number(cloudOpenShift.cash_sales || 0),
+                                cashSaleCount: Number(cloudOpenShift.cash_sale_count || 0),
+                                cashRefunds: Number(cloudOpenShift.cash_refunds || 0),
+                                cashRefundCount: Number(cloudOpenShift.cash_refund_count || 0),
+                                storeCreditSales: Number(cloudOpenShift.store_credit_sales || 0),
+                                storeCreditSaleCount: Number(cloudOpenShift.store_credit_sale_count || 0),
+                                storeCreditRefunds: Number(cloudOpenShift.store_credit_refunds || 0),
+                                storeCreditRefundCount: Number(cloudOpenShift.store_credit_refund_count || 0),
+                                digitalSales: Number(cloudOpenShift.digital_sales || 0),
+                                digitalSaleCount: Number(cloudOpenShift.digital_sale_count || 0),
+                                adjustments: Array.isArray(cloudOpenShift.adjustments) ? cloudOpenShift.adjustments : []
+                            };
+                            hasNewCloudShifts = true;
+                        }
                         if (hasNewCloudShifts) {
                             persistAppStateToLocal();
                             renderShiftsScreen();
+                            renderPOSCart();
                         }
                     }
 
@@ -2714,6 +2829,7 @@
                 isOpen: false,
                 cashier: cashierName,
                 openedAt: "",
+                openedIsoDate: "",
                 closedAt: "",
                 openingFloat: 0,
                 cashSales: 0,
@@ -2730,6 +2846,53 @@
             };
         }
 
+        function syncOpenShiftStateToSupabase() {
+            const client = getSupabaseClient();
+            if (!client || !activeShiftState) return;
+            const storeTag = getStoreStorageSuffix();
+            const m = getShiftCalculatedMetrics();
+            const payload = {
+                store_username: storeTag,
+                shift_id: activeShiftState.shiftId,
+                status: activeShiftState.isOpen ? 'open' : 'closed',
+                iso_date: activeShiftState.openedIsoDate || formatReferenceDateTime(new Date()).isoDate,
+                opened_at: activeShiftState.openedAt || '',
+                closed_at: activeShiftState.closedAt || '',
+                date_str: activeShiftState.openedAt ? activeShiftState.openedAt.split(' ')[0] : '',
+                time_str: activeShiftState.openedAt ? activeShiftState.openedAt.split(' ').slice(1).join(' ') : '',
+                sales: Math.max(0, m.totalNet),
+                opening_cash: activeShiftState.openingFloat || 0,
+                closing_cash: 0,
+                difference: 0,
+                cash_sales: activeShiftState.cashSales || 0,
+                cash_sale_count: activeShiftState.cashSaleCount || 0,
+                cash_refunds: activeShiftState.cashRefunds || 0,
+                cash_refund_count: activeShiftState.cashRefundCount || 0,
+                store_credit_sales: activeShiftState.storeCreditSales || 0,
+                store_credit_sale_count: activeShiftState.storeCreditSaleCount || 0,
+                store_credit_refunds: activeShiftState.storeCreditRefunds || 0,
+                store_credit_refund_count: activeShiftState.storeCreditRefundCount || 0,
+                digital_sales: activeShiftState.digitalSales || 0,
+                digital_sale_count: activeShiftState.digitalSaleCount || 0,
+                expected_drawer_cash: m.expectedDrawerCash,
+                adjustments: activeShiftState.adjustments || []
+            };
+            try {
+                client.from('shifts')
+                    .select('id')
+                    .eq('store_username', storeTag)
+                    .eq('shift_id', activeShiftState.shiftId)
+                    .limit(1)
+                    .then(({ data }) => {
+                        if (Array.isArray(data) && data.length > 0) {
+                            client.from('shifts').update(payload).eq('id', data[0].id).then(() => {});
+                        } else {
+                            client.from('shifts').insert([payload]).then(() => {});
+                        }
+                    });
+            } catch (e) {}
+        }
+
         function persistAppStateToLocal() {
             try {
                 const suffix = getStoreStorageSuffix();
@@ -2741,6 +2904,9 @@
                 localStorage.setItem(`kspos_stock_transfers_v2_${suffix}`, JSON.stringify(stockTransfersList));
                 localStorage.setItem(`kspos_custom_branch_locations_v2_${suffix}`, JSON.stringify(customBranchLocations));
                 localStorage.setItem('kspos_session_user_v1', JSON.stringify(currentSessionUser));
+                saveToIndexedDBVault(`active_shift_v2_${suffix}`, activeShiftState);
+                saveToIndexedDBVault(`past_shifts_v2_${suffix}`, pastShiftHistory);
+                saveToIndexedDBVault(`orders_v2_${suffix}`, allCompletedOrders);
             } catch (err) {}
         }
 
@@ -3708,6 +3874,170 @@
                     locText.textContent = `${currentSessionUser.storeName} (${currentSessionUser.trialDaysLeft}d Trial)`;
                 } else {
                     locText.textContent = 'Hyderabad, Telangana';
+                }
+            }
+        }
+        async function processScannedBarcodeCode(rawCode) {
+            const cleaned = String(rawCode || '').trim();
+            if (!cleaned) return false;
+            const cleanedLower = cleaned.toLowerCase();
+            const normalizedDigits = cleanedLower.replace(/^ks-?/i, '');
+
+            // Strict Security: Only match exact authorized KS POS Product SKUs / Barcodes created in Admin/Inventory/Barcode
+            let matchedProduct = samplePOSProducts.find(p => {
+                const pSkuFull = String(p.sku || '').toLowerCase().trim();
+                if (!pSkuFull) return false;
+                const pSkuDigits = pSkuFull.replace(/^ks-?/i, '');
+                return pSkuFull === cleanedLower || (pSkuDigits.length >= 4 && pSkuDigits === normalizedDigits);
+            });
+
+            // Real-Time Supabase Cloud Product SKU Lookup (Exact Authorized SKU only)
+            if (!matchedProduct) {
+                const client = getSupabaseClient();
+                if (client) {
+                    try {
+                        const exactKsSku = cleaned.toUpperCase().startsWith('KS-') ? cleaned.toUpperCase() : `KS-${cleaned.toUpperCase()}`;
+                        const { data: cloudProds } = await client
+                            .from('products')
+                            .select('*')
+                            .or(`sku.eq.${cleaned},sku.eq.${exactKsSku}`)
+                            .limit(1);
+                        if (Array.isArray(cloudProds) && cloudProds.length > 0) {
+                            const cp = cloudProds[0];
+                            matchedProduct = {
+                                id: cp.id || Date.now(),
+                                name: cp.name || 'KS Product',
+                                variant: cp.variant || 'Standard',
+                                sku: cp.sku || exactKsSku,
+                                price: Number(cp.price || 0),
+                                stock: Number(cp.stock ?? 10)
+                            };
+                            samplePOSProducts.unshift(matchedProduct);
+                            persistAppStateToLocal();
+                            renderPOSProducts();
+                        }
+                    } catch (e) {}
+                }
+            }
+
+            if (matchedProduct) {
+                playScannerBeepSound();
+                addToPOSCart(matchedProduct.id);
+                persistAppStateToLocal();
+
+                // Background real-time sync of authorized scan to Supabase
+                saveRecordToSupabase('app_settings', {
+                    setting_key: `last_barcode_scan_${getStoreStorageSuffix()}`,
+                    setting_value: JSON.stringify({
+                        sku: matchedProduct.sku,
+                        productName: matchedProduct.name,
+                        scannedAt: new Date().toISOString()
+                    })
+                });
+
+                showNotification(`Scanned: ${matchedProduct.name} (+1)`, 'success', 2200);
+                return true;
+            } else {
+                showNotification(`Unauthorized or unregistered barcode (${cleaned})`, 'warning', 2500);
+                return false;
+            }
+        }
+
+        function enforceInlineCameraVideoAttributes() {
+            const readerEl = document.getElementById('ksBarcodeReader');
+            if (!readerEl) return;
+            const videoEl = readerEl.querySelector('video');
+            if (videoEl) {
+                videoEl.setAttribute('playsinline', 'true');
+                videoEl.setAttribute('webkit-playsinline', 'true');
+                videoEl.setAttribute('muted', 'true');
+                videoEl.playsInline = true;
+                videoEl.muted = true;
+                videoEl.style.width = '100%';
+                videoEl.style.height = '100%';
+                videoEl.style.objectFit = 'cover';
+                videoEl.style.transform = 'scale(1)';
+            }
+            try {
+                const track = videoEl?.srcObject?.getVideoTracks?.()?.[0];
+                if (track && typeof track.getCapabilities === 'function') {
+                    const caps = track.getCapabilities();
+                    if (caps && caps.zoom && typeof track.applyConstraints === 'function') {
+                        track.applyConstraints({ advanced: [{ zoom: caps.zoom.min || 1 }] }).catch(() => {});
+                    }
+                }
+            } catch (e) {}
+        }
+
+        async function handleCameraIconClick() {
+            const overlay = document.getElementById('cameraBarcodeScannerOverlay');
+            const statusOverlay = document.getElementById('cameraScannerStatusOverlay');
+            const statusMsg = document.getElementById('cameraScannerStatusMsg');
+
+            if (!overlay) return;
+            if (statusOverlay) statusOverlay.classList.remove('hidden');
+            if (statusMsg) statusMsg.textContent = 'Opening camera...';
+
+            overlay.classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+
+            lastScannedCodeValue = "";
+            lastScannedTimestamp = 0;
+
+            try {
+                if (typeof Html5Qrcode === 'undefined') {
+                    if (statusMsg) statusMsg.textContent = 'Camera scanner unavailable on this browser.';
+                    return;
+                }
+
+                if (html5QrScannerInstance && isCameraScannerRunning) {
+                    try { await html5QrScannerInstance.stop(); } catch (e) {}
+                }
+
+                html5QrScannerInstance = new Html5Qrcode("ksBarcodeReader");
+                const scanConfig = {
+                    fps: 15,
+                    qrbox: { width: 230, height: 125 },
+                    disableFlip: false
+                };
+
+                const onScanSuccess = async (decodedText) => {
+                    const now = Date.now();
+                    if (decodedText === lastScannedCodeValue && (now - lastScannedTimestamp) < 1800) {
+                        return;
+                    }
+                    lastScannedCodeValue = decodedText;
+                    lastScannedTimestamp = now;
+                    const added = await processScannedBarcodeCode(decodedText);
+                    if (added) {
+                        setTimeout(() => closeCameraBarcodeScanner(), 450);
+                    }
+                };
+
+                try {
+                    await html5QrScannerInstance.start(
+                        { facingMode: "environment" },
+                        scanConfig,
+                        onScanSuccess,
+                        () => {}
+                    );
+                } catch (envErr) {
+                    await html5QrScannerInstance.start(
+                        { facingMode: "user" },
+                        scanConfig,
+                        onScanSuccess,
+                        () => {}
+                    );
+                }
+
+                isCameraScannerRunning = true;
+                enforceInlineCameraVideoAttributes();
+                setTimeout(enforceInlineCameraVideoAttributes, 250);
+                if (statusOverlay) statusOverlay.classList.add('hidden');
+            } catch (err) {
+                isCameraScannerRunning = false;
+                if (statusMsg) {
+                    statusMsg.textContent = 'Please allow camera access in your browser settings.';
                 }
             }
         }
@@ -4726,8 +5056,9 @@
                 activeShiftState = {
                     shiftId: `#SH-${nextNum}`,
                     isOpen: true,
-                    cashier: "Kishore Kumar",
+                    cashier: currentSessionUser?.storeName || currentSessionUser?.username || "Kishore Kumar",
                     openedAt: nowFmt.fullStr,
+                    openedIsoDate: nowFmt.isoDate,
                     openingFloat: Math.max(0, openingVal),
                     cashSales: 0,
                     cashSaleCount: 0,
@@ -4747,6 +5078,7 @@
                 if (textEl) textEl.textContent = 'Open Shift';
 
                 persistAppStateToLocal();
+                syncOpenShiftStateToSupabase();
                 renderShiftsScreen();
                 renderPOSCart();
                 if (window.innerWidth < 768) {
@@ -6113,8 +6445,160 @@
             showNotification(`"${nameVal}" added to cart`, 'success');
         }
 
-        function handleCameraIconClick() {
-            showNotification('Camera scanner ready', 'success');
+        let html5QrScannerInstance = null;
+        let isCameraScannerRunning = false;
+        let lastScannedCodeValue = "";
+        let lastScannedTimestamp = 0;
+
+        function playScannerBeepSound() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1046.5, ctx.currentTime);
+                gain.gain.setValueAtTime(0.18, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.14);
+            } catch (e) {}
+        }
+
+        function processScannedBarcodeCode(rawCode) {
+            const cleaned = String(rawCode || '').trim();
+            if (!cleaned) return false;
+            const normalized = cleaned.toLowerCase().replace(/^ks-?/i, '');
+
+            const matchedProduct = samplePOSProducts.find(p => {
+                const pSkuFull = String(p.sku || '').toLowerCase().trim();
+                const pSkuDigits = pSkuFull.replace(/^ks-?/i, '');
+                const pName = String(p.name || '').toLowerCase().trim();
+                return pSkuFull === cleaned.toLowerCase() || pSkuDigits === normalized || pName === cleaned.toLowerCase();
+            });
+
+            const feedbackEl = document.getElementById('lastScannedBarcodeFeedback');
+            if (matchedProduct) {
+                playScannerBeepSound();
+                addToPOSCart(matchedProduct.id);
+                if (feedbackEl) {
+                    feedbackEl.textContent = `Scanned: ${matchedProduct.name} (+1 Added to Cart)`;
+                    feedbackEl.className = "text-xs font-bold text-emerald-700";
+                }
+                showNotification(`Scanned: ${matchedProduct.name} (+1)`, 'success', 2200);
+                return true;
+            } else {
+                if (feedbackEl) {
+                    feedbackEl.textContent = `Code "${cleaned}" not matched — check SKU`;
+                    feedbackEl.className = "text-xs font-bold text-amber-700";
+                }
+                showNotification(`Barcode "${cleaned}" not found in products`, 'warning', 2500);
+                return false;
+            }
+        }
+
+        function handleManualBarcodeSubmit() {
+            const inp = document.getElementById('manualBarcodeFallbackInput');
+            if (!inp) return;
+            const code = inp.value.trim();
+            if (!code) return;
+            if (processScannedBarcodeCode(code)) {
+                inp.value = '';
+                closeCameraBarcodeScanner();
+            }
+        }
+
+        async function handleCameraIconClick() {
+            const overlay = document.getElementById('cameraBarcodeScannerOverlay');
+            const statusOverlay = document.getElementById('cameraScannerStatusOverlay');
+            const statusMsg = document.getElementById('cameraScannerStatusMsg');
+            const feedbackEl = document.getElementById('lastScannedBarcodeFeedback');
+            const manualInp = document.getElementById('manualBarcodeFallbackInput');
+
+            if (!overlay) return;
+            if (manualInp) manualInp.value = '';
+            if (feedbackEl) {
+                feedbackEl.textContent = 'Scanning automatically in real-time...';
+                feedbackEl.className = 'text-xs font-semibold text-sky-700';
+            }
+            if (statusOverlay) statusOverlay.classList.remove('hidden');
+            if (statusMsg) statusMsg.textContent = 'Opening camera...';
+
+            overlay.classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+
+            lastScannedCodeValue = "";
+            lastScannedTimestamp = 0;
+
+            try {
+                if (typeof Html5Qrcode === 'undefined') {
+                    if (statusMsg) statusMsg.textContent = 'Camera scanner library unavailable. Enter SKU below.';
+                    return;
+                }
+
+                if (html5QrScannerInstance && isCameraScannerRunning) {
+                    try { await html5QrScannerInstance.stop(); } catch (e) {}
+                }
+
+                html5QrScannerInstance = new Html5Qrcode("ksBarcodeReader");
+                const scanConfig = {
+                    fps: 15,
+                    qrbox: { width: 250, height: 150 },
+                    aspectRatio: 1.333334
+                };
+
+                const onScanSuccess = (decodedText) => {
+                    const now = Date.now();
+                    if (decodedText === lastScannedCodeValue && (now - lastScannedTimestamp) < 1800) {
+                        return;
+                    }
+                    lastScannedCodeValue = decodedText;
+                    lastScannedTimestamp = now;
+                    const added = processScannedBarcodeCode(decodedText);
+                    if (added) {
+                        setTimeout(() => closeCameraBarcodeScanner(), 450);
+                    }
+                };
+
+                try {
+                    await html5QrScannerInstance.start(
+                        { facingMode: "environment" },
+                        scanConfig,
+                        onScanSuccess,
+                        () => {}
+                    );
+                } catch (envErr) {
+                    await html5QrScannerInstance.start(
+                        { facingMode: "user" },
+                        scanConfig,
+                        onScanSuccess,
+                        () => {}
+                    );
+                }
+
+                isCameraScannerRunning = true;
+                if (statusOverlay) statusOverlay.classList.add('hidden');
+            } catch (err) {
+                isCameraScannerRunning = false;
+                if (statusMsg) {
+                    statusMsg.textContent = 'Camera permission denied or unavailable. Please allow camera access or enter SKU below.';
+                }
+            }
+        }
+
+        async function closeCameraBarcodeScanner() {
+            const overlay = document.getElementById('cameraBarcodeScannerOverlay');
+            if (overlay) overlay.classList.add('hidden');
+            if (html5QrScannerInstance && isCameraScannerRunning) {
+                try {
+                    await html5QrScannerInstance.stop();
+                    await html5QrScannerInstance.clear();
+                } catch (e) {}
+            }
+            isCameraScannerRunning = false;
         }
 
         function toggleCartOptionsMenu(e) {
@@ -7863,6 +8347,7 @@
             saveRecordToSupabase('orders', {
                 store_username: getStoreStorageSuffix(),
                 order_id: newOrder.orderId,
+                shift_id: newOrder.shiftId,
                 date_str: newOrder.dateStr,
                 time_str: newOrder.timeStr,
                 iso_date: newOrder.isoDate,
@@ -7890,8 +8375,7 @@
                 total_exchange_value: newOrder.totalExchangeValue,
                 total: newOrder.total
             });
-
-            currentViewedOrder = newOrder;
+            syncOpenShiftStateToSupabase();
             orderDetailsReturnScreen = 'sellScreen';
 
             posCart = [];
@@ -8757,6 +9241,7 @@
                 user: activeUser
             });
             persistAppStateToLocal();
+            syncOpenShiftStateToSupabase();
             closeAdjustCashModal();
             renderShiftsDetailsScreen();
             showNotification('Cash drawer adjusted successfully', 'success');
@@ -8825,16 +9310,34 @@
             document.getElementById('salesCashListModalOverlay').classList.add('hidden');
         }
 
+        function getOrdersForTargetShift(targetShift) {
+            if (!targetShift) return [];
+            const shiftIsoDate = targetShift.openedIsoDate || targetShift.isoDate || (
+                targetShift.openedAt ? (() => {
+                    const parts = targetShift.openedAt.split(' ')[0].split('/');
+                    return parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : '';
+                })() : ''
+            );
+            return allCompletedOrders.filter(o => {
+                if (o.shiftId && targetShift.shiftId) {
+                    return o.shiftId === targetShift.shiftId && (!shiftIsoDate || !o.isoDate || o.isoDate === shiftIsoDate);
+                }
+                if (!o.shiftId && shiftIsoDate && o.isoDate) {
+                    return o.isoDate === shiftIsoDate;
+                }
+                return false;
+            });
+        }
+
         function renderSalesCashListTable() {
             const tbody = document.getElementById('salesCashListTableBody');
             if (!tbody) return;
             const targetShift = viewedShiftRecord || (activeShiftState.isOpen ? activeShiftState : null);
-            const salesOrders = !targetShift ? [] : allCompletedOrders.filter(o =>
-                (!o.shiftId || o.shiftId === targetShift.shiftId) &&
+            const salesOrders = !targetShift ? [] : getOrdersForTargetShift(targetShift).filter(o =>
                 ['Cash', 'UPI', 'Card', 'Cash Refund'].includes(o.paymentMode)
             );
             if (salesOrders.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="py-10 px-4 text-center text-xs sm:text-sm text-slate-500 font-medium">No sales or cash bills recorded in this shift yet.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="py-10 px-4 text-center text-xs sm:text-sm text-slate-500 font-medium">No sales or cash bills recorded for this shift date yet.</td></tr>`;
                 return;
             }
             const rowsHtml = [];
@@ -8921,7 +9424,7 @@
             const tbody = document.getElementById('storeCreditDetailTableBody');
             if (!tbody) return;
             const targetShift = viewedShiftRecord || (activeShiftState.isOpen ? activeShiftState : null);
-            const shiftOrders = !targetShift ? [] : allCompletedOrders.filter(o => !o.shiftId || o.shiftId === targetShift.shiftId);
+            const shiftOrders = !targetShift ? [] : getOrdersForTargetShift(targetShift);
             const creditEntries = [];
             shiftOrders.forEach(o => {
                 const userStr = o.staff || activeShiftState.cashier || 'Kishore Kumar';
@@ -8993,9 +9496,9 @@
             const tbody = document.getElementById('totalSalesListTableBody');
             if (!tbody) return;
             const targetShift = viewedShiftRecord || (activeShiftState.isOpen ? activeShiftState : null);
-            const shiftOrders = !targetShift ? [] : allCompletedOrders.filter(o => !o.shiftId || o.shiftId === targetShift.shiftId);
+            const shiftOrders = !targetShift ? [] : getOrdersForTargetShift(targetShift);
             if (shiftOrders.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="py-10 px-4 text-center text-xs sm:text-sm text-slate-500 font-medium">No sales or store credit orders recorded in this shift yet.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" class="py-10 px-4 text-center text-xs sm:text-sm text-slate-500 font-medium">No sales or store credit orders recorded for this shift date yet.</td></tr>`;
                 return;
             }
             const rowsHtml = [];
@@ -9164,7 +9667,8 @@
 
                 const closedShiftRecord = {
                     shiftId: activeShiftState.shiftId,
-                    isoDate: nowFmt.isoDate,
+                    isoDate: activeShiftState.openedIsoDate || nowFmt.isoDate,
+                    openedIsoDate: activeShiftState.openedIsoDate || nowFmt.isoDate,
                     openedAt: activeShiftState.openedAt,
                     closedAt: nowFmt.fullStr,
                     dateStr: nowFmt.dateStr,
@@ -9189,6 +9693,7 @@
                 };
 
                 pastShiftHistory.unshift(closedShiftRecord);
+                syncOpenShiftStateToSupabase();
 
                 saveRecordToSupabase('shifts', {
                     store_username: getStoreStorageSuffix(),
@@ -9254,8 +9759,9 @@
             activeShiftState = {
                 shiftId: `#SH-${nextNum}`,
                 isOpen: true,
-                cashier: "Kishore Kumar",
+                cashier: currentSessionUser?.storeName || currentSessionUser?.username || "Kishore Kumar",
                 openedAt: nowFmt.fullStr,
+                openedIsoDate: nowFmt.isoDate,
                 openingFloat: Math.max(0, openingVal),
                 cashSales: 0,
                 cashSaleCount: 0,
@@ -9271,6 +9777,7 @@
             };
 
             persistAppStateToLocal();
+            syncOpenShiftStateToSupabase();
             closeShiftActionModal();
             navigateTo('shiftsScreen');
             showNotification('Open shift successful', 'success');
@@ -9523,10 +10030,6 @@
                 loadAppStateFromLocal();
                 loadStockTransfersFromLocal();
 
-                if (activeShiftState) {
-                    activeShiftState.isOpen = false;
-                }
-
                 isAdminImpersonatingStore = false;
                 isAdminPinUnlocked = false;
                 currentSessionUser = {
@@ -9613,6 +10116,20 @@
                 }
             }
         });
+    </script>
+    <script>
+        // Failsafe 3-second splash screen dismiss so white spinner never gets stuck
+        (function() {
+            setTimeout(function() {
+                var splash = document.getElementById('appLaunchSplashOverlay');
+                if (splash && splash.style.display !== 'none') {
+                    splash.classList.add('opacity-0', 'pointer-events-none');
+                    setTimeout(function() {
+                        splash.style.display = 'none';
+                    }, 350);
+                }
+            }, 3000);
+        })();
     </script>
 </body>
 </html>
