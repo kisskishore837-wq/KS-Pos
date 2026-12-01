@@ -3,9 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0284c7">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="KS POS">
     <title>KS POS - Smart Retail Management</title>
-    <link id="dynamicAppleTouchIcon" rel="apple-touch-icon" href="./IMG_8948.jpeg">
-    <link id="dynamicFavicon" rel="icon" type="image/jpeg" href="./IMG_8948.jpeg">
+    <link id="dynamicAppleTouchIcon" rel="apple-touch-icon" href="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22%23eaedf4%22%2F%3E%3Cg%20fill%3D%22%2300adef%22%3E%3Cpath%20d%3D%22M116%20128%20A182%20182%200%200%200%20116%20384%20L148%20352%20A136%20136%200%200%201%20148%20160%20Z%22%2F%3E%3Cpath%20d%3D%22M186%2084%20A182%20182%200%200%201%20236%2076%20L236%20184%20L172%20248%20L236%20312%20L236%20436%20A182%20182%200%200%201%20186%20428%20L186%20332%20L134%20280%20L134%20232%20L186%20180%20Z%22%2F%3E%3Crect%20x%3D%22130%22%20y%3D%22236%22%20width%3D%2258%22%20height%3D%2240%22%2F%3E%3Cpath%20d%3D%22M276%2076%20A182%20182%200%200%201%20448%20196%20L402%20214%20A136%20136%200%200%200%20326%20130%20L326%20232%20L456%20232%20A182%20182%200%200%201%20276%20436%20L276%20346%20L326%20346%20L326%20382%20A136%20136%200%200%200%20408%20278%20L276%20278%20Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
+    <link id="dynamicFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22%23eaedf4%22%2F%3E%3Cg%20fill%3D%22%2300adef%22%3E%3Cpath%20d%3D%22M116%20128%20A182%20182%200%200%200%20116%20384%20L148%20352%20A136%20136%200%200%201%20148%20160%20Z%22%2F%3E%3Cpath%20d%3D%22M186%2084%20A182%20182%200%200%201%20236%2076%20L236%20184%20L172%20248%20L236%20312%20L236%20436%20A182%20182%200%200%201%20186%20428%20L186%20332%20L134%20280%20L134%20232%20L186%20180%20Z%22%2F%3E%3Crect%20x%3D%22130%22%20y%3D%22236%22%20width%3D%2258%22%20height%3D%2240%22%2F%3E%3Cpath%20d%3D%22M276%2076%20A182%20182%200%200%201%20448%20196%20L402%20214%20A136%20136%200%200%200%20326%20130%20L326%20232%20L456%20232%20A182%20182%200%200%201%20276%20436%20L276%20346%20L326%20346%20L326%20382%20A136%20136%200%200%200%20408%20278%20L276%20278%20Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
     <link id="dynamicWebManifest" rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22KS%20POS%22%2C%22short_name%22%3A%22KS%20POS%22%2C%22display%22%3A%22standalone%22%7D">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +20,8 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <style>
-        body {
+        html, body {
+            background-color: #ffffff;
             font-family: 'Inter', sans-serif;
         }
 
@@ -196,7 +202,6 @@
             max-width: min(720px, calc(100vw - 12px)) !important;
         }
 
-        /* Enlarged Shift Details Modal Tables (+4in horizontal width, +2in vertical height on desktop/system) */
         .shift-large-table-modal {
             width: 96vw !important;
             max-width: 1520px !important;
@@ -204,7 +209,6 @@
             max-height: 92vh !important;
         }
 
-        /* Live Remote Touch Pointer Ring */
         @keyframes livePointerPulse {
             0% { transform: translate(-50%, -50%) scale(0.75); opacity: 1; }
             70% { transform: translate(-50%, -50%) scale(1.35); opacity: 0.75; }
@@ -223,7 +227,6 @@
             animation: livePointerPulse 0.85s ease-out forwards;
         }
 
-        /* Real-Time Camera Barcode Scanner Laser Animation */
         @keyframes barcodeLaserSweep {
             0%, 100% { top: 14%; opacity: 0.95; }
             50% { top: 82%; opacity: 1; }
@@ -240,7 +243,6 @@
             pointer-events: none;
             animation: barcodeLaserSweep 2s ease-in-out infinite;
         }
-        /* Resizable Stock Transfer Note Box with Interactive Corner Curve Drag Handle */
         textarea.resizable-transfer-note {
             resize: none;
             min-height: 42px;
@@ -277,7 +279,7 @@
 </head>
 <body class="bg-white text-slate-900 min-h-screen w-full relative selection:bg-sky-200 selection:text-sky-900">
 
-    <!-- ADMIN STORE IMPERSONATION TOP BANNER (VISIBLE WHEN ADMIN OPENS A STORE APP) -->
+    <!-- ADMIN STORE IMPERSONATION TOP BANNER -->
     <div id="adminStoreImpersonationBanner" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-[85] w-[96vw] max-w-lg rounded-2xl bg-neutral-950/95 backdrop-blur-md border border-amber-400/70 text-white px-3.5 py-2.5 shadow-2xl flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
             <span id="adminLiveConnDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse flex-shrink-0"></span>
@@ -301,7 +303,7 @@
         </div>
     </div>
 
-    <!-- CUSTOMER LIVE SUPPORT INDICATOR BANNER (VISIBLE WHEN ADMIN IS CONTROLLING LIVE) -->
+    <!-- CUSTOMER LIVE SUPPORT INDICATOR BANNER -->
     <div id="customerLiveSupportBanner" class="hidden fixed top-2.5 right-3 z-[84] rounded-full bg-emerald-600/95 backdrop-blur-md border border-emerald-300 text-white px-3.5 py-1.5 shadow-lg flex items-center gap-2 text-[11px] font-bold">
         <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
         <span>KS POS Live Co-Browsing • Admin Connected</span>
@@ -319,7 +321,7 @@
     <!-- APP RESUME DATA SYNC OVERLAY -->
     <div id="appResumeSyncOverlay" class="fixed inset-0 z-[95] bg-slate-950/60 backdrop-blur-md hidden flex-col items-center justify-center gap-4 p-4 transition-opacity duration-300">
         <div class="w-16 h-16 rounded-2xl bg-[#eaedf4] border border-white/30 shadow-xl flex items-center justify-center overflow-hidden">
-            <img id="resumeUploadedLogoImg" src="./IMG_8948.jpeg" onerror="this.src=window.DEFAULT_KS_MONOGRAM_SVG || ''" alt="KS POS Logo" class="w-full h-full object-cover">
+            <img id="resumeUploadedLogoImg" src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22%23eaedf4%22%2F%3E%3Cg%20fill%3D%22%2300adef%22%3E%3Cpath%20d%3D%22M116%20128%20A182%20182%200%200%200%20116%20384%20L148%20352%20A136%20136%200%200%201%20148%20160%20Z%22%2F%3E%3Cpath%20d%3D%22M186%2084%20A182%20182%200%200%201%20236%2076%20L236%20184%20L172%20248%20L236%20312%20L236%20436%20A182%20182%200%200%201%20186%20428%20L186%20332%20L134%20280%20L134%20232%20L186%20180%20Z%22%2F%3E%3Crect%20x%3D%22130%22%20y%3D%22236%22%20width%3D%2258%22%20height%3D%2240%22%2F%3E%3Cpath%20d%3D%22M276%2076%20A182%20182%200%200%201%20448%20196%20L402%20214%20A136%20136%200%200%200%20326%20130%20L326%20232%20L456%20232%20A182%20182%200%200%201%20276%20436%20L276%20346%20L326%20346%20L326%20382%20A136%20136%200%200%200%20408%20278%20L276%20278%20Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E" alt="KS POS Logo" class="w-full h-full object-cover">
         </div>
         <div class="w-9 h-9 rounded-full border-[3px] border-white/30 border-t-white animate-spin"></div>
         <p class="text-xs sm:text-sm font-bold text-white tracking-wide">Syncing store data...</p>
@@ -429,7 +431,7 @@
             <div class="w-full flex flex-col items-center pt-1">
                 <div class="relative inline-block">
                     <div id="logoContainer" class="logo-box-trigger w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-[#eaedf4] border border-sky-200/80 shadow-md flex items-center justify-center overflow-hidden transition-all duration-300">
-                        <img id="uploadedLogoImg" src="./IMG_8948.jpeg" onerror="this.src=window.DEFAULT_KS_MONOGRAM_SVG || ''" alt="KS POS Logo" class="w-full h-full object-cover">
+                        <img id="uploadedLogoImg" src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22%23eaedf4%22%2F%3E%3Cg%20fill%3D%22%2300adef%22%3E%3Cpath%20d%3D%22M116%20128%20A182%20182%200%200%200%20116%20384%20L148%20352%20A136%20136%200%200%201%20148%20160%20Z%22%2F%3E%3Cpath%20d%3D%22M186%2084%20A182%20182%200%200%201%20236%2076%20L236%20184%20L172%20248%20L236%20312%20L236%20436%20A182%20182%200%200%201%20186%20428%20L186%20332%20L134%20280%20L134%20232%20L186%20180%20Z%22%2F%3E%3Crect%20x%3D%22130%22%20y%3D%22236%22%20width%3D%2258%22%20height%3D%2240%22%2F%3E%3Cpath%20d%3D%22M276%2076%20A182%20182%200%200%201%20448%20196%20L402%20214%20A136%20136%200%200%200%20326%20130%20L326%20232%20L456%20232%20A182%20182%200%200%201%20276%20436%20L276%20346%20L326%20346%20L326%20382%20A136%20136%200%200%200%20408%20278%20L276%20278%20Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E" alt="KS POS Logo" class="w-full h-full object-cover">
                     </div>
                 </div>
             </div>
@@ -475,7 +477,7 @@
             <div class="w-full my-auto py-6 space-y-6">
                 <div class="text-center space-y-2">
                     <div class="w-12 h-12 mx-auto rounded-2xl bg-[#eaedf4] border border-sky-200 flex items-center justify-center mb-3 shadow-xs overflow-hidden">
-                        <img id="loginUploadedLogoImg" src="./IMG_8948.jpeg" onerror="this.src=window.DEFAULT_KS_MONOGRAM_SVG || ''" alt="KS" class="w-full h-full object-cover">
+                        <img id="loginUploadedLogoImg" src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22%23eaedf4%22%2F%3E%3Cg%20fill%3D%22%2300adef%22%3E%3Cpath%20d%3D%22M116%20128%20A182%20182%200%200%200%20116%20384%20L148%20352%20A136%20136%200%200%201%20148%20160%20Z%22%2F%3E%3Cpath%20d%3D%22M186%2084%20A182%20182%200%200%201%20236%2076%20L236%20184%20L172%20248%20L236%20312%20L236%20436%20A182%20182%200%200%201%20186%20428%20L186%20332%20L134%20280%20L134%20232%20L186%20180%20Z%22%2F%3E%3Crect%20x%3D%22130%22%20y%3D%22236%22%20width%3D%2258%22%20height%3D%2240%22%2F%3E%3Cpath%20d%3D%22M276%2076%20A182%20182%200%200%201%20448%20196%20L402%20214%20A136%20136%200%200%200%20326%20130%20L326%20232%20L456%20232%20A182%20182%200%200%201%20276%20436%20L276%20346%20L326%20346%20L326%20382%20A136%20136%200%200%200%20408%20278%20L276%20278%20Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E" alt="KS" class="w-full h-full object-cover">
                     </div>
                     <h2 class="luxury-heading text-xl sm:text-2xl font-semibold tracking-wider text-slate-900">
                         Login account details
@@ -624,7 +626,6 @@
                 <span id="expiredScreenTopBadge" class="px-3 py-1 rounded-full text-[11px] font-bold bg-red-100 text-red-700 border border-red-200">License Locked</span>
             </div>
 
-            <!-- STEP 1: RED WARNING ALERT -->
             <div id="expiredStepWarningBox" class="w-full my-auto py-6 space-y-5 text-center">
                 <div class="w-full max-w-md mx-auto rounded-3xl border-2 border-red-300 bg-red-50/90 p-6 sm:p-7 space-y-4 shadow-md">
                     <div class="w-16 h-16 mx-auto rounded-2xl bg-red-100 border border-red-300 flex items-center justify-center text-red-600 shadow-xs">
@@ -647,7 +648,6 @@
                 </div>
             </div>
 
-            <!-- STEP 2: ADMIN QR PAYMENT & ALERT SUBMISSION -->
             <div id="expiredStepQrPaymentBox" class="hidden w-full my-auto py-4 space-y-4 text-center">
                 <div class="space-y-1">
                     <span id="selectedRenewalPlanBadge" class="inline-block px-3 py-1 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-200">KS POS Standard • ₹999 (30 Days)</span>
@@ -696,7 +696,6 @@
                 </div>
             </div>
 
-            <!-- STEP 3: WAITING FOR ADMIN ACCEPTANCE -->
             <div id="expiredStepWaitingApprovalBox" class="hidden w-full my-auto py-5 space-y-4 text-center">
                 <div class="w-full max-w-md mx-auto rounded-3xl border border-amber-300 bg-amber-50/90 p-6 space-y-4 shadow-sm">
                     <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-100 border border-amber-300 flex items-center justify-center text-amber-700">
@@ -724,7 +723,6 @@
                 </div>
             </div>
 
-            <!-- STEP 4: GREEN RENEWED CARD -->
             <div id="expiredStepRenewedSuccessBox" class="hidden w-full my-auto py-6 space-y-5 text-center">
                 <div onclick="activateRenewedStoreAndEnterApp()" class="w-full max-w-md mx-auto rounded-3xl border-2 border-emerald-400 bg-gradient-to-br from-emerald-50 via-emerald-100/90 to-teal-50 p-7 sm:p-8 space-y-4 shadow-xl cursor-pointer hover:scale-[1.01] transition-all">
                     <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-md">
@@ -755,7 +753,7 @@
         <main id="dashboardScreen" class="page-view page-hidden flex-col justify-between w-full min-h-screen sm:min-h-[82vh] bg-white sm:glass-panel rounded-none sm:rounded-3xl p-0 m-0 sm:my-auto overflow-y-auto container-padded">
             <div class="w-full flex items-center justify-start gap-2.5 pb-3 pt-1 px-1 border-b border-sky-100">
                 <button type="button" id="dashboardLogoBox" onclick="openSidebarWithRotation(this)" title="Open Menu" class="logo-box-trigger w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#eaedf4] border border-sky-200 shadow-xs flex items-center justify-center overflow-hidden flex-shrink-0 cursor-pointer hover:border-sky-400 active:scale-95">
-                    <img id="dashUploadedLogoImg" src="./IMG_8948.jpeg" onerror="this.src=window.DEFAULT_KS_MONOGRAM_SVG || ''" alt="KS Logo" class="w-full h-full object-cover">
+                    <img id="dashUploadedLogoImg" src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22%23eaedf4%22%2F%3E%3Cg%20fill%3D%22%2300adef%22%3E%3Cpath%20d%3D%22M116%20128%20A182%20182%200%200%200%20116%20384%20L148%20352%20A136%20136%200%200%201%20148%20160%20Z%22%2F%3E%3Cpath%20d%3D%22M186%2084%20A182%20182%200%200%201%20236%2076%20L236%20184%20L172%20248%20L236%20312%20L236%20436%20A182%20182%200%200%201%20186%20428%20L186%20332%20L134%20280%20L134%20232%20L186%20180%20Z%22%2F%3E%3Crect%20x%3D%22130%22%20y%3D%22236%22%20width%3D%2258%22%20height%3D%2240%22%2F%3E%3Cpath%20d%3D%22M276%2076%20A182%20182%200%200%201%20448%20196%20L402%20214%20A136%20136%200%200%200%20326%20130%20L326%20232%20L456%20232%20A182%20182%200%200%201%20276%20436%20L276%20346%20L326%20346%20L326%20382%20A136%20136%200%200%200%20408%20278%20L276%20278%20Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E" alt="KS Logo" class="w-full h-full object-cover">
                 </button>
                 <span class="luxury-heading text-base sm:text-lg font-bold text-slate-900 tracking-wider">KS POS</span>
             </div>
@@ -944,7 +942,7 @@
             <div id="sellTopHeader" class="w-full flex items-center justify-between pb-3 pt-1 px-1 border-b border-sky-200 flex-shrink-0">
                 <div class="flex items-center gap-2.5">
                     <button type="button" id="sellLogoBox" onclick="openSidebarWithRotation(this)" title="Open Menu" class="logo-box-trigger w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#eaedf4] border border-sky-200 shadow-xs flex items-center justify-center overflow-hidden flex-shrink-0 cursor-pointer hover:border-sky-400 active:scale-95">
-                        <img id="sellUploadedLogoImg" src="./IMG_8948.jpeg" onerror="this.src=window.DEFAULT_KS_MONOGRAM_SVG || ''" alt="KS Logo" class="w-full h-full object-cover">
+                        <img id="sellUploadedLogoImg" src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22%23eaedf4%22%2F%3E%3Cg%20fill%3D%22%2300adef%22%3E%3Cpath%20d%3D%22M116%20128%20A182%20182%200%200%200%20116%20384%20L148%20352%20A136%20136%200%200%201%20148%20160%20Z%22%2F%3E%3Cpath%20d%3D%22M186%2084%20A182%20182%200%200%201%20236%2076%20L236%20184%20L172%20248%20L236%20312%20L236%20436%20A182%20182%200%200%201%20186%20428%20L186%20332%20L134%20280%20L134%20232%20L186%20180%20Z%22%2F%3E%3Crect%20x%3D%22130%22%20y%3D%22236%22%20width%3D%2258%22%20height%3D%2240%22%2F%3E%3Cpath%20d%3D%22M276%2076%20A182%20182%200%200%201%20448%20196%20L402%20214%20A136%20136%200%200%200%20326%20130%20L326%20232%20L456%20232%20A182%20182%200%200%201%20276%20436%20L276%20346%20L326%20346%20L326%20382%20A136%20136%200%200%200%20408%20278%20L276%20278%20Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E" alt="KS Logo" class="w-full h-full object-cover">
                     </button>
                     <h2 class="luxury-heading text-base sm:text-lg font-bold tracking-wider text-slate-900">KS-POS</h2>
                 </div>
@@ -1032,7 +1030,6 @@
 
                     <div id="posCartItemsList" class="flex-1 scrollable-pane space-y-2 py-2.5 min-h-[180px]"></div>
 
-                    <!-- Full-Cart Blur Lock Overlay when No Active Shift -->
                     <div id="noActiveShiftCartOverlay" class="hidden absolute inset-0 z-30 bg-white/60 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 transition-all">
                         <div class="w-full max-w-[300px] min-h-[260px] rounded-3xl border border-sky-200/90 bg-white/95 backdrop-blur-xl px-6 py-8 text-center flex flex-col items-center justify-between shadow-2xl">
                             <div class="w-12 h-12 rounded-2xl bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-700 shadow-2xs">
@@ -1317,7 +1314,6 @@
                     </div>
                 </div>
 
-                <!-- Order Meta Card -->
                 <div class="w-full rounded-2xl border border-sky-200 bg-sky-50/40 p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
                     <div class="space-y-3 md:border-r md:border-sky-200/80 md:pr-4 flex flex-col justify-around">
                         <div class="flex items-center justify-between">
@@ -1385,7 +1381,7 @@
                 <div class="w-full flex items-center justify-between pb-3 pt-1 px-1 border-b border-sky-200 sticky top-0 bg-white z-10">
                     <div class="flex items-center gap-2.5">
                         <button type="button" id="orderHistoryLogoBox" onclick="openSidebarWithRotation(this)" title="Open Menu" class="logo-box-trigger w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#eaedf4] border border-sky-200 shadow-xs flex items-center justify-center overflow-hidden flex-shrink-0 cursor-pointer hover:border-sky-400 active:scale-95">
-                            <img id="orderHistoryUploadedLogoImg" src="./IMG_8948.jpeg" onerror="this.src=window.DEFAULT_KS_MONOGRAM_SVG || ''" alt="KS Logo" class="w-full h-full object-cover">
+                            <img id="orderHistoryUploadedLogoImg" src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22%23eaedf4%22%2F%3E%3Cg%20fill%3D%22%2300adef%22%3E%3Cpath%20d%3D%22M116%20128%20A182%20182%200%200%200%20116%20384%20L148%20352%20A136%20136%200%200%201%20148%20160%20Z%22%2F%3E%3Cpath%20d%3D%22M186%2084%20A182%20182%200%200%201%20236%2076%20L236%20184%20L172%20248%20L236%20312%20L236%20436%20A182%20182%200%200%201%20186%20428%20L186%20332%20L134%20280%20L134%20232%20L186%20180%20Z%22%2F%3E%3Crect%20x%3D%22130%22%20y%3D%22236%22%20width%3D%2258%22%20height%3D%2240%22%2F%3E%3Cpath%20d%3D%22M276%2076%20A182%20182%200%200%201%20448%20196%20L402%20214%20A136%20136%200%200%200%20326%20130%20L326%20232%20L456%20232%20A182%20182%200%200%201%20276%20436%20L276%20346%20L326%20346%20L326%20382%20A136%20136%200%200%200%20408%20278%20L276%20278%20Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E" alt="KS Logo" class="w-full h-full object-cover">
                         </button>
                         <h2 class="luxury-heading text-base sm:text-xl font-bold tracking-wider text-slate-900">Order History</h2>
                     </div>
@@ -1430,7 +1426,6 @@
                     </div>
                 </div>
 
-                <!-- Search Bar -->
                 <div class="w-full pt-3">
                     <div class="relative w-full">
                         <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"></i>
@@ -1491,7 +1486,7 @@
                 <div class="w-full flex items-center justify-between pb-3 pt-1 px-1 border-b border-sky-200 sticky top-0 bg-white z-10">
                     <div class="flex items-center gap-2.5">
                         <button type="button" id="shiftsLogoBox" onclick="openSidebarWithRotation(this)" title="Open Menu" class="logo-box-trigger w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#eaedf4] border border-sky-200 shadow-xs flex items-center justify-center overflow-hidden flex-shrink-0 cursor-pointer hover:border-sky-400 active:scale-95">
-                            <img id="shiftsUploadedLogoImg" src="./IMG_8948.jpeg" onerror="this.src=window.DEFAULT_KS_MONOGRAM_SVG || ''" alt="KS Logo" class="w-full h-full object-cover">
+                            <img id="shiftsUploadedLogoImg" src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22%23eaedf4%22%2F%3E%3Cg%20fill%3D%22%2300adef%22%3E%3Cpath%20d%3D%22M116%20128%20A182%20182%200%200%200%20116%20384%20L148%20352%20A136%20136%200%200%201%20148%20160%20Z%22%2F%3E%3Cpath%20d%3D%22M186%2084%20A182%20182%200%200%201%20236%2076%20L236%20184%20L172%20248%20L236%20312%20L236%20436%20A182%20182%200%200%201%20186%20428%20L186%20332%20L134%20280%20L134%20232%20L186%20180%20Z%22%2F%3E%3Crect%20x%3D%22130%22%20y%3D%22236%22%20width%3D%2258%22%20height%3D%2240%22%2F%3E%3Cpath%20d%3D%22M276%2076%20A182%20182%200%200%201%20448%20196%20L402%20214%20A136%20136%200%200%200%20326%20130%20L326%20232%20L456%20232%20A182%20182%200%200%201%20276%20436%20L276%20346%20L326%20346%20L326%20382%20A136%20136%200%200%200%20408%20278%20L276%20278%20Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E" alt="KS Logo" class="w-full h-full object-cover">
                         </button>
                         <h2 class="luxury-heading text-base sm:text-xl font-bold tracking-wider text-slate-900">Shifts</h2>
                     </div>
@@ -1553,7 +1548,7 @@
                             <i data-lucide="arrow-left" class="w-4 h-4"></i>
                         </button>
                         <button type="button" id="shiftsDetailsLogoBox" onclick="openSidebarWithRotation(this)" title="Open Menu" class="logo-box-trigger w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#eaedf4] border border-sky-200 shadow-xs flex items-center justify-center overflow-hidden flex-shrink-0 cursor-pointer hover:border-sky-400 active:scale-95">
-                            <img id="shiftsDetailsUploadedLogoImg" src="./IMG_8948.jpeg" onerror="this.src=window.DEFAULT_KS_MONOGRAM_SVG || ''" alt="KS Logo" class="w-full h-full object-cover">
+                            <img id="shiftsDetailsUploadedLogoImg" src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22%23eaedf4%22%2F%3E%3Cg%20fill%3D%22%2300adef%22%3E%3Cpath%20d%3D%22M116%20128%20A182%20182%200%200%200%20116%20384%20L148%20352%20A136%20136%200%200%201%20148%20160%20Z%22%2F%3E%3Cpath%20d%3D%22M186%2084%20A182%20182%200%200%201%20236%2076%20L236%20184%20L172%20248%20L236%20312%20L236%20436%20A182%20182%200%200%201%20186%20428%20L186%20332%20L134%20280%20L134%20232%20L186%20180%20Z%22%2F%3E%3Crect%20x%3D%22130%22%20y%3D%22236%22%20width%3D%2258%22%20height%3D%2240%22%2F%3E%3Cpath%20d%3D%22M276%2076%20A182%20182%200%200%201%20448%20196%20L402%20214%20A136%20136%200%200%200%20326%20130%20L326%20232%20L456%20232%20A182%20182%200%200%201%20276%20436%20L276%20346%20L326%20346%20L326%20382%20A136%20136%200%200%200%20408%20278%20L276%20278%20Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E" alt="KS Logo" class="w-full h-full object-cover">
                         </button>
                         <h2 class="luxury-heading text-base sm:text-xl font-bold tracking-wider text-slate-900 uppercase">Shifts Details</h2>
                     </div>
@@ -1644,7 +1639,7 @@
                 <div class="w-full flex items-center justify-between pb-3 pt-1 px-1 border-b border-sky-200 sticky top-0 bg-white z-10">
                     <div class="flex items-center gap-2.5">
                         <button type="button" id="moduleLogoBox" onclick="openSidebarWithRotation(this)" title="Open Menu" class="logo-box-trigger w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#eaedf4] border border-sky-200 shadow-xs flex items-center justify-center overflow-hidden flex-shrink-0 cursor-pointer hover:border-sky-400 active:scale-95">
-                            <img id="moduleUploadedLogoImg" src="./IMG_8948.jpeg" onerror="this.src=window.DEFAULT_KS_MONOGRAM_SVG || ''" alt="KS Logo" class="w-full h-full object-cover">
+                            <img id="moduleUploadedLogoImg" src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22%23eaedf4%22%2F%3E%3Cg%20fill%3D%22%2300adef%22%3E%3Cpath%20d%3D%22M116%20128%20A182%20182%200%200%200%20116%20384%20L148%20352%20A136%20136%200%200%201%20148%20160%20Z%22%2F%3E%3Cpath%20d%3D%22M186%2084%20A182%20182%200%200%201%20236%2076%20L236%20184%20L172%20248%20L236%20312%20L236%20436%20A182%20182%200%200%201%20186%20428%20L186%20332%20L134%20280%20L134%20232%20L186%20180%20Z%22%2F%3E%3Crect%20x%3D%22130%22%20y%3D%22236%22%20width%3D%2258%22%20height%3D%2240%22%2F%3E%3Cpath%20d%3D%22M276%2076%20A182%20182%200%200%201%20448%20196%20L402%20214%20A136%20136%200%200%200%20326%20130%20L326%20232%20L456%20232%20A182%20182%200%200%201%20276%20436%20L276%20346%20L326%20346%20L326%20382%20A136%20136%200%200%200%20408%20278%20L276%20278%20Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E" alt="KS Logo" class="w-full h-full object-cover">
                         </button>
                         <h2 id="sidebarModuleTitleText" class="luxury-heading text-base sm:text-xl font-bold tracking-wider text-slate-900">Stock Transfer</h2>
                     </div>
@@ -1655,7 +1650,7 @@
         </main>
     </div>
 
-    <!-- SHIFT REPORT PRINT MODAL -->
+    <!-- ALL MODALS -->
     <div id="shiftReportPrintModalOverlay" onclick="closeShiftReportPrintModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-sm hidden p-4 transition-opacity">
         <div onclick="event.stopPropagation()" class="w-full max-w-sm glass-panel bg-white/95 rounded-3xl p-5 sm:p-6 shadow-2xl border border-sky-200 space-y-4">
             <div class="flex items-center justify-between pb-2.5 border-b border-sky-100">
@@ -1664,19 +1659,16 @@
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
-
             <div class="space-y-3">
                 <label class="w-full rounded-2xl border border-sky-200 bg-sky-50/70 hover:bg-sky-100/70 p-3.5 flex items-center gap-3 cursor-pointer transition-colors">
                     <input type="checkbox" id="printShiftReportAdjCheckbox" checked class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer flex-shrink-0">
                     <span class="text-xs sm:text-sm font-bold text-slate-800">Print Shift Report &amp; Adjustments</span>
                 </label>
-
                 <label class="w-full rounded-2xl border border-sky-200 bg-sky-50/70 hover:bg-sky-100/70 p-3.5 flex items-center gap-3 cursor-pointer transition-colors">
                     <input type="checkbox" id="printIncludeAllOrderIdsCheckbox" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer flex-shrink-0">
                     <span class="text-xs sm:text-sm font-bold text-slate-800">Include All Order IDs</span>
                 </label>
             </div>
-
             <div class="pt-1">
                 <button type="button" onclick="confirmShiftReportPrint()" class="w-full py-3 px-5 rounded-2xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 font-bold text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer shadow-2xs">
                     <i data-lucide="printer" class="w-4 h-4"></i>
@@ -1686,7 +1678,6 @@
         </div>
     </div>
 
-    <!-- ADJUST CASH MODAL -->
     <div id="adjustCashModalOverlay" onclick="closeAdjustCashModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-sm hidden p-4 transition-opacity">
         <div onclick="event.stopPropagation()" class="w-full max-w-sm glass-panel bg-white/95 rounded-3xl p-5 sm:p-6 shadow-2xl border border-sky-200 space-y-4">
             <div class="flex items-center justify-between pb-2 border-b border-sky-100">
@@ -1695,42 +1686,29 @@
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
-
             <div class="grid grid-cols-2 gap-2.5">
-                <button type="button" id="adjustCashDebitBtn" onclick="selectCashAdjustmentType('out')" class="py-2.5 px-3 rounded-xl border-2 border-red-500 bg-red-600 text-white font-bold text-xs uppercase tracking-wider cursor-pointer transition-all shadow-xs">
-                    Debit
-                </button>
-                <button type="button" id="adjustCashCreditBtn" onclick="selectCashAdjustmentType('in')" class="py-2.5 px-3 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 font-bold text-xs uppercase tracking-wider cursor-pointer transition-all">
-                    Credit
-                </button>
+                <button type="button" id="adjustCashDebitBtn" onclick="selectCashAdjustmentType('out')" class="py-2.5 px-3 rounded-xl border-2 border-red-500 bg-red-600 text-white font-bold text-xs uppercase tracking-wider cursor-pointer transition-all shadow-xs">Debit</button>
+                <button type="button" id="adjustCashCreditBtn" onclick="selectCashAdjustmentType('in')" class="py-2.5 px-3 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 font-bold text-xs uppercase tracking-wider cursor-pointer transition-all">Credit</button>
             </div>
-
             <div>
                 <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Amount (₹)</label>
                 <input type="number" id="adjustCashAmountInput" min="0" step="any" placeholder="0.00" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-900 placeholder-slate-400">
             </div>
-
             <div>
                 <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Reason / Note</label>
                 <input type="text" id="adjustCashNoteInput" placeholder="Enter reason for adjustment..." class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm text-slate-900 placeholder-slate-400">
             </div>
-
             <div class="pt-1">
-                <button type="button" onclick="submitCashAdjustment()" class="btn-glass-primary w-full py-3 px-5 rounded-xl font-bold text-xs sm:text-sm uppercase tracking-wider cursor-pointer">
-                    Save Adjustment
-                </button>
+                <button type="button" onclick="submitCashAdjustment()" class="btn-glass-primary w-full py-3 px-5 rounded-xl font-bold text-xs sm:text-sm uppercase tracking-wider cursor-pointer">Save Adjustment</button>
             </div>
         </div>
     </div>
 
-    <!-- ADJUSTMENT HISTORY FLOATING TABLE MODAL (+4in Width, +2in Height) -->
     <div id="adjustmentHistoryModalOverlay" onclick="closeAdjustmentHistoryModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-sm hidden p-2 sm:p-4 transition-opacity">
         <div onclick="event.stopPropagation()" class="shift-large-table-modal w-[96vw] max-w-[1520px] h-[88vh] max-h-[92vh] flex flex-col glass-panel bg-white/95 rounded-3xl p-4 sm:p-6 shadow-2xl border border-sky-200 space-y-4">
             <div class="flex items-center justify-between pb-2.5 border-b border-sky-100 flex-shrink-0">
                 <h3 class="luxury-heading text-base sm:text-lg font-bold text-slate-900 tracking-wide">Adjustment History</h3>
-                <button type="button" onclick="closeAdjustmentHistoryModal()" class="p-1.5 rounded-xl hover:bg-sky-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
+                <button type="button" onclick="closeAdjustmentHistoryModal()" class="p-1.5 rounded-xl hover:bg-sky-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
             <div class="w-full flex-1 overflow-auto scrollable-pane rounded-2xl border border-sky-200 bg-white">
                 <table class="w-full text-left border-collapse min-w-[600px]">
@@ -1750,14 +1728,11 @@
         </div>
     </div>
 
-    <!-- SALES CASH LIST FLOATING TABLE MODAL (+4in Width, +2in Height) -->
     <div id="salesCashListModalOverlay" onclick="closeSalesCashListModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-sm hidden p-2 sm:p-4 transition-opacity">
         <div onclick="event.stopPropagation()" class="shift-large-table-modal w-[96vw] max-w-[1520px] h-[88vh] max-h-[92vh] flex flex-col glass-panel bg-white/95 rounded-3xl p-4 sm:p-6 shadow-2xl border border-sky-200 space-y-4">
             <div class="flex items-center justify-between pb-2.5 border-b border-sky-100 flex-shrink-0">
                 <h3 class="luxury-heading text-base sm:text-lg font-bold text-slate-900 tracking-wide">Sales Cash List</h3>
-                <button type="button" onclick="closeSalesCashListModal()" class="p-1.5 rounded-xl hover:bg-sky-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
+                <button type="button" onclick="closeSalesCashListModal()" class="p-1.5 rounded-xl hover:bg-sky-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
             <div class="w-full flex-1 overflow-auto scrollable-pane rounded-2xl border border-sky-200 bg-white">
                 <table class="w-full text-left border-collapse min-w-[580px]">
@@ -1777,14 +1752,11 @@
         </div>
     </div>
 
-    <!-- STORE CREDIT DETAIL FLOATING TABLE MODAL (+4in Width, +2in Height) -->
     <div id="storeCreditDetailModalOverlay" onclick="closeStoreCreditDetailModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-sm hidden p-2 sm:p-4 transition-opacity">
         <div onclick="event.stopPropagation()" class="shift-large-table-modal w-[96vw] max-w-[1520px] h-[88vh] max-h-[92vh] flex flex-col glass-panel bg-white/95 rounded-3xl p-4 sm:p-6 shadow-2xl border border-sky-200 space-y-4">
             <div class="flex items-center justify-between pb-2.5 border-b border-sky-100 flex-shrink-0">
                 <h3 class="luxury-heading text-base sm:text-lg font-bold text-slate-900 tracking-wide">Store Credit Detail</h3>
-                <button type="button" onclick="closeStoreCreditDetailModal()" class="p-1.5 rounded-xl hover:bg-sky-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
+                <button type="button" onclick="closeStoreCreditDetailModal()" class="p-1.5 rounded-xl hover:bg-sky-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
             <div class="w-full flex-1 overflow-auto scrollable-pane rounded-2xl border border-sky-200 bg-white">
                 <table class="w-full text-left border-collapse min-w-[580px]">
@@ -1804,14 +1776,11 @@
         </div>
     </div>
 
-    <!-- TOTAL SALES LIST FLOATING TABLE MODAL (+4in Width, +2in Height) -->
     <div id="totalSalesListModalOverlay" onclick="closeTotalSalesListModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-sm hidden p-2 sm:p-4 transition-opacity">
         <div onclick="event.stopPropagation()" class="shift-large-table-modal w-[96vw] max-w-[1520px] h-[88vh] max-h-[92vh] flex flex-col glass-panel bg-white/95 rounded-3xl p-4 sm:p-6 shadow-2xl border border-sky-200 space-y-4">
             <div class="flex items-center justify-between pb-2.5 border-b border-sky-100 flex-shrink-0">
                 <h3 class="luxury-heading text-base sm:text-lg font-bold text-slate-900 tracking-wide">Total Sales List</h3>
-                <button type="button" onclick="closeTotalSalesListModal()" class="p-1.5 rounded-xl hover:bg-sky-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
+                <button type="button" onclick="closeTotalSalesListModal()" class="p-1.5 rounded-xl hover:bg-sky-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
             <div class="w-full flex-1 overflow-auto scrollable-pane rounded-2xl border border-sky-200 bg-white">
                 <table class="w-full text-left border-collapse min-w-[660px]">
@@ -1832,46 +1801,28 @@
         </div>
     </div>
 
-    <!-- CLOSE / OPEN SHIFT MODAL -->
     <div id="shiftActionModalOverlay" onclick="closeShiftActionModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-sm hidden p-3 sm:p-4 transition-opacity">
         <div onclick="event.stopPropagation()" class="w-full max-w-sm sm:max-w-md max-h-[88vh] scrollable-pane glass-panel bg-white/95 rounded-3xl p-4 sm:p-6 shadow-2xl border border-sky-200 space-y-4">
             <div class="flex items-center justify-between pb-2 border-b border-sky-100">
                 <h3 id="shiftModalHeading" class="luxury-heading text-base sm:text-lg font-bold text-slate-900 tracking-wide">Close Shift</h3>
-                <button type="button" onclick="closeShiftActionModal()" class="p-1.5 rounded-xl hover:bg-sky-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
+                <button type="button" onclick="closeShiftActionModal()" class="p-1.5 rounded-xl hover:bg-sky-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
-
             <div id="shiftModalCloseBody" class="space-y-4">
                 <div class="rounded-2xl bg-sky-50/90 border border-sky-200 px-4 py-3.5 flex items-center justify-between select-none">
                     <span class="text-xs sm:text-sm font-bold text-slate-700">Expected Cash in Drawer</span>
                     <span id="modalCloseExpectedCash" class="text-base sm:text-lg font-bold text-sky-800">0.00</span>
                 </div>
-
                 <div class="space-y-1.5">
                     <div class="flex items-center justify-between gap-2">
                         <label for="modalClosingCashInput" class="text-xs font-bold text-slate-700 uppercase tracking-wider">Counted Cash (₹)</label>
                         <span id="modalCloseDifferenceBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">Difference: 0.00</span>
                     </div>
-                    <input
-                        type="number"
-                        id="modalClosingCashInput"
-                        min="0"
-                        step="any"
-                        value="0.00"
-                        onfocus="if(this.value==='0.00' || this.value==='0') this.value=''"
-                        onblur="if(this.value.trim()==='') { this.value='0.00'; evaluateCloseShiftCountedCash(); }"
-                        oninput="evaluateCloseShiftCountedCash()"
-                        placeholder="0.00"
-                        class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-base font-bold text-slate-900"
-                    >
+                    <input type="number" id="modalClosingCashInput" min="0" step="any" value="0.00" onfocus="if(this.value==='0.00' || this.value==='0') this.value=''" onblur="if(this.value.trim()==='') { this.value='0.00'; evaluateCloseShiftCountedCash(); }" oninput="evaluateCloseShiftCountedCash()" placeholder="0.00" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm sm:text-base font-bold text-slate-900">
                 </div>
-
                 <div id="modalCloseReasonContainer" class="hidden space-y-1.5">
                     <label for="modalCloseReasonInput" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Reason / Note</label>
                     <input type="text" id="modalCloseReasonInput" placeholder="Enter reason for cash difference..." class="glass-input w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm text-slate-900 placeholder-slate-400">
                 </div>
-
                 <div class="pt-1">
                     <button type="button" id="confirmCloseShiftBtn" onclick="submitCloseShiftFromModal()" class="w-full py-3 px-5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer transition-all shadow-sm">
                         <div id="confirmCloseShiftSpinner" class="hidden w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin"></div>
@@ -1879,45 +1830,32 @@
                     </button>
                 </div>
             </div>
-
             <div id="shiftModalOpenBody" class="hidden space-y-3.5">
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Opening Cash (₹)</label>
                     <input type="number" id="modalOpeningCashInput" min="0" step="any" value="0" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-900">
                 </div>
-                <button type="button" onclick="submitOpenShiftFromModal()" class="btn-glass-primary w-full py-3 px-5 rounded-xl font-bold text-xs sm:text-sm uppercase tracking-wider cursor-pointer">
-                    Start New Shift
-                </button>
+                <button type="button" onclick="submitOpenShiftFromModal()" class="btn-glass-primary w-full py-3 px-5 rounded-xl font-bold text-xs sm:text-sm uppercase tracking-wider cursor-pointer">Start New Shift</button>
             </div>
         </div>
     </div>
 
-    <!-- Add Customer Modal -->
     <div id="addCustomerModalOverlay" onclick="closeAddCustomerModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm hidden p-4 transition-opacity">
         <div onclick="event.stopPropagation()" class="w-full max-w-sm glass-panel bg-white/95 rounded-3xl p-5 sm:p-6 shadow-2xl border border-sky-200 space-y-4">
             <div class="flex items-center justify-between pb-2 border-b border-sky-100">
                 <h3 class="luxury-heading text-base sm:text-lg font-bold text-slate-900 tracking-wide">Add Customer</h3>
-                <button type="button" onclick="closeAddCustomerModal()" class="p-1.5 rounded-xl hover:bg-sky-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
+                <button type="button" onclick="closeAddCustomerModal()" class="p-1.5 rounded-xl hover:bg-sky-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
-
             <div>
                 <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Enter phone</label>
                 <div class="relative">
-                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-sky-600">
-                        <i data-lucide="phone" class="w-4 h-4"></i>
-                    </div>
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-sky-600"><i data-lucide="phone" class="w-4 h-4"></i></div>
                     <input type="tel" id="customerPhoneStepInput" oninput="validateCustomerPhoneStep()" placeholder="Enter customer phone number" class="glass-input w-full pl-10 pr-4 py-3 rounded-xl text-sm font-semibold text-slate-900 placeholder-slate-400">
                 </div>
             </div>
-
             <div class="pt-1">
-                <button type="button" id="createCustomerStepBtn" disabled onclick="openContactDetailsModal()" class="w-full py-3 px-5 rounded-xl font-bold text-xs sm:text-sm uppercase tracking-wider transition-all bg-slate-200 text-slate-400 border border-slate-200 cursor-not-allowed">
-                    Create Customer
-                </button>
+                <button type="button" id="createCustomerStepBtn" disabled onclick="openContactDetailsModal()" class="w-full py-3 px-5 rounded-xl font-bold text-xs sm:text-sm uppercase tracking-wider transition-all bg-slate-200 text-slate-400 border border-slate-200 cursor-not-allowed">Create Customer</button>
             </div>
-
             <div class="pt-2 border-t border-sky-100 space-y-2">
                 <h4 class="text-xs font-semibold text-slate-700 tracking-wide capitalize">Recent searches</h4>
                 <div id="recentSearchesList" class="space-y-1.5 max-h-36 overflow-y-auto scrollable-pane pr-1"></div>
@@ -1925,22 +1863,17 @@
         </div>
     </div>
 
-    <!-- Contact Details Modal -->
     <div id="contactDetailsModalOverlay" onclick="closeContactDetailsModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm hidden p-2 sm:p-4 transition-opacity">
         <div onclick="event.stopPropagation()" class="w-full max-w-[92vw] sm:max-w-lg max-h-[88vh] scrollable-pane glass-panel bg-white/95 rounded-3xl p-4 sm:p-6 shadow-2xl border border-sky-200 space-y-4">
             <div class="flex items-center justify-between pb-2 border-b border-sky-100">
                 <h3 id="customerProfileModalHeading" class="luxury-heading text-base sm:text-lg font-bold text-slate-900 tracking-wide">Contact Details</h3>
-                <button type="button" onclick="closeContactDetailsModal()" class="p-1.5 rounded-xl hover:bg-sky-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
+                <button type="button" onclick="closeContactDetailsModal()" class="p-1.5 rounded-xl hover:bg-sky-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
-
             <div id="customerProfileTabsBar" class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-sky-50 border border-sky-200/80">
                 <button type="button" id="custTabContactBtn" onclick="switchCustomerProfileTab('contact')" class="py-2 px-2 rounded-xl text-[11px] sm:text-xs font-bold bg-sky-600 text-white shadow-xs transition-all cursor-pointer truncate">Contact Details</button>
                 <button type="button" id="custTabCreditBtn" onclick="switchCustomerProfileTab('credit')" class="py-2 px-2 rounded-xl text-[11px] sm:text-xs font-semibold text-sky-800 hover:bg-sky-100 transition-all cursor-pointer truncate">Store Credit</button>
                 <button type="button" id="custTabOrdersBtn" onclick="switchCustomerProfileTab('orders')" class="py-2 px-2 rounded-xl text-[11px] sm:text-xs font-semibold text-sky-800 hover:bg-sky-100 transition-all cursor-pointer truncate">Order History</button>
             </div>
-
             <div id="custPanelContact" class="space-y-3">
                 <form id="contactDetailsForm" onsubmit="saveCustomerDetails(event)" class="space-y-3">
                     <div>
@@ -1971,7 +1904,6 @@
                     </div>
                 </form>
             </div>
-
             <div id="custPanelCredit" class="hidden space-y-4 py-1">
                 <div class="grid grid-cols-2 gap-3">
                     <div class="rounded-2xl bg-emerald-50/90 border border-emerald-200 p-3.5 text-center space-y-1">
@@ -1991,29 +1923,21 @@
                     </div>
                 </div>
             </div>
-
             <div id="custPanelOrders" class="hidden space-y-3 py-1">
                 <div id="custOrderHistoryList" class="space-y-2.5 max-h-64 scrollable-pane pr-1"></div>
             </div>
         </div>
     </div>
 
-    <!-- Apply Discount Modal -->
     <div id="discountModalOverlay" onclick="closeDiscountModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm hidden p-4 transition-opacity">
         <div onclick="event.stopPropagation()" class="w-full max-w-xs glass-panel bg-white/95 rounded-3xl p-5 shadow-2xl border border-sky-200 space-y-4">
             <div class="flex items-center justify-between pb-2 border-b border-sky-100">
                 <h3 class="text-sm font-bold text-slate-900 tracking-wide">Apply Discount</h3>
-                <button type="button" onclick="closeDiscountModal()" class="p-1 rounded-lg hover:bg-sky-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
+                <button type="button" onclick="closeDiscountModal()" class="p-1 rounded-lg hover:bg-sky-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
             <div class="grid grid-cols-2 gap-2.5">
-                <button type="button" id="discountTypeRupeesBtn" onclick="selectDiscountType('rupees')" title="Rupees" class="py-2.5 px-3 rounded-xl border-2 border-sky-600 bg-sky-600 text-white font-bold text-sm flex items-center justify-center cursor-pointer transition-all shadow-xs">
-                    <i data-lucide="indian-rupee" class="w-4 h-4"></i>
-                </button>
-                <button type="button" id="discountTypePercentBtn" onclick="selectDiscountType('percent')" title="Percentage" class="py-2.5 px-3 rounded-xl border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 font-bold text-sm flex items-center justify-center cursor-pointer transition-all">
-                    <i data-lucide="percent" class="w-4 h-4"></i>
-                </button>
+                <button type="button" id="discountTypeRupeesBtn" onclick="selectDiscountType('rupees')" title="Rupees" class="py-2.5 px-3 rounded-xl border-2 border-sky-600 bg-sky-600 text-white font-bold text-sm flex items-center justify-center cursor-pointer transition-all shadow-xs"><i data-lucide="indian-rupee" class="w-4 h-4"></i></button>
+                <button type="button" id="discountTypePercentBtn" onclick="selectDiscountType('percent')" title="Percentage" class="py-2.5 px-3 rounded-xl border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 font-bold text-sm flex items-center justify-center cursor-pointer transition-all"><i data-lucide="percent" class="w-4 h-4"></i></button>
             </div>
             <div>
                 <label class="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">Enter amount</label>
@@ -2025,14 +1949,11 @@
         </div>
     </div>
 
-    <!-- Custom Sale Modal -->
     <div id="customSaleModalOverlay" onclick="closeCustomSaleModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm hidden p-4 transition-opacity">
         <div onclick="event.stopPropagation()" class="w-full max-w-sm glass-panel bg-white/95 rounded-3xl p-5 sm:p-6 shadow-2xl border border-sky-200 space-y-4">
             <div class="flex items-center justify-between pb-2 border-b border-sky-100">
                 <h3 class="luxury-heading text-base sm:text-lg font-bold text-slate-900 tracking-wide">Add Custom Sale</h3>
-                <button type="button" onclick="closeCustomSaleModal()" class="p-1.5 rounded-xl hover:bg-sky-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
+                <button type="button" onclick="closeCustomSaleModal()" class="p-1.5 rounded-xl hover:bg-sky-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
             <div class="space-y-3">
                 <div>
@@ -2065,7 +1986,6 @@
         </div>
     </div>
 
-    <!-- Loading & Processing Overlays -->
     <div id="sellDataLoadingOverlay" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-md hidden p-3 sm:p-6">
         <div class="w-fit max-w-[95vw] rounded-2xl px-5 sm:px-8 py-4 bg-red-50/95 border border-red-300 shadow-2xl flex items-center justify-center gap-3.5">
             <div class="w-6 h-6 rounded-full border-2 border-red-200 border-t-red-600 animate-spin flex-shrink-0"></div>
@@ -2073,31 +1993,23 @@
         </div>
     </div>
 
-    <!-- Add Location Modal (Stock Transfer Mode - Real-Time Locations) -->
     <div id="addLocationModalOverlay" onclick="closeAddLocationModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-sm hidden p-4 transition-opacity">
         <div onclick="event.stopPropagation()" class="w-full max-w-sm glass-panel bg-white/95 rounded-3xl p-5 sm:p-6 shadow-2xl border border-sky-200 space-y-4">
             <div class="flex items-center justify-between pb-2 border-b border-sky-100">
                 <h3 class="luxury-heading text-base sm:text-lg font-bold text-slate-900 tracking-wide">Add Location</h3>
-                <button type="button" onclick="closeAddLocationModal()" class="p-1.5 rounded-xl hover:bg-sky-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
+                <button type="button" onclick="closeAddLocationModal()" class="p-1.5 rounded-xl hover:bg-sky-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
-
             <div class="space-y-2">
                 <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider">Add New Branch Location</label>
                 <div class="flex items-center gap-2">
                     <input type="text" id="newBranchLocationInput" onkeydown="if(event.key==='Enter') addNewRealTimeBranchLocation()" placeholder="Enter branch name & city..." class="glass-input flex-1 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-900 placeholder-slate-400">
-                    <button type="button" onclick="addNewRealTimeBranchLocation()" class="btn-glass-primary py-2.5 px-4 rounded-xl font-bold text-xs uppercase tracking-wider cursor-pointer whitespace-nowrap">
-                        Add
-                    </button>
+                    <button type="button" onclick="addNewRealTimeBranchLocation()" class="btn-glass-primary py-2.5 px-4 rounded-xl font-bold text-xs uppercase tracking-wider cursor-pointer whitespace-nowrap">Add</button>
                 </div>
             </div>
-
             <div class="relative pt-1 border-t border-sky-100">
                 <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 mt-0.5 text-sky-600 pointer-events-none"></i>
                 <input type="text" id="transferLocationSearchInput" oninput="filterTransferLocations(this.value)" placeholder="Search saved or registered locations..." class="glass-input w-full pl-10 pr-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-900 placeholder-slate-400">
             </div>
-
             <div id="transferLocationsListContainer" class="space-y-2 max-h-52 overflow-y-auto scrollable-pane pr-1"></div>
         </div>
     </div>
@@ -2109,14 +2021,11 @@
         </div>
     </div>
 
-    <!-- Delete Order Reason Modal -->
     <div id="deleteOrderModalOverlay" onclick="closeDeleteOrderModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-sm hidden p-4 transition-opacity">
         <div onclick="event.stopPropagation()" class="w-full max-w-sm glass-panel bg-white/95 rounded-3xl p-5 sm:p-6 shadow-2xl border border-red-200 space-y-4">
             <div class="flex items-center justify-between pb-2 border-b border-red-100">
                 <h3 class="luxury-heading text-base sm:text-lg font-bold text-red-700 tracking-wide">Delete Order</h3>
-                <button type="button" onclick="closeDeleteOrderModal()" class="p-1.5 rounded-xl hover:bg-red-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
+                <button type="button" onclick="closeDeleteOrderModal()" class="p-1.5 rounded-xl hover:bg-red-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
             <div>
                 <label for="deleteOrderReasonInput" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Reason / Note</label>
@@ -2132,7 +2041,6 @@
         </div>
     </div>
 
-    <!-- Delete Store Reason Modal -->
     <div id="deleteStoreModalOverlay" onclick="closeDeleteStoreModal()" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-sm hidden p-4 transition-opacity">
         <div onclick="event.stopPropagation()" class="w-full max-w-sm glass-panel bg-white/95 rounded-3xl p-5 sm:p-6 shadow-2xl border border-red-200 space-y-4">
             <div class="flex items-center justify-between pb-2 border-b border-red-100">
@@ -2140,9 +2048,7 @@
                     <h3 class="luxury-heading text-base sm:text-lg font-bold text-red-700 tracking-wide">Delete Store</h3>
                     <p id="deleteStoreTargetSubtitle" class="text-[11px] font-semibold text-slate-600 mt-0.5"></p>
                 </div>
-                <button type="button" onclick="closeDeleteStoreModal()" class="p-1.5 rounded-xl hover:bg-red-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
+                <button type="button" onclick="closeDeleteStoreModal()" class="p-1.5 rounded-xl hover:bg-red-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
             <div>
                 <label for="deleteStoreReasonInput" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Reason / Note</label>
@@ -2158,7 +2064,6 @@
         </div>
     </div>
 
-    <!-- Real-Time Camera Barcode Scanner Modal -->
     <div id="cameraBarcodeScannerOverlay" onclick="closeCameraBarcodeScanner()" class="fixed inset-0 z-[75] flex items-center justify-center bg-slate-950/75 backdrop-blur-md hidden p-3 sm:p-5 transition-opacity">
         <div onclick="event.stopPropagation()" class="w-full max-w-sm glass-panel bg-white/95 rounded-3xl p-4 sm:p-5 shadow-2xl border border-sky-200 space-y-3.5">
             <div class="flex items-center justify-between pb-2 border-b border-sky-100">
@@ -2166,16 +2071,10 @@
                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
                     <h3 class="luxury-heading text-sm sm:text-base font-bold text-slate-900 tracking-wide">Scan Barcode</h3>
                 </div>
-                <button type="button" onclick="closeCameraBarcodeScanner()" class="p-1.5 rounded-xl hover:bg-red-50 text-slate-500 hover:text-red-600 transition-colors cursor-pointer" title="Close Camera">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
+                <button type="button" onclick="closeCameraBarcodeScanner()" class="p-1.5 rounded-xl hover:bg-red-50 text-slate-500 hover:text-red-600 transition-colors cursor-pointer" title="Close Camera"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
-
-            <!-- Strict Compact Inline Camera Viewport (Never Fullscreen Video, Zero Over-Zoom) -->
             <div class="relative w-full h-[210px] sm:h-[230px] rounded-2xl bg-slate-950 overflow-hidden border-2 border-sky-400/80 shadow-inner flex items-center justify-center">
                 <div id="ksBarcodeReader" class="w-full h-full"></div>
-
-                <!-- Viewfinder Corner Brackets & Laser Overlay -->
                 <div class="absolute inset-0 pointer-events-none flex items-center justify-center z-20">
                     <div class="relative w-[82%] h-[64%] rounded-2xl">
                         <span class="absolute top-0 left-0 w-6 h-6 border-t-[3.5px] border-l-[3.5px] border-sky-400 rounded-tl-xl"></span>
@@ -2185,24 +2084,16 @@
                         <div class="scanner-laser-line"></div>
                     </div>
                 </div>
-
-                <!-- Camera Status / Permission Message -->
                 <div id="cameraScannerStatusOverlay" class="absolute inset-0 z-30 bg-slate-900/90 text-white flex flex-col items-center justify-center p-4 text-center space-y-2">
                     <div class="w-7 h-7 rounded-full border-2 border-sky-300/30 border-t-sky-400 animate-spin"></div>
                     <p id="cameraScannerStatusMsg" class="text-xs font-bold text-sky-100">Opening camera...</p>
                 </div>
             </div>
-
-            <!-- Bottom Heading: Align Barcode Inside Frame -->
             <div class="text-center pt-0.5">
                 <h4 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-wide">Align barcode inside the frame</h4>
             </div>
-
-            <!-- Single Clean Close Button -->
             <div class="pt-1 border-t border-sky-100">
-                <button type="button" onclick="closeCameraBarcodeScanner()" class="w-full py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm uppercase tracking-wider cursor-pointer transition-colors shadow-2xs">
-                    Close
-                </button>
+                <button type="button" onclick="closeCameraBarcodeScanner()" class="w-full py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm uppercase tracking-wider cursor-pointer transition-colors shadow-2xs">Close</button>
             </div>
         </div>
     </div>
@@ -2936,6 +2827,7 @@
                 const suffix = getStoreStorageSuffix();
                 const isMainAdminAccount = (suffix === 'admin');
                 const cashierLabel = currentSessionUser?.storeName || currentSessionUser?.username || "Store Cashier";
+                const previousInMemoryShift = (activeShiftState && activeShiftState.isOpen) ? JSON.parse(JSON.stringify(activeShiftState)) : null;
 
                 const savedActiveShift = localStorage.getItem(`kspos_active_shift_v2_${suffix}`);
                 if (savedActiveShift) {
@@ -2944,17 +2836,17 @@
                         activeShiftState = {
                             ...createDefaultClosedShiftState(cashierLabel),
                             ...parsed,
-                            isOpen: Boolean(parsed.isOpen) && !isMainAdminAccount
+                            isOpen: Boolean(parsed.isOpen)
                         };
+                    } else if (previousInMemoryShift) {
+                        activeShiftState = previousInMemoryShift;
                     } else {
                         activeShiftState = createDefaultClosedShiftState(cashierLabel);
                     }
+                } else if (previousInMemoryShift) {
+                    activeShiftState = previousInMemoryShift;
                 } else {
                     activeShiftState = createDefaultClosedShiftState(cashierLabel);
-                }
-
-                if (isMainAdminAccount) {
-                    activeShiftState.isOpen = false;
                 }
 
                 const savedPastShifts = localStorage.getItem(`kspos_past_shifts_v2_${suffix}`);
@@ -3899,7 +3791,6 @@
             }
         }
 
-        // --- REAL-TIME CAMERA BARCODE SCANNER (CLEAN INLINE BOX, ZERO ZOOM, AUTHORIZED KS SKUS ONLY) ---
         let html5QrScannerInstance = null;
         let isCameraScannerRunning = false;
         let lastScannedCodeValue = "";
@@ -3940,7 +3831,6 @@
             const cleanedLower = cleaned.toLowerCase();
             const normalizedDigits = cleanedLower.replace(/^ks-?/i, '');
 
-            // Strict Security: Only match exact authorized KS POS Product SKUs / Barcodes created in Admin/Inventory/Barcode
             let matchedProduct = samplePOSProducts.find(p => {
                 const pSkuFull = String(p.sku || '').toLowerCase().trim();
                 if (!pSkuFull) return false;
@@ -3948,7 +3838,6 @@
                 return pSkuFull === cleanedLower || (pSkuDigits.length >= 4 && pSkuDigits === normalizedDigits);
             });
 
-            // Real-Time Supabase Cloud Product SKU Lookup (Exact Authorized SKU only)
             if (!matchedProduct) {
                 const client = getSupabaseClient();
                 if (client) {
@@ -3982,7 +3871,6 @@
                 addToPOSCart(matchedProduct.id);
                 persistAppStateToLocal();
 
-                // Background real-time sync of authorized scan to Supabase
                 saveRecordToSupabase('app_settings', {
                     setting_key: `last_barcode_scan_${getStoreStorageSuffix()}`,
                     setting_value: JSON.stringify({
@@ -4888,7 +4776,6 @@
                 store.allowedFeatures.push(featureName);
             }
             persistMultiTenantAuthState();
-            // Re-render Admin Panel preserving exact scroll position so page never jumps up
             openSidebarModuleScreen('Admin Panel', true);
         }
 
@@ -5194,7 +5081,6 @@
                     <span class="text-xs font-bold text-sky-800 bg-sky-50 px-3 py-1 rounded-xl border border-sky-200">${record.transferId}</span>
                 </div>
 
-                <!-- Transfer Details Info Card -->
                 <div class="w-full rounded-2xl border border-sky-200 bg-sky-50/45 p-4 sm:p-5 space-y-3 text-xs sm:text-sm shadow-2xs">
                     <div class="flex items-center justify-between pb-2 border-b border-sky-200/70">
                         <h3 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-800">Transfer Details</h3>
@@ -5243,7 +5129,6 @@
                     </div>
                 </div>
 
-                <!-- Transfer Items Table (Date, Time, Item, Variant, SKU, Price, Quantity + Total Quantity Footer) -->
                 <div class="w-full rounded-2xl border border-sky-200 bg-white overflow-hidden shadow-2xs">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse min-w-[760px]">
@@ -5563,7 +5448,7 @@
                 renderPOSProducts();
 
                 if (btn) btn.disabled = false;
-                if (spinner) spinner.classList.add('hidden');
+                if (spinner) spinner.classList.remove('hidden');
                 if (btnText) btnText.textContent = 'Receive';
 
                 if (allItemsCompletelyReceived) {
@@ -5593,7 +5478,6 @@
             return `${isNeg ? '-' : ''}${intPart}.${decPart}`;
         }
 
-        // --- SHIFTS MANAGEMENT LOGIC (SAME-DAY OPEN SHIFT BILLS ISOLATION & INDIAN COMMA FORMAT) ---
         let activeShiftState = {
             shiftId: "#SH-1003",
             isOpen: false,
@@ -5646,7 +5530,6 @@
             const targetShiftId = String(targetShift.shiftId || '').trim();
             const targetIsoDate = String(targetShift.openedIsoDate || targetShift.isoDate || '').trim();
 
-            // Convert DD/MM/YYYY to YYYY-MM-DD if needed for exact day comparison
             let fallbackDayIso = targetIsoDate;
             if (!fallbackDayIso && targetShift.dateStr && targetShift.dateStr.includes('/')) {
                 const parts = targetShift.dateStr.split('/');
@@ -5655,7 +5538,6 @@
                 }
             }
 
-            // Parse exact shift start & end timestamps if available so same-day multiple shifts never mix
             const parseShiftTimestamp = (dtStr) => {
                 if (!dtStr) return null;
                 const m = String(dtStr).trim().match(/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{1,2}):(\d{2}):(\d{2})\s*(AM|PM)$/i);
@@ -5676,17 +5558,14 @@
                 const orderShiftId = String(o.shiftId || '').trim();
                 const orderIsoDate = String(o.isoDate || '').trim();
 
-                // 1. Strict Day Check: Order date MUST match the exact shift day
                 if (fallbackDayIso && orderIsoDate && orderIsoDate !== fallbackDayIso) {
                     return false;
                 }
 
-                // 2. Strict Shift ID Check: If both have shiftId, they MUST match 100%
                 if (targetShiftId && orderShiftId) {
                     return orderShiftId === targetShiftId;
                 }
 
-                // 3. Fallback Timestamp Window Check for legacy orders without shiftId
                 if (fallbackDayIso && orderIsoDate === fallbackDayIso) {
                     if (shiftStartMs && o.dateTime) {
                         const ordMs = new Date(o.dateTime).getTime();
@@ -7775,7 +7654,6 @@
             }, totalDelay);
         }
 
-        // --- SIDEBAR, LOCATION & REAL-TIME STOCK TRANSFER HELPERS ---
         let isStockTransferSellMode = false;
         let selectedTransferDestination = "";
         let isStockTransferGridView = false;
@@ -7958,7 +7836,6 @@
                 if (!isDragging) return;
                 const currentY = e.touches ? e.touches[0].clientY : e.clientY;
                 const deltaY = currentY - startY;
-                // Dragging downward increases box height smoothly (also supports upward drag if desired)
                 const nextHeight = Math.min(260, Math.max(42, startHeight + deltaY));
                 textarea.style.height = `${nextHeight}px`;
             };
@@ -9026,7 +8903,7 @@
                             </div>
                         `;
                     } else {
-                        const previewSrc = pendingAdminLogoDataUrl || uploadedLogoDataUrl || './IMG_8948.jpeg';
+                        const previewSrc = pendingAdminLogoDataUrl || uploadedLogoDataUrl || window.DEFAULT_KS_MONOGRAM_SVG;
                         const qrPreviewSrc = pendingAdminQrDataUrl || adminPaymentConfig.qrDataUrl || '';
                         const storesListHtml = rentedStoresList.length === 0
                             ? `
@@ -9932,8 +9809,17 @@
 
             setTimeout(() => {
                 try {
+                    const preservedOpenShift = (activeShiftState && activeShiftState.isOpen)
+                        ? JSON.parse(JSON.stringify(activeShiftState))
+                        : null;
+
                     loadAdminPaymentConfig();
                     loadStoreScopedShiftState();
+
+                    if (preservedOpenShift && !activeShiftState.isOpen) {
+                        activeShiftState = preservedOpenShift;
+                        persistAppStateToLocal();
+                    }
                     try {
                         const globalRaw = localStorage.getItem('kspos_global_stock_transfers_v1');
                         if (globalRaw) {
@@ -10063,33 +9949,13 @@
         let pendingAdminLogoDataUrl = "";
 
         function updateHomeScreenAppIcons(logoUrl) {
-            const finalIconUrl = logoUrl || './IMG_8948.jpeg';
+            const finalIconUrl = logoUrl || window.DEFAULT_KS_MONOGRAM_SVG;
 
             const appleIconEl = document.getElementById('dynamicAppleTouchIcon');
             if (appleIconEl) appleIconEl.href = finalIconUrl;
 
             const favIconEl = document.getElementById('dynamicFavicon');
             if (favIconEl) favIconEl.href = finalIconUrl;
-
-            const manifestEl = document.getElementById('dynamicWebManifest');
-            if (manifestEl) {
-                try {
-                    const manifestObj = {
-                        name: "KS POS - Smart Retail Management",
-                        short_name: "KS POS",
-                        start_url: "./",
-                        display: "standalone",
-                        background_color: "#eaedf4",
-                        theme_color: "#00adef",
-                        icons: [
-                            { src: finalIconUrl, sizes: "192x192", type: "image/jpeg", purpose: "any maskable" },
-                            { src: finalIconUrl, sizes: "512x512", type: "image/jpeg", purpose: "any maskable" }
-                        ]
-                    };
-                    const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
-                    manifestEl.href = URL.createObjectURL(blob);
-                } catch (e) {}
-            }
         }
 
         function applyGlobalBrandLogo(dataUrl, persistLocally = false) {
@@ -10104,7 +9970,7 @@
                 } catch (e) {}
             }
 
-            const effectiveSrc = uploadedLogoDataUrl || './IMG_8948.jpeg';
+            const effectiveSrc = uploadedLogoDataUrl || window.DEFAULT_KS_MONOGRAM_SVG;
             updateHomeScreenAppIcons(effectiveSrc);
 
             const logoImgIds = [
@@ -10312,6 +10178,42 @@
 
         let appBackgroundTimestamp = null;
 
+        function triggerAppResumeSyncOverlay() {
+            if (isResumeSyncRunning) return;
+            const resumeOverlay = document.getElementById('appResumeSyncOverlay');
+            if (!resumeOverlay) return;
+
+            isResumeSyncRunning = true;
+            const labelEl = resumeOverlay.querySelector('p');
+            if (labelEl) labelEl.textContent = 'Syncing store data...';
+            resumeOverlay.classList.remove('hidden', 'opacity-0');
+            resumeOverlay.classList.add('flex');
+
+            const preservedShiftOnResume = (activeShiftState && activeShiftState.isOpen)
+                ? JSON.parse(JSON.stringify(activeShiftState))
+                : null;
+
+            syncInitialDataFromSupabase(false);
+
+            setTimeout(() => {
+                if (preservedShiftOnResume && !activeShiftState.isOpen) {
+                    activeShiftState = preservedShiftOnResume;
+                    persistAppStateToLocal();
+                }
+                resumeOverlay.classList.add('opacity-0');
+                setTimeout(() => {
+                    resumeOverlay.classList.add('hidden');
+                    resumeOverlay.classList.remove('flex', 'opacity-0');
+                    isResumeSyncRunning = false;
+                    applyRolePermissionsToUI();
+                    updateDeleteOrderButtonVisibility();
+                    renderShiftsScreen();
+                    renderPOSCart();
+                    showNotification('Store data synced successfully', 'success');
+                }, 300);
+            }, 3000);
+        }
+
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) {
                 persistAppStateToLocal();
@@ -10322,35 +10224,19 @@
                 const idleDurationMs = Date.now() - appBackgroundTimestamp;
                 appBackgroundTimestamp = null;
 
-                if (idleDurationMs >= 5000) {
-                    const resumeOverlay = document.getElementById('appResumeSyncOverlay');
-                    if (resumeOverlay) {
-                        isResumeSyncRunning = true;
-                        const labelEl = resumeOverlay.querySelector('p');
-                        if (labelEl) labelEl.textContent = 'Syncing store data...';
-                        resumeOverlay.classList.remove('hidden', 'opacity-0');
-                        resumeOverlay.classList.add('flex');
-
-                        syncInitialDataFromSupabase(false);
-
-                        setTimeout(() => {
-                            resumeOverlay.classList.add('opacity-0');
-                            setTimeout(() => {
-                                resumeOverlay.classList.add('hidden');
-                                resumeOverlay.classList.remove('flex', 'opacity-0');
-                                isResumeSyncRunning = false;
-                                applyRolePermissionsToUI();
-                                updateDeleteOrderButtonVisibility();
-                                showNotification('Store data synced successfully', 'success');
-                            }, 300);
-                        }, 3000);
-                    }
+                if (idleDurationMs >= 2000) {
+                    triggerAppResumeSyncOverlay();
                 }
+            }
+        });
+
+        window.addEventListener('pageshow', (e) => {
+            if (e && e.persisted) {
+                triggerAppResumeSyncOverlay();
             }
         });
     </script>
     <script>
-        // Failsafe 3-second splash screen dismiss so white spinner never gets stuck
         (function() {
             setTimeout(function() {
                 var splash = document.getElementById('appLaunchSplashOverlay');
