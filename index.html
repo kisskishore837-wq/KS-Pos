@@ -835,59 +835,15 @@
                             </button>
                         </div>
                     </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div class="rounded-2xl border border-sky-200 bg-white p-5 shadow-sm flex flex-col justify-between space-y-4">
-                        <div>
-                            <div class="flex items-center justify-between">
-                                <h3 id="standardPlanCardHeading" class="text-base sm:text-lg font-bold text-slate-900">KS POS Standard</h3>
-                                <span id="planBillingBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700">Monthly</span>
-                            </div>
-                            <p id="planPriceDisplay" class="text-2xl sm:text-3xl font-bold text-sky-600 mt-2">
-                                ₹999 <span class="text-xs font-normal text-slate-500">/ month</span>
-                            </p>
-                            <ul id="planFeaturesPreviewList" class="mt-4 space-y-2 text-xs sm:text-sm text-slate-700"></ul>
-                        </div>
-                        <div class="space-y-2">
-                            <button type="button" onclick="openEditPlanFeaturesScreen('Standard')" style="display: none;" class="admin-only-control w-full py-2.5 px-4 rounded-xl bg-sky-50 hover:bg-sky-600 text-sky-700 hover:text-white border border-sky-200 font-semibold text-xs sm:text-sm items-center justify-center gap-2 transition-all cursor-pointer">
-                                <i data-lucide="edit-3" class="w-4 h-4"></i>
-                                <span>Edit</span>
-                            </button>
-                            <button type="button" id="stdPlanActionBtn" onclick="handlePlanCardAction('Standard')" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs">
-                                <i data-lucide="sparkles" class="w-4 h-4"></i>
-                                <span id="stdPlanActionBtnText">Start Free Trial (30 Days)</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="rounded-2xl border border-sky-200 bg-sky-50/40 p-5 shadow-sm flex flex-col justify-between space-y-4">
-                        <div>
-                            <div class="flex items-center justify-between">
-                                <h3 id="proPlanCardHeading" class="text-base sm:text-lg font-bold text-slate-900">KS POS Pro</h3>
-                                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">All-Access</span>
-                            </div>
-                            <p id="proPlanPriceDisplay" class="text-2xl sm:text-3xl font-bold text-sky-700 mt-2">
-                                ₹1,999 <span class="text-xs font-normal text-slate-500">/ month</span>
-                            </p>
-                            <ul id="proPlanFeaturesPreviewList" class="mt-4 space-y-2 text-xs sm:text-sm text-slate-700">
-                                <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-sky-600"></i> Unlimited Branches &amp; Staff</li>
-                                <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-sky-600"></i> Multi-Warehouse Stock Transfer</li>
-                                <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-sky-600"></i> Priority 24/7 Cloud Sync</li>
-                            </ul>
-                        </div>
-                        <div class="space-y-2">
-                            <button type="button" onclick="openEditPlanFeaturesScreen('Pro')" style="display: none;" class="admin-only-control w-full py-2.5 px-4 rounded-xl bg-white hover:bg-sky-600 text-sky-700 hover:text-white border border-sky-200 font-semibold text-xs sm:text-sm items-center justify-center gap-2 transition-all cursor-pointer">
-                                <i data-lucide="edit-3" class="w-4 h-4"></i>
-                                <span>Edit</span>
-                            </button>
-                            <button type="button" id="proPlanActionBtn" onclick="handlePlanCardAction('Pro')" class="w-full py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs">
-                                <i data-lucide="sparkles" class="w-4 h-4"></i>
-                                <span id="proPlanActionBtnText">Start Free Trial (30 Days)</span>
-                            </button>
-                        </div>
+                    <div style="display: none;" class="admin-only-control pt-2 border-t border-sky-200/70 justify-end">
+                        <button type="button" onclick="addNewPlanCard()" class="btn-glass-primary py-2 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer shadow-2xs">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            <span>Add Plan Card</span>
+                        </button>
                     </div>
                 </div>
+
+                <div id="plansCardsDynamicGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
             </div>
         </main>
 
@@ -3166,7 +3122,7 @@
                 return;
             }
 
-            const planCfg = subscriptionPlansConfig[planTier] || subscriptionPlansConfig.Standard;
+            const planCfg = subscriptionPlansConfig[planTier] || subscriptionPlansConfig.Standard || Object.values(subscriptionPlansConfig)[0];
             const planDisplayTitle = planCfg.title || `KS POS ${planTier}`;
             const calc = computeDiscountedPlanMonthlyPrice(planCfg);
             const effectiveMonthly = calc.finalPrice;
@@ -9253,7 +9209,7 @@
                 showNotification('Only Super Admin can edit plan features', 'warning');
                 return;
             }
-            currentlyEditingPlanTier = planTier === 'Pro' ? 'Pro' : 'Standard';
+            currentlyEditingPlanTier = subscriptionPlansConfig[planTier] ? planTier : Object.keys(subscriptionPlansConfig)[0];
             const cfg = subscriptionPlansConfig[currentlyEditingPlanTier];
             const currentPlanTitle = cfg.title || `KS POS ${currentlyEditingPlanTier}`;
             const heading = document.getElementById('editPlanModalHeading');
@@ -9277,6 +9233,47 @@
             navigateTo('editFeaturesScreen');
         }
 
+        function addNewPlanCard() {
+            const isMainSuperAdmin = currentSessionUser.role === 'admin' && !isAdminImpersonatingStore;
+            if (!isMainSuperAdmin) {
+                showNotification('Only Super Admin can add plan cards', 'warning');
+                return;
+            }
+            const newKey = `Plan_${Date.now()}`;
+            const count = Object.keys(subscriptionPlansConfig).length + 1;
+            subscriptionPlansConfig[newKey] = {
+                title: `KS POS Plan ${count}`,
+                badgeLabel: "Custom Plan",
+                monthlyPrice: 1499,
+                freeTrialDays: 30,
+                discountType: "percent",
+                discountValue: 0,
+                discountText: "",
+                optionalNote: "",
+                features: [
+                    "Fast POS Billing & Checkout",
+                    "Real-time Inventory & Shift Reports"
+                ]
+            };
+            persistSubscriptionPlansConfig();
+            renderPlanFeaturesPreview();
+            showNotification('New Plan Card added! Tap Edit to customize.', 'success');
+        }
+
+        function deletePlanCard(planKey) {
+            const isMainSuperAdmin = currentSessionUser.role === 'admin' && !isAdminImpersonatingStore;
+            if (!isMainSuperAdmin) return;
+            const keys = Object.keys(subscriptionPlansConfig);
+            if (keys.length <= 1) {
+                showNotification('At least one plan card must remain', 'warning');
+                return;
+            }
+            delete subscriptionPlansConfig[planKey];
+            persistSubscriptionPlansConfig();
+            renderPlanFeaturesPreview();
+            showNotification('Plan card removed', 'warning');
+        }
+
         let isPerYearOn = false;
         let isHalfYearlyOn = false;
         let isCustomMonthsOn = false;
@@ -9285,6 +9282,7 @@
         let subscriptionPlansConfig = {
             Standard: {
                 title: "KS POS Standard",
+                badgeLabel: "Monthly",
                 monthlyPrice: 999,
                 freeTrialDays: 30,
                 discountType: "percent",
@@ -9300,6 +9298,7 @@
             },
             Pro: {
                 title: "KS POS Pro",
+                badgeLabel: "All-Access",
                 monthlyPrice: 1999,
                 freeTrialDays: 30,
                 discountType: "percent",
@@ -9376,12 +9375,28 @@
                 const raw = localStorage.getItem('kspos_subscription_plans_cfg_v1');
                 if (raw) {
                     const parsed = JSON.parse(raw);
-                    if (parsed && parsed.Standard && parsed.Pro) {
-                        subscriptionPlansConfig = {
-                            Standard: { ...subscriptionPlansConfig.Standard, ...parsed.Standard },
-                            Pro: { ...subscriptionPlansConfig.Pro, ...parsed.Pro }
-                        };
-                        planFeatures = [...(subscriptionPlansConfig.Standard.features || [])];
+                    if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
+                        const merged = {};
+                        Object.keys(parsed).forEach(k => {
+                            if (parsed[k] && typeof parsed[k] === 'object') {
+                                merged[k] = {
+                                    title: parsed[k].title || `KS POS ${k}`,
+                                    badgeLabel: parsed[k].badgeLabel || (k === 'Pro' ? 'All-Access' : 'Monthly'),
+                                    monthlyPrice: Number(parsed[k].monthlyPrice ?? 999),
+                                    freeTrialDays: Number(parsed[k].freeTrialDays ?? 30),
+                                    discountType: parsed[k].discountType || 'percent',
+                                    discountValue: Number(parsed[k].discountValue ?? 0),
+                                    discountText: parsed[k].discountText || '',
+                                    optionalNote: parsed[k].optionalNote || '',
+                                    features: Array.isArray(parsed[k].features) ? parsed[k].features : []
+                                };
+                            }
+                        });
+                        if (Object.keys(merged).length > 0) {
+                            subscriptionPlansConfig = merged;
+                            const firstKey = Object.keys(subscriptionPlansConfig)[0];
+                            planFeatures = [...(subscriptionPlansConfig[firstKey].features || [])];
+                        }
                     }
                 }
             } catch (e) {}
@@ -9394,17 +9409,16 @@
         }
 
         function updatePlanPricesUI() {
-            const badge = document.getElementById('planBillingBadge');
-            const stdPrice = document.getElementById('planPriceDisplay');
-            const proPrice = document.getElementById('proPlanPriceDisplay');
-            const stdHeadingEl = document.getElementById('standardPlanCardHeading');
-            const proHeadingEl = document.getElementById('proPlanCardHeading');
+            renderPlanFeaturesPreview();
+        }
 
-            const stdCalc = computeDiscountedPlanMonthlyPrice(subscriptionPlansConfig.Standard);
-            const proCalc = computeDiscountedPlanMonthlyPrice(subscriptionPlansConfig.Pro);
+        function renderPlanFeaturesPreview() {
+            const gridContainer = document.getElementById('plansCardsDynamicGrid');
+            if (!gridContainer) return;
 
-            if (stdHeadingEl) stdHeadingEl.textContent = subscriptionPlansConfig.Standard.title || 'KS POS Standard';
-            if (proHeadingEl) proHeadingEl.textContent = subscriptionPlansConfig.Pro.title || 'KS POS Pro';
+            const isMainSuperAdmin = currentSessionUser.role === 'admin' && !isAdminImpersonatingStore;
+            const isSelectMode = Boolean(isRenewalPlanSelectionMode || currentExpiredStoreObj);
+            const planKeys = Object.keys(subscriptionPlansConfig);
 
             const renderPriceMarkup = (calc, multiplier, unitSuffix, extraYearlySave = false) => {
                 const origTotal = Math.round(calc.basePrice * multiplier);
@@ -9416,87 +9430,93 @@
                 return `${hasStrike ? `<span class="text-sm sm:text-base line-through text-slate-400 mr-1.5 font-semibold">₹${origTotal.toLocaleString()}</span>` : ''}₹${finalTotal.toLocaleString()} <span class="text-xs font-normal text-slate-500">/ ${unitSuffix}</span>`;
             };
 
-            if (isPerYearOn) {
-                if (badge) badge.textContent = stdCalc.label || 'Yearly (Save 20%)';
-                if (stdPrice) stdPrice.innerHTML = renderPriceMarkup(stdCalc, 12, 'year', true);
-                if (proPrice) proPrice.innerHTML = renderPriceMarkup(proCalc, 12, 'year', true);
-            } else if (isHalfYearlyOn) {
-                if (badge) badge.textContent = stdCalc.label || 'Half-Yearly (6 Mos)';
-                if (stdPrice) stdPrice.innerHTML = renderPriceMarkup(stdCalc, 6, '6 mos', false);
-                if (proPrice) proPrice.innerHTML = renderPriceMarkup(proCalc, 6, '6 mos', false);
-            } else if (isCustomMonthsOn && Number(document.getElementById('customMonthsInput')?.value) > 0) {
-                const mos = Number(document.getElementById('customMonthsInput').value);
-                if (badge) badge.textContent = `${mos} Months Custom`;
-                if (stdPrice) stdPrice.innerHTML = renderPriceMarkup(stdCalc, mos, `${mos} mos`, false);
-                if (proPrice) proPrice.innerHTML = renderPriceMarkup(proCalc, mos, `${mos} mos`, false);
-            } else {
-                if (badge) badge.textContent = stdCalc.label || 'Monthly';
-                if (stdPrice) stdPrice.innerHTML = renderPriceMarkup(stdCalc, 1, 'month', false);
-                if (proPrice) proPrice.innerHTML = renderPriceMarkup(proCalc, 1, 'month', false);
-            }
-        }
+            gridContainer.innerHTML = planKeys.map((key, idx) => {
+                const cfg = subscriptionPlansConfig[key];
+                const calc = computeDiscountedPlanMonthlyPrice(cfg);
+                const trialDays = Number(cfg.freeTrialDays ?? 30);
+                const isEvenCard = idx % 2 === 1;
 
-        function renderPlanFeaturesPreview() {
+                let priceHtml = renderPriceMarkup(calc, 1, 'month', false);
+                let badgeText = calc.label || cfg.badgeLabel || (isEvenCard ? 'All-Access' : 'Monthly');
+
+                if (isPerYearOn) {
+                    badgeText = calc.label || 'Yearly (Save 20%)';
+                    priceHtml = renderPriceMarkup(calc, 12, 'year', true);
+                } else if (isHalfYearlyOn) {
+                    badgeText = calc.label || 'Half-Yearly (6 Mos)';
+                    priceHtml = renderPriceMarkup(calc, 6, '6 mos', false);
+                } else if (isCustomMonthsOn && Number(document.getElementById('customMonthsInput')?.value) > 0) {
+                    const mos = Number(document.getElementById('customMonthsInput').value);
+                    badgeText = `${mos} Months Custom`;
+                    priceHtml = renderPriceMarkup(calc, mos, `${mos} mos`, false);
+                }
+
+                let featuresHtml = (cfg.features || []).map(feat => `
+                    <li class="flex items-center gap-2">
+                        <i data-lucide="check" class="w-4 h-4 text-sky-600 flex-shrink-0"></i>
+                        <span>${feat}</span>
+                    </li>
+                `).join('');
+
+                if (calc.label) {
+                    featuresHtml += `<li class="pt-1"><span class="inline-block px-2.5 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">Discount: ${calc.label} (Save ₹${calc.savedAmount.toLocaleString()}/mo)</span></li>`;
+                }
+                if (cfg.optionalNote) {
+                    featuresHtml += `<li class="text-xs italic text-slate-500 pt-0.5">Note: ${cfg.optionalNote}</li>`;
+                }
+
+                const cardBgClass = isEvenCard
+                    ? 'rounded-2xl border border-sky-200 bg-sky-50/40 p-5 shadow-sm flex flex-col justify-between space-y-4'
+                    : 'rounded-2xl border border-sky-200 bg-white p-5 shadow-sm flex flex-col justify-between space-y-4';
+
+                const badgeClass = isEvenCard
+                    ? 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700'
+                    : 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700';
+
+                const actionBtnClass = isSelectMode
+                    ? (isEvenCard
+                        ? 'w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs'
+                        : 'w-full py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs')
+                    : (isEvenCard
+                        ? 'w-full py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs'
+                        : 'w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs');
+
+                const actionBtnText = isSelectMode ? 'Select Plan' : `Start Free Trial (${trialDays} Days)`;
+
+                return `
+                    <div class="${cardBgClass}">
+                        <div>
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="text-base sm:text-lg font-bold text-slate-900">${cfg.title || 'KS POS Plan'}</h3>
+                                <span class="${badgeClass} whitespace-nowrap">${badgeText}</span>
+                            </div>
+                            <p class="text-2xl sm:text-3xl font-bold text-sky-600 mt-2">${priceHtml}</p>
+                            <ul class="mt-4 space-y-2 text-xs sm:text-sm text-slate-700">${featuresHtml}</ul>
+                        </div>
+                        <div class="space-y-2">
+                            ${isMainSuperAdmin ? `
+                                <div class="flex items-center gap-2">
+                                    <button type="button" onclick="openEditPlanFeaturesScreen('${key}')" class="flex-1 py-2.5 px-4 rounded-xl bg-sky-50 hover:bg-sky-600 text-sky-700 hover:text-white border border-sky-200 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer">
+                                        <i data-lucide="edit-3" class="w-4 h-4"></i>
+                                        <span>Edit</span>
+                                    </button>
+                                    ${planKeys.length > 1 ? `
+                                        <button type="button" onclick="deletePlanCard('${key}')" title="Delete Plan Card" class="p-2.5 rounded-xl bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-200 transition-colors cursor-pointer">
+                                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                        </button>
+                                    ` : ''}
+                                </div>
+                            ` : ''}
+                            <button type="button" onclick="handlePlanCardAction('${key}')" class="${actionBtnClass}">
+                                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                                <span>${actionBtnText}</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
             applyRolePermissionsToUI();
-            updatePlanPricesUI();
-
-            const stdBtn = document.getElementById('stdPlanActionBtn');
-            const stdBtnText = document.getElementById('stdPlanActionBtnText');
-            const proBtn = document.getElementById('proPlanActionBtn');
-            const proBtnText = document.getElementById('proPlanActionBtnText');
-            const stdTrialDays = Number(subscriptionPlansConfig.Standard?.freeTrialDays ?? 30);
-            const proTrialDays = Number(subscriptionPlansConfig.Pro?.freeTrialDays ?? 30);
-
-            if (isRenewalPlanSelectionMode || currentExpiredStoreObj) {
-                if (stdBtnText) stdBtnText.textContent = 'Select Plan';
-                if (proBtnText) proBtnText.textContent = 'Select Plan';
-                if (stdBtn) stdBtn.className = "w-full py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs";
-                if (proBtn) proBtn.className = "w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs";
-            } else {
-                if (stdBtnText) stdBtnText.textContent = `Start Free Trial (${stdTrialDays} Days)`;
-                if (proBtnText) proBtnText.textContent = `Start Free Trial (${proTrialDays} Days)`;
-                if (stdBtn) stdBtn.className = "w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs";
-                if (proBtn) proBtn.className = "w-full py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs";
-            }
-
-            const stdListEl = document.getElementById('planFeaturesPreviewList');
-            if (stdListEl) {
-                const stdCfg = subscriptionPlansConfig.Standard;
-                const stdCalc = computeDiscountedPlanMonthlyPrice(stdCfg);
-                let stdHtml = (stdCfg.features || []).map(feat => `
-                    <li class="flex items-center gap-2">
-                        <i data-lucide="check" class="w-4 h-4 text-sky-600 flex-shrink-0"></i>
-                        <span>${feat}</span>
-                    </li>
-                `).join('');
-                if (stdCalc.label) {
-                    stdHtml += `<li class="pt-1"><span class="inline-block px-2.5 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">Discount: ${stdCalc.label} (Save ₹${stdCalc.savedAmount.toLocaleString()}/mo)</span></li>`;
-                }
-                if (stdCfg.optionalNote) {
-                    stdHtml += `<li class="text-xs italic text-slate-500 pt-0.5">Note: ${stdCfg.optionalNote}</li>`;
-                }
-                stdListEl.innerHTML = stdHtml;
-            }
-
-            const proListEl = document.getElementById('proPlanFeaturesPreviewList');
-            if (proListEl) {
-                const proCfg = subscriptionPlansConfig.Pro;
-                const proCalc = computeDiscountedPlanMonthlyPrice(proCfg);
-                let proHtml = (proCfg.features || []).map(feat => `
-                    <li class="flex items-center gap-2">
-                        <i data-lucide="check" class="w-4 h-4 text-sky-600 flex-shrink-0"></i>
-                        <span>${feat}</span>
-                    </li>
-                `).join('');
-                if (proCalc.label) {
-                    proHtml += `<li class="pt-1"><span class="inline-block px-2.5 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">Discount: ${proCalc.label} (Save ₹${proCalc.savedAmount.toLocaleString()}/mo)</span></li>`;
-                }
-                if (proCfg.optionalNote) {
-                    proHtml += `<li class="text-xs italic text-slate-500 pt-0.5">Note: ${proCfg.optionalNote}</li>`;
-                }
-                proListEl.innerHTML = proHtml;
-            }
-
             if (window.lucide) lucide.createIcons();
         }
 
@@ -9644,6 +9664,7 @@
                 text.textContent = 'Save';
 
                 subscriptionPlansConfig[currentlyEditingPlanTier] = {
+                    ...subscriptionPlansConfig[currentlyEditingPlanTier],
                     title: planTitle,
                     monthlyPrice: rawPrice,
                     freeTrialDays: validTrialDays,
@@ -10376,15 +10397,20 @@
                 const idleDurationMs = Date.now() - appBackgroundTimestamp;
                 appBackgroundTimestamp = null;
 
-                if (idleDurationMs >= 2000) {
+                // Minimum 1 minute (60,000 ms) idle in background before showing 3s Syncing store data spinner
+                if (idleDurationMs >= 60000) {
                     triggerAppResumeSyncOverlay();
                 }
             }
         });
 
         window.addEventListener('pageshow', (e) => {
-            if (e && e.persisted) {
-                triggerAppResumeSyncOverlay();
+            if (e && e.persisted && appBackgroundTimestamp !== null) {
+                const idleDurationMs = Date.now() - appBackgroundTimestamp;
+                appBackgroundTimestamp = null;
+                if (idleDurationMs >= 60000) {
+                    triggerAppResumeSyncOverlay();
+                }
             }
         });
     </script>
