@@ -11,14 +11,45 @@
     <title>KS POS - Smart Retail Management</title>
     <link id="dynamicAppleTouchIcon" rel="apple-touch-icon" href="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22%23eaedf4%22%2F%3E%3Cg%20fill%3D%22%2300adef%22%3E%3Cpath%20d%3D%22M116%20128%20A182%20182%200%200%200%20116%20384%20L148%20352%20A136%20136%200%200%201%20148%20160%20Z%22%2F%3E%3Cpath%20d%3D%22M186%2084%20A182%20182%200%200%201%20236%2076%20L236%20184%20L172%20248%20L236%20312%20L236%20436%20A182%20182%200%200%201%20186%20428%20L186%20332%20L134%20280%20L134%20232%20L186%20180%20Z%22%2F%3E%3Crect%20x%3D%22130%22%20y%3D%22236%22%20width%3D%2258%22%20height%3D%2240%22%2F%3E%3Cpath%20d%3D%22M276%2076%20A182%20182%200%200%201%20448%20196%20L402%20214%20A136%20136%200%200%200%20326%20130%20L326%20232%20L456%20232%20A182%20182%200%200%201%20276%20436%20L276%20346%20L326%20346%20L326%20382%20A136%20136%200%200%200%20408%20278%20L276%20278%20Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
     <link id="dynamicFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22%23eaedf4%22%2F%3E%3Cg%20fill%3D%22%2300adef%22%3E%3Cpath%20d%3D%22M116%20128%20A182%20182%200%200%200%20116%20384%20L148%20352%20A136%20136%200%200%201%20148%20160%20Z%22%2F%3E%3Cpath%20d%3D%22M186%2084%20A182%20182%200%200%201%20236%2076%20L236%20184%20L172%20248%20L236%20312%20L236%20436%20A182%20182%200%200%201%20186%20428%20L186%20332%20L134%20280%20L134%20232%20L186%20180%20Z%22%2F%3E%3Crect%20x%3D%22130%22%20y%3D%22236%22%20width%3D%2258%22%20height%3D%2240%22%2F%3E%3Cpath%20d%3D%22M276%2076%20A182%20182%200%200%201%20448%20196%20L402%20214%20A136%20136%200%200%200%20326%20130%20L326%20232%20L456%20232%20A182%20182%200%200%201%20276%20436%20L276%20346%20L326%20346%20L326%20382%20A136%20136%200%200%200%20408%20278%20L276%20278%20Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
-    <link id="dynamicWebManifest" rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22KS%20POS%22%2C%22short_name%22%3A%22KS%20POS%22%2C%22display%22%3A%22standalone%22%7D">
+    <link id="dynamicWebManifest" rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22KS%20POS%22%2C%22short_name%22%3A%22KS%20POS%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230284c7%22%2C%22theme_color%22%3A%22%230284c7%22%7D">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* Instant Critical Paint CSS so zero black screen ever appears before Tailwind loads */
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: #0284c7;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+        #appLaunchSplashOverlay {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 50%, #1d4ed8 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1.25rem;
+        }
+        @keyframes ksInitialSpin {
+            to { transform: rotate(360deg); }
+        }
+        #ksInitialSplashSpinner {
+            width: 2.25rem;
+            height: 2.25rem;
+            border-radius: 9999px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #ffffff;
+            animation: ksInitialSpin 0.8s linear infinite;
+        }
+    </style>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script defer src="https://unpkg.com/lucide@latest"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script defer src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <style>
         html, body {
             background-color: #ffffff;
@@ -311,11 +342,11 @@
 
     <!-- APP LAUNCH SPLASH SCREEN (3 SECONDS WHITE SPINNER) -->
     <div id="appLaunchSplashOverlay" class="fixed inset-0 z-[100] bg-gradient-to-br from-sky-600 via-sky-500 to-blue-700 flex flex-col items-center justify-center gap-5 transition-opacity duration-500">
-        <div class="w-20 h-20 rounded-3xl bg-[#eaedf4] border border-white/40 shadow-2xl flex items-center justify-center overflow-hidden">
-            <img id="splashUploadedLogoImg" src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22%23eaedf4%22%2F%3E%3Cg%20fill%3D%22%2300adef%22%3E%3Cpath%20d%3D%22M116%20128%20A182%20182%200%200%200%20116%20384%20L148%20352%20A136%20136%200%200%201%20148%20160%20Z%22%2F%3E%3Cpath%20d%3D%22M186%2084%20A182%20182%200%200%201%20236%2076%20L236%20184%20L172%20248%20L236%20312%20L236%20436%20A182%20182%200%200%201%20186%20428%20L186%20332%20L134%20280%20L134%20232%20L186%20180%20Z%22%2F%3E%3Crect%20x%3D%22130%22%20y%3D%22236%22%20width%3D%2258%22%20height%3D%2240%22%2F%3E%3Cpath%20d%3D%22M276%2076%20A182%20182%200%200%201%20448%20196%20L402%20214%20A136%20136%200%200%200%20326%20130%20L326%20232%20L456%20232%20A182%20182%200%200%201%20276%20436%20L276%20346%20L326%20346%20L326%20382%20A136%20136%200%200%200%20408%20278%20L276%20278%20Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E" alt="KS POS Logo" class="w-full h-full object-cover">
+        <div style="width:5rem;height:5rem;border-radius:1.5rem;background:#eaedf4;overflow:hidden;display:flex;align-items:center;justify-content:center;" class="w-20 h-20 rounded-3xl bg-[#eaedf4] border border-white/40 shadow-2xl flex items-center justify-center overflow-hidden">
+            <img id="splashUploadedLogoImg" src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22%23eaedf4%22%2F%3E%3Cg%20fill%3D%22%2300adef%22%3E%3Cpath%20d%3D%22M116%20128%20A182%20182%200%200%200%20116%20384%20L148%20352%20A136%20136%200%200%201%20148%20160%20Z%22%2F%3E%3Cpath%20d%3D%22M186%2084%20A182%20182%200%200%201%20236%2076%20L236%20184%20L172%20248%20L236%20312%20L236%20436%20A182%20182%200%200%201%20186%20428%20L186%20332%20L134%20280%20L134%20232%20L186%20180%20Z%22%2F%3E%3Crect%20x%3D%22130%22%20y%3D%22236%22%20width%3D%2258%22%20height%3D%2240%22%2F%3E%3Cpath%20d%3D%22M276%2076%20A182%20182%200%200%201%20448%20196%20L402%20214%20A136%20136%200%200%200%20326%20130%20L326%20232%20L456%20232%20A182%20182%200%200%201%20276%20436%20L276%20346%20L326%20346%20L326%20382%20A136%20136%200%200%200%20408%20278%20L276%20278%20Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E" alt="KS POS Logo" style="width:100%;height:100%;object-fit:cover;" class="w-full h-full object-cover">
         </div>
-        <div class="w-9 h-9 rounded-full border-[3px] border-white/30 border-t-white animate-spin"></div>
-        <p class="luxury-heading text-sm font-semibold text-white/95 tracking-[0.2em] uppercase">KS POS</p>
+        <div id="ksInitialSplashSpinner" class="w-9 h-9 rounded-full border-[3px] border-white/30 border-t-white animate-spin"></div>
+        <p style="color:#ffffff;font-weight:600;letter-spacing:0.2em;text-transform:uppercase;margin:0;" class="luxury-heading text-sm font-semibold text-white/95 tracking-[0.2em] uppercase">KS POS</p>
     </div>
 
     <!-- APP RESUME DATA SYNC OVERLAY -->
