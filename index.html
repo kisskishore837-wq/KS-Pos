@@ -5646,18 +5646,58 @@
             const targetShiftId = String(targetShift.shiftId || '').trim();
             const targetIsoDate = String(targetShift.openedIsoDate || targetShift.isoDate || '').trim();
 
+            // Convert DD/MM/YYYY to YYYY-MM-DD if needed for exact day comparison
+            let fallbackDayIso = targetIsoDate;
+            if (!fallbackDayIso && targetShift.dateStr && targetShift.dateStr.includes('/')) {
+                const parts = targetShift.dateStr.split('/');
+                if (parts.length === 3) {
+                    fallbackDayIso = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+                }
+            }
+
+            // Parse exact shift start & end timestamps if available so same-day multiple shifts never mix
+            const parseShiftTimestamp = (dtStr) => {
+                if (!dtStr) return null;
+                const m = String(dtStr).trim().match(/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{1,2}):(\d{2}):(\d{2})\s*(AM|PM)$/i);
+                if (!m) return null;
+                let hr = parseInt(m[4], 10);
+                const min = parseInt(m[5], 10);
+                const sec = parseInt(m[6], 10);
+                const ap = m[7].toUpperCase();
+                if (ap === 'PM' && hr < 12) hr += 12;
+                if (ap === 'AM' && hr === 12) hr = 0;
+                return new Date(parseInt(m[3], 10), parseInt(m[2], 10) - 1, parseInt(m[1], 10), hr, min, sec).getTime();
+            };
+
+            const shiftStartMs = parseShiftTimestamp(targetShift.openedAt);
+            const shiftEndMs = parseShiftTimestamp(targetShift.closedAt);
+
             return allCompletedOrders.filter(o => {
                 const orderShiftId = String(o.shiftId || '').trim();
                 const orderIsoDate = String(o.isoDate || '').trim();
 
+                // 1. Strict Day Check: Order date MUST match the exact shift day
+                if (fallbackDayIso && orderIsoDate && orderIsoDate !== fallbackDayIso) {
+                    return false;
+                }
+
+                // 2. Strict Shift ID Check: If both have shiftId, they MUST match 100%
                 if (targetShiftId && orderShiftId) {
-                    if (orderShiftId !== targetShiftId) return false;
-                    if (targetIsoDate && orderIsoDate && orderIsoDate !== targetIsoDate) return false;
+                    return orderShiftId === targetShiftId;
+                }
+
+                // 3. Fallback Timestamp Window Check for legacy orders without shiftId
+                if (fallbackDayIso && orderIsoDate === fallbackDayIso) {
+                    if (shiftStartMs && o.dateTime) {
+                        const ordMs = new Date(o.dateTime).getTime();
+                        if (!isNaN(ordMs)) {
+                            if (ordMs < shiftStartMs) return false;
+                            if (shiftEndMs && ordMs > shiftEndMs) return false;
+                        }
+                    }
                     return true;
                 }
-                if (targetIsoDate && orderIsoDate) {
-                    return orderIsoDate === targetIsoDate;
-                }
+
                 return false;
             });
         }
