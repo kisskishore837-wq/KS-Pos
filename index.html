@@ -240,6 +240,18 @@
             pointer-events: none;
             animation: barcodeLaserSweep 2s ease-in-out infinite;
         }
+        /* Resizable Stock Transfer Note Box with Interactive Corner Curve Drag Handle */
+        textarea.resizable-transfer-note {
+            resize: none;
+            min-height: 42px;
+            max-height: 260px;
+            line-height: 1.38;
+        }
+        #stockTransferNoteResizeHandle {
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
         #ksBarcodeReader video {
             width: 100% !important;
             height: 100% !important;
@@ -298,7 +310,7 @@
     <!-- APP LAUNCH SPLASH SCREEN (3 SECONDS WHITE SPINNER) -->
     <div id="appLaunchSplashOverlay" class="fixed inset-0 z-[100] bg-gradient-to-br from-sky-600 via-sky-500 to-blue-700 flex flex-col items-center justify-center gap-5 transition-opacity duration-500">
         <div class="w-20 h-20 rounded-3xl bg-[#eaedf4] border border-white/40 shadow-2xl flex items-center justify-center overflow-hidden">
-            <img id="splashUploadedLogoImg" src="./IMG_8948.jpeg" onerror="this.src=window.DEFAULT_KS_MONOGRAM_SVG || ''" alt="KS POS Logo" class="w-full h-full object-cover">
+            <img id="splashUploadedLogoImg" src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22%23eaedf4%22%2F%3E%3Cg%20fill%3D%22%2300adef%22%3E%3Cpath%20d%3D%22M116%20128%20A182%20182%200%200%200%20116%20384%20L148%20352%20A136%20136%200%200%201%20148%20160%20Z%22%2F%3E%3Cpath%20d%3D%22M186%2084%20A182%20182%200%200%201%20236%2076%20L236%20184%20L172%20248%20L236%20312%20L236%20436%20A182%20182%200%200%201%20186%20428%20L186%20332%20L134%20280%20L134%20232%20L186%20180%20Z%22%2F%3E%3Crect%20x%3D%22130%22%20y%3D%22236%22%20width%3D%2258%22%20height%3D%2240%22%2F%3E%3Cpath%20d%3D%22M276%2076%20A182%20182%200%200%201%20448%20196%20L402%20214%20A136%20136%200%200%200%20326%20130%20L326%20232%20L456%20232%20A182%20182%200%200%201%20276%20436%20L276%20346%20L326%20346%20L326%20382%20A136%20136%200%200%200%20408%20278%20L276%20278%20Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E" alt="KS POS Logo" class="w-full h-full object-cover">
         </div>
         <div class="w-9 h-9 rounded-full border-[3px] border-white/30 border-t-white animate-spin"></div>
         <p class="luxury-heading text-sm font-semibold text-white/95 tracking-[0.2em] uppercase">KS POS</p>
@@ -1078,8 +1090,17 @@
                             </div>
                         </div>
 
-                        <div class="pt-1 flex items-center gap-2">
-                            <button type="button" onclick="openPaymentsScreen()" class="btn-glass-primary flex-1 py-3 px-4 rounded-xl font-bold text-xs uppercase tracking-wider cursor-pointer flex items-center justify-center">
+                        <div class="pt-1 flex items-end gap-2">
+                            <div id="stockTransferNoteInputWrapper" class="hidden flex-1 min-w-0 relative">
+                                <textarea id="stockTransferNoteInput" rows="1" placeholder="Note (Optional)..." class="glass-input resizable-transfer-note w-full px-3 py-2.5 pr-7 pb-3 rounded-xl text-xs font-semibold text-slate-900 placeholder-slate-400 block"></textarea>
+                                <button type="button" id="stockTransferNoteResizeHandle" title="Drag corner to resize note box" aria-label="Drag corner to resize note box" class="absolute bottom-1 right-1 w-5 h-5 flex items-end justify-end p-0.5 text-sky-600 hover:text-sky-800 cursor-ns-resize rounded-br-lg bg-white/80">
+                                    <svg width="13" height="13" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M12.5 3.5 Q12.5 12.5 3.5 12.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+                                        <path d="M12.5 7.5 Q12.5 12.5 7.5 12.5" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round"/>
+                                    </svg>
+                                </button>
+                            </div>
+                            <button type="button" onclick="openPaymentsScreen()" class="btn-glass-primary flex-1 py-3 px-4 rounded-xl font-bold text-xs uppercase tracking-wider cursor-pointer flex items-center justify-center whitespace-nowrap">
                                 <span>Proceed to Pay</span>
                             </button>
                             <div class="px-3 py-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 font-bold text-xs flex items-center justify-center whitespace-nowrap">
@@ -5212,6 +5233,12 @@
                                     <span>${creatorEmail}</span>
                                 </span>
                             </div>
+                            ${record.note ? `
+                                <div class="flex items-start justify-between gap-3 pt-1 border-t border-sky-200/60">
+                                    <span class="text-[11px] font-semibold text-slate-500 uppercase flex-shrink-0">Note:</span>
+                                    <span class="text-xs font-bold text-slate-900 text-right whitespace-pre-wrap break-words max-w-[75%]">${record.note}</span>
+                                </div>
+                            ` : ''}
                         </div>
                     </div>
                 </div>
@@ -7843,6 +7870,8 @@
             const iconWrap = document.getElementById('cartCustomerIconWrap');
             const removeBtn = document.getElementById('removeCartCustomerBtn');
             const proceedBtnSpan = document.querySelector('#sellCartSection button[onclick="openPaymentsScreen()"] span');
+            const noteWrap = document.getElementById('stockTransferNoteInputWrapper');
+            const noteInput = document.getElementById('stockTransferNoteInput');
 
             if (isStockTransferSellMode) {
                 if (iconWrap) iconWrap.innerHTML = `<i data-lucide="map-pin" class="w-4 h-4"></i>`;
@@ -7851,13 +7880,62 @@
                     if (selectedTransferDestination) removeBtn.classList.remove('hidden');
                     else removeBtn.classList.add('hidden');
                 }
+                if (noteWrap) noteWrap.classList.remove('hidden');
                 if (proceedBtnSpan) proceedBtnSpan.textContent = "Create New Transfer";
             } else {
                 if (iconWrap) iconWrap.innerHTML = `<i data-lucide="user-plus" class="w-4 h-4"></i>`;
                 if (label) label.textContent = (currentCustomerData && currentCustomerData.name) ? currentCustomerData.name : "Add Customer";
+                if (noteWrap) noteWrap.classList.add('hidden');
+                if (noteInput) {
+                    noteInput.value = '';
+                    noteInput.style.height = '';
+                }
                 if (proceedBtnSpan) proceedBtnSpan.textContent = "Proceed to Pay";
             }
             if (window.lucide) lucide.createIcons();
+        }
+
+        function initStockTransferNoteCornerResizer() {
+            const handle = document.getElementById('stockTransferNoteResizeHandle');
+            const textarea = document.getElementById('stockTransferNoteInput');
+            if (!handle || !textarea || handle.dataset.resizerBound === 'true') return;
+            handle.dataset.resizerBound = 'true';
+
+            let isDragging = false;
+            let startY = 0;
+            let startHeight = 42;
+
+            const onPointerDown = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                isDragging = true;
+                startY = e.touches ? e.touches[0].clientY : e.clientY;
+                startHeight = textarea.getBoundingClientRect().height || 42;
+                document.body.style.cursor = 'ns-resize';
+            };
+
+            const onPointerMove = (e) => {
+                if (!isDragging) return;
+                const currentY = e.touches ? e.touches[0].clientY : e.clientY;
+                const deltaY = currentY - startY;
+                // Dragging downward increases box height smoothly (also supports upward drag if desired)
+                const nextHeight = Math.min(260, Math.max(42, startHeight + deltaY));
+                textarea.style.height = `${nextHeight}px`;
+            };
+
+            const onPointerUp = () => {
+                if (!isDragging) return;
+                isDragging = false;
+                document.body.style.cursor = '';
+            };
+
+            handle.addEventListener('mousedown', onPointerDown);
+            window.addEventListener('mousemove', onPointerMove);
+            window.addEventListener('mouseup', onPointerUp);
+
+            handle.addEventListener('touchstart', onPointerDown, { passive: false });
+            window.addEventListener('touchmove', onPointerMove, { passive: false });
+            window.addEventListener('touchend', onPointerUp);
         }
 
         function openAddLocationModal() {
@@ -7939,12 +8017,14 @@
                 const fromStoreLabel = currentSessionUser?.storeName
                     ? `${currentSessionUser.storeName} (${document.getElementById('dashboardLocationText')?.textContent.trim() || 'Main Store'})`
                     : (document.getElementById('dashboardLocationText')?.textContent.trim() || "Main Store");
+                const transferNoteVal = (document.getElementById('stockTransferNoteInput')?.value || '').trim();
 
                 const newTransfer = {
                     transferId: `TR-${1001 + stockTransfersList.length}`,
                     fromStoreTag: getStoreStorageSuffix(),
                     fromBranch: fromStoreLabel,
                     toBranch: selectedTransferDestination,
+                    note: transferNoteVal,
                     dateStr: nowFmt.dateStr,
                     timeStr: nowFmt.timeStr,
                     createdAt: nowFmt.fullStr,
@@ -8733,26 +8813,17 @@
                     const fullTableHtml = stockTransfersList.length === 0 ? emptyTransfersHtml : `
                         <div class="w-full rounded-2xl border border-sky-200 bg-white overflow-hidden shadow-2xs">
                             <div class="overflow-x-auto">
-                                <table class="w-full text-left border-collapse min-w-[820px]">
+                                <table class="w-full text-left border-collapse min-w-[560px]">
                                     <thead>
                                         <tr class="bg-sky-50/90 border-b border-sky-200 text-[11px] font-bold uppercase tracking-wider text-slate-700">
                                             <th class="py-3 px-3.5">Transfer ID</th>
                                             <th class="py-3 px-3.5">From Address</th>
                                             <th class="py-3 px-3.5">To Address</th>
-                                            <th class="py-3 px-3.5">Items</th>
-                                            <th class="py-3 px-3.5">SKU</th>
-                                            <th class="py-3 px-3.5 text-center">Pieces Quantity</th>
-                                            <th class="py-3 px-3.5 text-right">Price</th>
                                             <th class="py-3 px-3.5 text-center">Status</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-sky-100 text-xs sm:text-sm text-slate-800">
                                         ${stockTransfersList.map(tr => {
-                                            const itemsList = tr.items || [];
-                                            const totalQty = itemsList.reduce((sum, i) => sum + (Number(i.qty) || 0), 0);
-                                            const totalPrice = itemsList.reduce((sum, i) => sum + ((Number(i.price) || 0) * (Number(i.qty) || 0)), 0);
-                                            const itemsSummary = itemsList.map(i => i.name).join(', ') || '-';
-                                            const skuSummary = itemsList.map(i => String(i.sku || '').replace(/^KS-?/i, '')).join(', ') || '-';
                                             const isCompleted = tr.status === 'Completed';
                                             const isCancelled = tr.status === 'Cancelled';
                                             const isInTransit = tr.status === 'In Transit' || tr.status === 'Partially Received';
@@ -8773,10 +8844,6 @@
                                                     <td class="py-3 px-3.5 font-bold text-sky-700 whitespace-nowrap">${tr.transferId}</td>
                                                     <td class="py-3 px-3.5 whitespace-nowrap">${tr.fromBranch}</td>
                                                     <td class="py-3 px-3.5 font-semibold text-slate-900 whitespace-nowrap">${tr.toBranch}</td>
-                                                    <td class="py-3 px-3.5 max-w-[180px] truncate" title="${itemsSummary}">${itemsSummary}</td>
-                                                    <td class="py-3 px-3.5 text-sky-700 font-medium whitespace-nowrap">${skuSummary}</td>
-                                                    <td class="py-3 px-3.5 text-center font-bold">${totalQty} Pieces</td>
-                                                    <td class="py-3 px-3.5 text-right font-bold text-slate-900 whitespace-nowrap">₹${formatCurrencyWithCommas(totalPrice)}</td>
                                                     <td class="py-3 px-3.5 text-center whitespace-nowrap">${statusBadge}</td>
                                                 </tr>
                                             `;
@@ -8790,9 +8857,6 @@
                     const horizontalCardsHtml = stockTransfersList.length === 0 ? emptyTransfersHtml : `
                         <div class="w-full flex flex-col space-y-3">
                             ${stockTransfersList.map(tr => {
-                                const itemsList = tr.items || [];
-                                const totalQty = itemsList.reduce((sum, i) => sum + (Number(i.qty) || 0), 0);
-                                const totalPrice = itemsList.reduce((sum, i) => sum + ((Number(i.price) || 0) * (Number(i.qty) || 0)), 0);
                                 const isCompleted = tr.status === 'Completed';
                                 const isCancelled = tr.status === 'Cancelled';
                                 const isInTransit = tr.status === 'In Transit' || tr.status === 'Partially Received';
@@ -8819,15 +8883,10 @@
                                                 <p class="text-slate-700 truncate"><span class="text-[11px] font-bold uppercase text-slate-500">From Address:</span> <b class="text-slate-900">${tr.fromBranch || '-'}</b></p>
                                                 <p class="text-slate-700 truncate"><span class="text-[11px] font-bold uppercase text-slate-500">To Address:</span> <b class="text-slate-900">${tr.toBranch || '-'}</b></p>
                                             </div>
+                                            ${tr.note ? `<p class="text-xs text-slate-700 pt-0.5"><span class="text-[11px] font-bold uppercase text-slate-500">Note:</span> <span class="font-semibold text-slate-900">${tr.note}</span></p>` : ''}
                                         </div>
-                                        <div class="flex items-center justify-between sm:justify-end gap-4 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-sky-100 flex-shrink-0">
-                                            <div class="text-left sm:text-right">
-                                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">Total Quantity</span>
-                                                <span class="text-xs sm:text-sm font-extrabold text-slate-900">${totalQty} Pieces <span class="text-sky-700 font-bold">(₹${formatCurrencyWithCommas(totalPrice)})</span></span>
-                                            </div>
-                                            <div>
-                                                ${statusBadge}
-                                            </div>
+                                        <div class="flex items-center justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-sky-100 flex-shrink-0">
+                                            ${statusBadge}
                                         </div>
                                     </div>
                                 `;
@@ -8837,10 +8896,7 @@
 
                     bodyEl.innerHTML = `
                         <div class="w-full rounded-2xl border border-sky-200 bg-sky-50/50 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-                            <div>
-                                <h3 class="text-sm sm:text-base font-bold text-slate-900">Branch Stock Transfers</h3>
-                                <p class="text-xs text-slate-600 mt-0.5">Move inventory items across real-time store branches</p>
-                            </div>
+                            <h3 class="text-sm sm:text-base font-bold text-slate-900">Branch Stock Transfers</h3>
                             <button type="button" onclick="startNewStockTransferFlow()" class="btn-glass-primary py-2.5 px-4 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer">
                                 <i data-lucide="plus" class="w-4 h-4"></i>
                                 <span>New Transfer</span>
@@ -10189,6 +10245,7 @@
                 renderPOSCart();
                 renderOrderHistoryScreen();
                 renderShiftsScreen();
+                initStockTransferNoteCornerResizer();
 
                 setInterval(updateShiftsLiveClock, 1000);
                 if (window.lucide) lucide.createIcons();
