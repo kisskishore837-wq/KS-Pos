@@ -814,6 +814,13 @@
                     </div>
                     <div class="border-t border-sky-200/70"></div>
                     <div class="flex items-center justify-between">
+                        <span class="text-sm sm:text-base font-semibold text-slate-800">Half-Yearly (6 Months)</span>
+                        <button type="button" id="halfYearlyToggleBtn" onclick="toggleHalfYearlySwitch()" aria-pressed="false" class="toggle-track w-12 h-6 rounded-full bg-slate-300 p-0.5 flex items-center cursor-pointer">
+                            <span id="halfYearlyToggleThumb" class="toggle-thumb w-5 h-5 rounded-full bg-white shadow-sm transform translate-x-0"></span>
+                        </button>
+                    </div>
+                    <div class="border-t border-sky-200/70"></div>
+                    <div class="flex items-center justify-between">
                         <span class="text-sm sm:text-base font-semibold text-slate-800">Custom Months</span>
                         <button type="button" id="customMonthsToggleBtn" onclick="toggleCustomMonthsSwitch()" aria-pressed="false" class="toggle-track w-12 h-6 rounded-full bg-slate-300 p-0.5 flex items-center cursor-pointer">
                             <span id="customMonthsToggleThumb" class="toggle-thumb w-5 h-5 rounded-full bg-white shadow-sm transform translate-x-0"></span>
@@ -904,11 +911,24 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                         <div>
                             <label for="editPlanMonthlyPriceInput" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Price (₹ / Month)</label>
-                            <input type="number" id="editPlanMonthlyPriceInput" min="0" step="any" placeholder="e.g. 999" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-900">
+                            <input type="number" id="editPlanMonthlyPriceInput" min="0" step="any" oninput="updateEditPlanLivePreview()" placeholder="e.g. 999" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-900">
                         </div>
                         <div>
-                            <label for="editPlanDiscountInput" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Discount (% or ₹ Offer)</label>
-                            <input type="text" id="editPlanDiscountInput" placeholder="e.g. Save 20% or ₹200 OFF" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-900">
+                            <label for="editPlanTrialDaysInput" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Free Trial Days (Custom)</label>
+                            <input type="number" id="editPlanTrialDaysInput" min="0" max="365" oninput="updateEditPlanLivePreview()" placeholder="e.g. 30, 14, 26" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm font-bold text-emerald-800">
+                        </div>
+                    </div>
+                    <div class="rounded-xl border border-sky-200/80 bg-white p-3 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <label for="editPlanDiscountValueInput" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Separate Discount</label>
+                            <div class="inline-flex rounded-lg bg-sky-100 p-0.5 border border-sky-200">
+                                <button type="button" id="editPlanDiscTypePercentBtn" onclick="selectEditPlanDiscountType('percent')" class="px-2.5 py-1 rounded-md text-xs font-bold bg-sky-600 text-white cursor-pointer transition-all">% Percent</button>
+                                <button type="button" id="editPlanDiscTypeAmountBtn" onclick="selectEditPlanDiscountType('amount')" class="px-2.5 py-1 rounded-md text-xs font-bold text-sky-800 hover:bg-sky-200/70 cursor-pointer transition-all">₹ Amount</button>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <input type="number" id="editPlanDiscountValueInput" min="0" step="any" oninput="updateEditPlanLivePreview()" placeholder="Enter discount % or ₹ amount (e.g. 20 or 200)" class="glass-input flex-1 px-3.5 py-2 rounded-xl text-sm font-bold text-slate-900">
+                            <span id="editPlanLiveCalculatedPreview" class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-extrabold text-emerald-800 whitespace-nowrap">Final: ₹999/mo</span>
                         </div>
                     </div>
                     <div>
@@ -3148,22 +3168,29 @@
 
             const planCfg = subscriptionPlansConfig[planTier] || subscriptionPlansConfig.Standard;
             const planDisplayTitle = planCfg.title || `KS POS ${planTier}`;
-            const basePrice = Number(planCfg.monthlyPrice) || (planTier === 'Pro' ? 1999 : 999);
-            let totalAmount = basePrice;
+            const calc = computeDiscountedPlanMonthlyPrice(planCfg);
+            const effectiveMonthly = calc.finalPrice;
+            let totalAmount = effectiveMonthly;
             let days = 30;
             let cycleLabel = 'Monthly';
 
             if (isPerYearOn) {
-                totalAmount = Math.round(basePrice * 12 * 0.8);
+                totalAmount = calc.savedAmount > 0
+                    ? Math.round(effectiveMonthly * 12)
+                    : Math.round(calc.basePrice * 12 * 0.8);
                 days = 365;
                 cycleLabel = 'Yearly (365 Days)';
+            } else if (isHalfYearlyOn) {
+                totalAmount = Math.round(effectiveMonthly * 6);
+                days = 180;
+                cycleLabel = 'Half-Yearly (180 Days)';
             } else if (isCustomMonthsOn) {
                 const customMos = parseInt(document.getElementById('customMonthsInput')?.value || '0', 10);
                 if (!customMos || customMos <= 0) {
                     showNotification('Please enter & save valid custom months first', 'warning');
                     return;
                 }
-                totalAmount = basePrice * customMos;
+                totalAmount = Math.round(effectiveMonthly * customMos);
                 days = customMos * 30;
                 cycleLabel = `${customMos} Months (${days} Days)`;
             }
@@ -4642,7 +4669,7 @@
             if (btn) btn.disabled = true;
             if (spinner) spinner.classList.remove('hidden');
             if (text) text.textContent = 'Saving to cloud...';
-
+            const defaultTrialDays = Number(subscriptionPlansConfig.Standard?.freeTrialDays ?? 30);
             const defaultAllowed = ['Dashboard', 'Sell Screen', 'Order History', 'Shifts'];
             const newStoreObj = {
                 storeId: `ST-${String(rentedStoresList.length + 1).padStart(3, '0')}`,
@@ -4656,7 +4683,7 @@
                 pincode: pincode,
                 status: 'Active',
                 trialStartDate: new Date().toISOString().split('T')[0],
-                trialDays: 30,
+                trialDays: defaultTrialDays,
                 allowedFeatures: [...defaultAllowed],
                 featuresCustomized: false
             };
@@ -4680,7 +4707,7 @@
                 pincode: pincode,
                 status: 'Active',
                 trial_start_date: newStoreObj.trialStartDate,
-                trial_days: 30,
+                trial_days: defaultTrialDays,
                 allowed_features: [...defaultAllowed],
                 features_customized: false
             });
@@ -4701,7 +4728,7 @@
                 storeName: newStoreObj.storeName,
                 username: newStoreObj.username,
                 allowedFeatures: defaultAllowed,
-                trialDaysLeft: 30
+                trialDaysLeft: defaultTrialDays
             };
 
             loadStoreScopedShiftState();
@@ -4721,7 +4748,7 @@
             applyRolePermissionsToUI();
             isFirstStartSellingAfterLogin = true;
 
-            showNotification('Store registered & 30-Day Free Trial started!', 'success', 4000);
+            showNotification(`Store registered & ${defaultTrialDays}-Day Free Trial started!`, 'success', 4000);
             navigateTo('dashboardScreen');
         }
 
@@ -9234,24 +9261,34 @@
 
             const titleInput = document.getElementById('editPlanTitleInput');
             const priceInput = document.getElementById('editPlanMonthlyPriceInput');
-            const discInput = document.getElementById('editPlanDiscountInput');
+            const trialInput = document.getElementById('editPlanTrialDaysInput');
+            const discValInput = document.getElementById('editPlanDiscountValueInput');
             const noteInput = document.getElementById('editPlanOptionalNoteInput');
             if (titleInput) titleInput.value = currentPlanTitle;
             if (priceInput) priceInput.value = cfg.monthlyPrice;
-            if (discInput) discInput.value = cfg.discountText || '';
+            if (trialInput) trialInput.value = Number(cfg.freeTrialDays ?? 30);
+            if (discValInput) discValInput.value = Number(cfg.discountValue ?? 0) || '';
             if (noteInput) noteInput.value = cfg.optionalNote || '';
+
+            selectEditPlanDiscountType(cfg.discountType || 'percent');
+            updateEditPlanLivePreview();
 
             planFeatures = [...(cfg.features || [])];
             navigateTo('editFeaturesScreen');
         }
 
         let isPerYearOn = false;
+        let isHalfYearlyOn = false;
         let isCustomMonthsOn = false;
         let currentlyEditingPlanTier = 'Standard';
+        let editPlanDiscountType = 'percent';
         let subscriptionPlansConfig = {
             Standard: {
                 title: "KS POS Standard",
                 monthlyPrice: 999,
+                freeTrialDays: 30,
+                discountType: "percent",
+                discountValue: 0,
                 discountText: "",
                 optionalNote: "",
                 features: [
@@ -9264,6 +9301,9 @@
             Pro: {
                 title: "KS POS Pro",
                 monthlyPrice: 1999,
+                freeTrialDays: 30,
+                discountType: "percent",
+                discountValue: 0,
                 discountText: "",
                 optionalNote: "",
                 features: [
@@ -9275,13 +9315,72 @@
         };
         let planFeatures = [...subscriptionPlansConfig.Standard.features];
 
+        function selectEditPlanDiscountType(type) {
+            editPlanDiscountType = type === 'amount' ? 'amount' : 'percent';
+            const pctBtn = document.getElementById('editPlanDiscTypePercentBtn');
+            const amtBtn = document.getElementById('editPlanDiscTypeAmountBtn');
+            if (pctBtn && amtBtn) {
+                if (editPlanDiscountType === 'percent') {
+                    pctBtn.className = "px-2.5 py-1 rounded-md text-xs font-bold bg-sky-600 text-white cursor-pointer transition-all";
+                    amtBtn.className = "px-2.5 py-1 rounded-md text-xs font-bold text-sky-800 hover:bg-sky-200/70 cursor-pointer transition-all";
+                } else {
+                    amtBtn.className = "px-2.5 py-1 rounded-md text-xs font-bold bg-sky-600 text-white cursor-pointer transition-all";
+                    pctBtn.className = "px-2.5 py-1 rounded-md text-xs font-bold text-sky-800 hover:bg-sky-200/70 cursor-pointer transition-all";
+                }
+            }
+            updateEditPlanLivePreview();
+        }
+
+        function computeDiscountedPlanMonthlyPrice(cfg) {
+            const base = Math.max(0, Number(cfg?.monthlyPrice) || 0);
+            const discVal = Math.max(0, Number(cfg?.discountValue) || 0);
+            const discType = cfg?.discountType || 'percent';
+            if (discVal <= 0) {
+                return { basePrice: base, finalPrice: base, savedAmount: 0, label: '' };
+            }
+            let saved = 0;
+            let label = '';
+            if (discType === 'percent') {
+                const clampedPct = Math.min(100, discVal);
+                saved = Math.round((base * clampedPct) / 100);
+                label = `${clampedPct}% OFF`;
+            } else {
+                saved = Math.min(base, discVal);
+                label = `₹${saved.toLocaleString()} OFF`;
+            }
+            return {
+                basePrice: base,
+                finalPrice: Math.max(0, base - saved),
+                savedAmount: saved,
+                label: label
+            };
+        }
+
+        function updateEditPlanLivePreview() {
+            const rawPrice = parseFloat(document.getElementById('editPlanMonthlyPriceInput')?.value || '0') || 0;
+            const rawDisc = parseFloat(document.getElementById('editPlanDiscountValueInput')?.value || '0') || 0;
+            const previewEl = document.getElementById('editPlanLiveCalculatedPreview');
+            if (!previewEl) return;
+            const calc = computeDiscountedPlanMonthlyPrice({
+                monthlyPrice: rawPrice,
+                discountType: editPlanDiscountType,
+                discountValue: rawDisc
+            });
+            previewEl.textContent = calc.savedAmount > 0
+                ? `Final: ₹${calc.finalPrice.toLocaleString()}/mo (${calc.label})`
+                : `Final: ₹${calc.finalPrice.toLocaleString()}/mo`;
+        }
+
         function loadSubscriptionPlansConfig() {
             try {
                 const raw = localStorage.getItem('kspos_subscription_plans_cfg_v1');
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     if (parsed && parsed.Standard && parsed.Pro) {
-                        subscriptionPlansConfig = parsed;
+                        subscriptionPlansConfig = {
+                            Standard: { ...subscriptionPlansConfig.Standard, ...parsed.Standard },
+                            Pro: { ...subscriptionPlansConfig.Pro, ...parsed.Pro }
+                        };
                         planFeatures = [...(subscriptionPlansConfig.Standard.features || [])];
                     }
                 }
@@ -9300,27 +9399,40 @@
             const proPrice = document.getElementById('proPlanPriceDisplay');
             const stdHeadingEl = document.getElementById('standardPlanCardHeading');
             const proHeadingEl = document.getElementById('proPlanCardHeading');
-            const stdBase = Number(subscriptionPlansConfig.Standard.monthlyPrice) || 999;
-            const proBase = Number(subscriptionPlansConfig.Pro.monthlyPrice) || 1999;
+
+            const stdCalc = computeDiscountedPlanMonthlyPrice(subscriptionPlansConfig.Standard);
+            const proCalc = computeDiscountedPlanMonthlyPrice(subscriptionPlansConfig.Pro);
 
             if (stdHeadingEl) stdHeadingEl.textContent = subscriptionPlansConfig.Standard.title || 'KS POS Standard';
             if (proHeadingEl) proHeadingEl.textContent = subscriptionPlansConfig.Pro.title || 'KS POS Pro';
 
+            const renderPriceMarkup = (calc, multiplier, unitSuffix, extraYearlySave = false) => {
+                const origTotal = Math.round(calc.basePrice * multiplier);
+                let finalTotal = Math.round(calc.finalPrice * multiplier);
+                if (extraYearlySave && calc.savedAmount === 0) {
+                    finalTotal = Math.round(origTotal * 0.8);
+                }
+                const hasStrike = finalTotal < origTotal;
+                return `${hasStrike ? `<span class="text-sm sm:text-base line-through text-slate-400 mr-1.5 font-semibold">₹${origTotal.toLocaleString()}</span>` : ''}₹${finalTotal.toLocaleString()} <span class="text-xs font-normal text-slate-500">/ ${unitSuffix}</span>`;
+            };
+
             if (isPerYearOn) {
-                const stdYr = Math.round(stdBase * 12 * 0.8);
-                const proYr = Math.round(proBase * 12 * 0.8);
-                if (badge) badge.textContent = subscriptionPlansConfig.Standard.discountText || 'Yearly (Save 20%)';
-                if (stdPrice) stdPrice.innerHTML = `₹${stdYr.toLocaleString()} <span class="text-xs font-normal text-slate-500">/ year</span>`;
-                if (proPrice) proPrice.innerHTML = `₹${proYr.toLocaleString()} <span class="text-xs font-normal text-slate-500">/ year</span>`;
+                if (badge) badge.textContent = stdCalc.label || 'Yearly (Save 20%)';
+                if (stdPrice) stdPrice.innerHTML = renderPriceMarkup(stdCalc, 12, 'year', true);
+                if (proPrice) proPrice.innerHTML = renderPriceMarkup(proCalc, 12, 'year', true);
+            } else if (isHalfYearlyOn) {
+                if (badge) badge.textContent = stdCalc.label || 'Half-Yearly (6 Mos)';
+                if (stdPrice) stdPrice.innerHTML = renderPriceMarkup(stdCalc, 6, '6 mos', false);
+                if (proPrice) proPrice.innerHTML = renderPriceMarkup(proCalc, 6, '6 mos', false);
             } else if (isCustomMonthsOn && Number(document.getElementById('customMonthsInput')?.value) > 0) {
                 const mos = Number(document.getElementById('customMonthsInput').value);
                 if (badge) badge.textContent = `${mos} Months Custom`;
-                if (stdPrice) stdPrice.innerHTML = `₹${(mos * stdBase).toLocaleString()} <span class="text-xs font-normal text-slate-500">/ ${mos} mos</span>`;
-                if (proPrice) proPrice.innerHTML = `₹${(mos * proBase).toLocaleString()} <span class="text-xs font-normal text-slate-500">/ ${mos} mos</span>`;
+                if (stdPrice) stdPrice.innerHTML = renderPriceMarkup(stdCalc, mos, `${mos} mos`, false);
+                if (proPrice) proPrice.innerHTML = renderPriceMarkup(proCalc, mos, `${mos} mos`, false);
             } else {
-                if (badge) badge.textContent = subscriptionPlansConfig.Standard.discountText || 'Monthly';
-                if (stdPrice) stdPrice.innerHTML = `₹${stdBase.toLocaleString()} <span class="text-xs font-normal text-slate-500">/ month</span>`;
-                if (proPrice) proPrice.innerHTML = `₹${proBase.toLocaleString()} <span class="text-xs font-normal text-slate-500">/ month</span>`;
+                if (badge) badge.textContent = stdCalc.label || 'Monthly';
+                if (stdPrice) stdPrice.innerHTML = renderPriceMarkup(stdCalc, 1, 'month', false);
+                if (proPrice) proPrice.innerHTML = renderPriceMarkup(proCalc, 1, 'month', false);
             }
         }
 
@@ -9332,6 +9444,8 @@
             const stdBtnText = document.getElementById('stdPlanActionBtnText');
             const proBtn = document.getElementById('proPlanActionBtn');
             const proBtnText = document.getElementById('proPlanActionBtnText');
+            const stdTrialDays = Number(subscriptionPlansConfig.Standard?.freeTrialDays ?? 30);
+            const proTrialDays = Number(subscriptionPlansConfig.Pro?.freeTrialDays ?? 30);
 
             if (isRenewalPlanSelectionMode || currentExpiredStoreObj) {
                 if (stdBtnText) stdBtnText.textContent = 'Select Plan';
@@ -9339,8 +9453,8 @@
                 if (stdBtn) stdBtn.className = "w-full py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs";
                 if (proBtn) proBtn.className = "w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs";
             } else {
-                if (stdBtnText) stdBtnText.textContent = 'Start Free Trial (30 Days)';
-                if (proBtnText) proBtnText.textContent = 'Start Free Trial (30 Days)';
+                if (stdBtnText) stdBtnText.textContent = `Start Free Trial (${stdTrialDays} Days)`;
+                if (proBtnText) proBtnText.textContent = `Start Free Trial (${proTrialDays} Days)`;
                 if (stdBtn) stdBtn.className = "w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs";
                 if (proBtn) proBtn.className = "w-full py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs";
             }
@@ -9348,14 +9462,15 @@
             const stdListEl = document.getElementById('planFeaturesPreviewList');
             if (stdListEl) {
                 const stdCfg = subscriptionPlansConfig.Standard;
+                const stdCalc = computeDiscountedPlanMonthlyPrice(stdCfg);
                 let stdHtml = (stdCfg.features || []).map(feat => `
                     <li class="flex items-center gap-2">
                         <i data-lucide="check" class="w-4 h-4 text-sky-600 flex-shrink-0"></i>
                         <span>${feat}</span>
                     </li>
                 `).join('');
-                if (stdCfg.discountText) {
-                    stdHtml += `<li class="pt-1"><span class="inline-block px-2.5 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">Offer: ${stdCfg.discountText}</span></li>`;
+                if (stdCalc.label) {
+                    stdHtml += `<li class="pt-1"><span class="inline-block px-2.5 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">Discount: ${stdCalc.label} (Save ₹${stdCalc.savedAmount.toLocaleString()}/mo)</span></li>`;
                 }
                 if (stdCfg.optionalNote) {
                     stdHtml += `<li class="text-xs italic text-slate-500 pt-0.5">Note: ${stdCfg.optionalNote}</li>`;
@@ -9366,14 +9481,15 @@
             const proListEl = document.getElementById('proPlanFeaturesPreviewList');
             if (proListEl) {
                 const proCfg = subscriptionPlansConfig.Pro;
+                const proCalc = computeDiscountedPlanMonthlyPrice(proCfg);
                 let proHtml = (proCfg.features || []).map(feat => `
                     <li class="flex items-center gap-2">
                         <i data-lucide="check" class="w-4 h-4 text-sky-600 flex-shrink-0"></i>
                         <span>${feat}</span>
                     </li>
                 `).join('');
-                if (proCfg.discountText) {
-                    proHtml += `<li class="pt-1"><span class="inline-block px-2.5 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">Offer: ${proCfg.discountText}</span></li>`;
+                if (proCalc.label) {
+                    proHtml += `<li class="pt-1"><span class="inline-block px-2.5 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">Discount: ${proCalc.label} (Save ₹${proCalc.savedAmount.toLocaleString()}/mo)</span></li>`;
                 }
                 if (proCfg.optionalNote) {
                     proHtml += `<li class="text-xs italic text-slate-500 pt-0.5">Note: ${proCfg.optionalNote}</li>`;
@@ -9384,36 +9500,62 @@
             if (window.lucide) lucide.createIcons();
         }
 
+        function setPlanBillingToggleState(btnId, thumbId, isOn) {
+            const btn = document.getElementById(btnId);
+            const thumb = document.getElementById(thumbId);
+            if (!btn || !thumb) return;
+            if (isOn) {
+                btn.classList.remove('bg-slate-300');
+                btn.classList.add('bg-sky-500');
+                thumb.classList.remove('translate-x-0');
+                thumb.classList.add('translate-x-6');
+            } else {
+                btn.classList.remove('bg-sky-500');
+                btn.classList.add('bg-slate-300');
+                thumb.classList.remove('translate-x-6');
+                thumb.classList.add('translate-x-0');
+            }
+        }
+
         function togglePerYearSwitch() {
             isPerYearOn = !isPerYearOn;
-            const btn = document.getElementById('perYearToggleBtn');
-            const thumb = document.getElementById('perYearToggleThumb');
-
             if (isPerYearOn) {
-                btn.classList.replace('bg-slate-300', 'bg-sky-500');
-                thumb.classList.replace('translate-x-0', 'translate-x-6');
-            } else {
-                btn.classList.replace('bg-sky-500', 'bg-slate-300');
-                thumb.classList.replace('translate-x-6', 'translate-x-0');
+                isHalfYearlyOn = false;
+                isCustomMonthsOn = false;
+                setPlanBillingToggleState('halfYearlyToggleBtn', 'halfYearlyToggleThumb', false);
+                setPlanBillingToggleState('customMonthsToggleBtn', 'customMonthsToggleThumb', false);
+                document.getElementById('customMonthsBar')?.classList.add('hidden');
             }
+            setPlanBillingToggleState('perYearToggleBtn', 'perYearToggleThumb', isPerYearOn);
+            updatePlanPricesUI();
+        }
+
+        function toggleHalfYearlySwitch() {
+            isHalfYearlyOn = !isHalfYearlyOn;
+            if (isHalfYearlyOn) {
+                isPerYearOn = false;
+                isCustomMonthsOn = false;
+                setPlanBillingToggleState('perYearToggleBtn', 'perYearToggleThumb', false);
+                setPlanBillingToggleState('customMonthsToggleBtn', 'customMonthsToggleThumb', false);
+                document.getElementById('customMonthsBar')?.classList.add('hidden');
+            }
+            setPlanBillingToggleState('halfYearlyToggleBtn', 'halfYearlyToggleThumb', isHalfYearlyOn);
             updatePlanPricesUI();
         }
 
         function toggleCustomMonthsSwitch() {
             isCustomMonthsOn = !isCustomMonthsOn;
-            const btn = document.getElementById('customMonthsToggleBtn');
-            const thumb = document.getElementById('customMonthsToggleThumb');
             const bar = document.getElementById('customMonthsBar');
-
             if (isCustomMonthsOn) {
-                btn.classList.replace('bg-slate-300', 'bg-sky-500');
-                thumb.classList.replace('translate-x-0', 'translate-x-6');
-                bar.classList.remove('hidden');
+                isPerYearOn = false;
+                isHalfYearlyOn = false;
+                setPlanBillingToggleState('perYearToggleBtn', 'perYearToggleThumb', false);
+                setPlanBillingToggleState('halfYearlyToggleBtn', 'halfYearlyToggleThumb', false);
+                bar?.classList.remove('hidden');
             } else {
-                btn.classList.replace('bg-sky-500', 'bg-slate-300');
-                thumb.classList.replace('translate-x-6', 'translate-x-0');
-                bar.classList.add('hidden');
+                bar?.classList.add('hidden');
             }
+            setPlanBillingToggleState('customMonthsToggleBtn', 'customMonthsToggleThumb', isCustomMonthsOn);
             updatePlanPricesUI();
         }
 
@@ -9471,13 +9613,20 @@
             const cleanedFeatures = planFeatures.map(f => f.trim()).filter(f => f.length > 0);
             const planTitle = (document.getElementById('editPlanTitleInput')?.value || '').trim() || `KS POS ${currentlyEditingPlanTier}`;
             const rawPrice = parseFloat(document.getElementById('editPlanMonthlyPriceInput')?.value || '0');
-            const discountText = (document.getElementById('editPlanDiscountInput')?.value || '').trim();
+            const rawTrialDays = parseInt(document.getElementById('editPlanTrialDaysInput')?.value || '30', 10);
+            const rawDiscVal = parseFloat(document.getElementById('editPlanDiscountValueInput')?.value || '0') || 0;
             const optionalNote = (document.getElementById('editPlanOptionalNoteInput')?.value || '').trim();
 
             if (isNaN(rawPrice) || rawPrice <= 0) {
                 showNotification('Please enter a valid monthly price', 'warning');
                 return;
             }
+            const validTrialDays = (!isNaN(rawTrialDays) && rawTrialDays >= 0) ? rawTrialDays : 30;
+            const calc = computeDiscountedPlanMonthlyPrice({
+                monthlyPrice: rawPrice,
+                discountType: editPlanDiscountType,
+                discountValue: rawDiscVal
+            });
 
             const btn = document.getElementById('savePlanFeaturesBtn');
             const spinner = document.getElementById('saveFeaturesSpinner');
@@ -9497,7 +9646,10 @@
                 subscriptionPlansConfig[currentlyEditingPlanTier] = {
                     title: planTitle,
                     monthlyPrice: rawPrice,
-                    discountText: discountText,
+                    freeTrialDays: validTrialDays,
+                    discountType: editPlanDiscountType,
+                    discountValue: rawDiscVal,
+                    discountText: calc.label,
                     optionalNote: optionalNote,
                     features: cleanedFeatures
                 };
