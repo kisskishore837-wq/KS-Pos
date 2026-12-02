@@ -3577,6 +3577,8 @@
 
         const STORE_PERMISSION_FEATURES = [
             ...DEFAULT_ALL_FEATURES,
+            'Analytics Location',
+            'Sale Attributed Staff Shares',
             'Delete Order'
         ];
 
@@ -8862,6 +8864,8 @@
                     `;
                 } else if (sectionName === 'KS Inventory') {
                     renderKSInventoryScreen(bodyEl);
+                } else if (sectionName === 'Analytics') {
+                    renderKSAnalyticsScreen(bodyEl);
                 } else if (sectionName === 'Barcode') {
                     bodyEl.innerHTML = `
                         <div class="w-full rounded-2xl border border-sky-200 bg-white p-5 space-y-4 shadow-2xs">
@@ -8982,14 +8986,24 @@
                                                     const currentAllowed = Array.isArray(st.allowedFeatures) ? st.allowedFeatures : ['Dashboard', 'Sell Screen', 'Order History', 'Shifts'];
                                                     const enabled = currentAllowed.includes(feat);
                                                     const isDelFeat = feat === 'Delete Order';
-                                                    const trackClass = enabled ? (isDelFeat ? 'bg-red-500' : 'bg-sky-500') : 'bg-slate-300';
+                                                    const isAnalyticsLocFeat = feat === 'Analytics Location';
+                                                    const isStaffSharesFeat = feat === 'Sale Attributed Staff Shares';
+                                                    const trackClass = enabled ? (isDelFeat ? 'bg-red-500' : ((isAnalyticsLocFeat || isStaffSharesFeat) ? 'bg-emerald-500' : 'bg-sky-500')) : 'bg-slate-300';
                                                     const thumbClass = enabled ? 'translate-x-5' : 'translate-x-0';
                                                     const cardClass = isDelFeat
                                                         ? (enabled ? 'border-red-300 bg-red-50/70' : 'border-red-200/70 bg-red-50/30')
-                                                        : (enabled ? 'border-sky-300 bg-sky-50/70' : 'border-slate-200 bg-slate-50/60');
+                                                        : ((isAnalyticsLocFeat || isStaffSharesFeat)
+                                                            ? (enabled ? 'border-emerald-300 bg-emerald-50/70' : 'border-slate-200 bg-slate-50/60')
+                                                            : (enabled ? 'border-sky-300 bg-sky-50/70' : 'border-slate-200 bg-slate-50/60'));
+                                                    const subHint = isAnalyticsLocFeat
+                                                        ? '<span class="text-[9px] font-semibold text-slate-400 block truncate">Admin-only Location Switch</span>'
+                                                        : (isStaffSharesFeat ? '<span class="text-[9px] font-semibold text-slate-400 block truncate">Enable Custom Staff Commission %</span>' : '');
                                                     return `
                                                         <div class="px-3.5 py-2.5 rounded-xl border ${cardClass} flex items-center justify-between gap-3 transition-all select-none">
-                                                            <span class="text-xs font-bold ${isDelFeat ? (enabled ? 'text-red-800' : 'text-red-500') : (enabled ? 'text-slate-900' : 'text-slate-500')} truncate">${feat}</span>
+                                                            <div class="min-w-0">
+                                                                <span class="text-xs font-bold block ${isDelFeat ? (enabled ? 'text-red-800' : 'text-red-500') : ((isAnalyticsLocFeat || isStaffSharesFeat) && enabled ? 'text-emerald-900' : (enabled ? 'text-slate-900' : 'text-slate-500'))} truncate">${feat}</span>
+                                                                ${subHint}
+                                                            </div>
                                                             <button type="button" onclick="event.stopPropagation(); toggleStoreFeaturePermission('${st.storeId}', '${feat}')" aria-pressed="${enabled}" class="toggle-track w-11 h-6 rounded-full ${trackClass} p-0.5 flex items-center flex-shrink-0 cursor-pointer">
                                                                 <span class="toggle-thumb w-5 h-5 rounded-full bg-white shadow-sm transform ${thumbClass}"></span>
                                                             </button>
@@ -9010,27 +9024,27 @@
 
                         bodyEl.innerHTML = `
                             <div class="w-full rounded-2xl border border-sky-200 bg-sky-50/40 p-4 sm:p-5 space-y-3.5 shadow-2xs">
-                                <div class="flex items-center justify-between">
-                                    <div class="flex items-center gap-2">
-                                        <i data-lucide="image" class="w-5 h-5 text-sky-600"></i>
-                                        <h3 class="text-sm sm:text-base font-bold text-slate-900">App Brand Logo (Visible to All Users)</h3>
-                                    </div>
-                                    ${uploadedLogoDataUrl ? `<button type="button" onclick="resetOfficialBrandLogo()" class="px-3 py-1 rounded-lg bg-red-50 border border-red-200 text-xs font-bold text-red-700 hover:bg-red-600 hover:text-white transition-colors cursor-pointer">Reset Default KS</button>` : ''}
+                                <div class="flex items-center gap-2">
+                                    <i data-lucide="image" class="w-5 h-5 text-sky-600"></i>
+                                    <h3 class="text-sm sm:text-base font-bold text-slate-900">Official App Brand Logo (All Store Users)</h3>
                                 </div>
                                 <div class="flex flex-wrap items-center gap-4">
-                                    <div class="w-20 h-20 rounded-2xl bg-[#eaedf4] border border-sky-200 shadow-xs flex items-center justify-center overflow-hidden flex-shrink-0">
-                                        <img src="${previewSrc}" onerror="this.src=window.DEFAULT_KS_MONOGRAM_SVG || ''" alt="Brand Logo Preview" class="w-full h-full object-cover">
+                                    <div class="w-20 h-20 rounded-2xl bg-[#eaedf4] border border-sky-200 shadow-2xs flex items-center justify-center overflow-hidden flex-shrink-0">
+                                        <img src="${previewSrc}" alt="Preview Logo" class="w-full h-full object-cover">
                                     </div>
                                     <div class="flex-1 min-w-[200px] space-y-2.5">
-                                        <input type="file" id="adminBrandLogoInput" accept="image/*" class="hidden" onchange="handleAdminLogoFileSelect(event)">
-                                        <div class="flex flex-wrap items-center gap-2.5">
-                                            <button type="button" onclick="document.getElementById('adminBrandLogoInput').click()" class="py-2 px-4 rounded-xl bg-white hover:bg-sky-600 text-sky-800 hover:text-white border border-sky-200 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs">
+                                        <input type="file" id="adminOfficialLogoInput" accept="image/*" class="hidden" onchange="handleAdminLogoFileSelect(event)">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <button type="button" onclick="document.getElementById('adminOfficialLogoInput').click()" class="py-2 px-4 rounded-xl bg-white hover:bg-sky-600 text-sky-800 hover:text-white border border-sky-200 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs">
                                                 <i data-lucide="upload" class="w-3.5 h-3.5"></i>
                                                 <span>Choose Photo</span>
                                             </button>
-                                            <button type="button" id="saveAdminBrandLogoBtn" onclick="saveOfficialBrandLogo()" class="btn-glass-primary py-2 px-5 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer">
-                                                <div id="saveAdminLogoSpinner" class="hidden w-3.5 h-3.5 rounded-full border-2 border-sky-600/30 border-t-sky-700 animate-spin"></div>
+                                            <button type="button" id="saveAdminBrandLogoBtn" onclick="saveOfficialBrandLogo()" class="py-2 px-5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer shadow-2xs">
+                                                <div id="saveAdminLogoSpinner" class="hidden w-3.5 h-3.5 rounded-full border-2 border-white/40 border-t-white animate-spin"></div>
                                                 <span id="saveAdminLogoBtnText">Save Logo</span>
+                                            </button>
+                                            <button type="button" onclick="resetOfficialBrandLogo()" class="py-2 px-3.5 rounded-xl bg-slate-100 hover:bg-red-600 text-slate-700 hover:text-white text-xs font-bold transition-colors cursor-pointer">
+                                                Reset Default
                                             </button>
                                         </div>
                                         <p class="text-[11px] text-slate-500">Only Admin can upload &amp; update the app logo. Once saved, all store users will automatically see this logo.</p>
@@ -11241,159 +11255,109 @@
                         `;
                     }
 
-                    const analytics = computeKSInventorySalesAnalytics(activeGroup, variants);
-                    const avgDailyRunRate = Math.max(0.5, Number((analytics.topSellingSize.unitsSold / 14).toFixed(1)));
-                    const topVariantIdx = variants.findIndex(v => (v.variant || 'Standard') === analytics.topSellingSize.variant);
-                    const topVariantStock = topVariantIdx >= 0 ? variantTotals[topVariantIdx] : grandOverallPieces;
-                    const estimatedDaysLeft = Math.max(1, Math.round(topVariantStock / avgDailyRunRate));
-                    const isDeadStockAlert = analytics.slowestItem.sold <= 4;
-
+                    const salesInsights = computeKSInventorySalesAnalytics(activeGroup, variants);
                     const salesFilterPanelHtml = ksInventorySalesFilterOpen ? `
-                        <div class="w-full rounded-2xl border border-sky-200 bg-gradient-to-br from-white via-sky-50/50 to-emerald-50/40 p-4 sm:p-5 space-y-4 shadow-sm animate-fadeIn">
-                            <div class="flex items-center justify-between border-b border-sky-100 pb-2.5">
-                                <div class="flex items-center gap-2">
-                                    <i data-lucide="trending-up" class="w-4 h-4 text-emerald-600"></i>
-                                    <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-900">Sales Velocity &amp; Stock Trend</span>
-                                </div>
-                                <button type="button" onclick="toggleKSInventorySalesFilter()" class="text-xs font-bold text-sky-700 hover:underline cursor-pointer">Hide</button>
+                        <div class="w-full rounded-2xl border border-sky-200 bg-white p-4 sm:p-5 space-y-4 shadow-sm animate-fadeIn">
+                            <div class="flex items-center justify-between border-b border-sky-100 pb-2">
+                                <span class="text-xs font-extrabold uppercase tracking-wider text-sky-900">Sales Velocity &amp; Live Market Trend</span>
+                                <button type="button" onclick="toggleKSInventorySalesFilter()" class="text-xs font-bold text-sky-700 hover:underline cursor-pointer">Close</button>
                             </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                <div class="rounded-xl border border-sky-200 bg-white p-3.5 space-y-1 shadow-2xs">
-                                    <span class="text-[10px] font-bold uppercase tracking-wider text-sky-700 flex items-center gap-1">
-                                        <i data-lucide="ruler" class="w-3 h-3"></i> Most Selling Size
-                                    </span>
-                                    <p class="text-sm sm:text-base font-extrabold text-slate-900">${analytics.topSellingSize.variant}</p>
-                                    <span class="inline-block px-2 py-0.5 rounded-md bg-sky-100 text-sky-900 text-[11px] font-bold">${analytics.topSellingSize.unitsSold} pcs sold</span>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                                <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
+                                    <span class="text-[10px] font-bold uppercase text-emerald-700 block">Most Selling Size</span>
+                                    <span class="text-sm font-extrabold text-slate-900 mt-0.5 block">${salesInsights.topSellingSize.variant} (${salesInsights.topSellingSize.unitsSold} pcs)</span>
                                 </div>
-
-                                <div class="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5 space-y-1 shadow-2xs">
-                                    <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 flex items-center gap-1">
-                                        <i data-lucide="arrow-up-right" class="w-3 h-3"></i> Fast Selling Item
-                                    </span>
-                                    <p class="text-sm sm:text-base font-extrabold text-slate-900 truncate" title="${analytics.fastestItem.name}">${analytics.fastestItem.name}</p>
-                                    <span class="inline-block px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 text-[11px] font-bold">${analytics.fastestItem.sold} pcs sold</span>
+                                <div class="rounded-xl border border-sky-200 bg-sky-50/70 p-3">
+                                    <span class="text-[10px] font-bold uppercase text-sky-700 block">Fast Selling Item</span>
+                                    <span class="text-sm font-extrabold text-slate-900 mt-0.5 block truncate">${salesInsights.fastestItem.name} (${salesInsights.fastestItem.sold} pcs)</span>
                                 </div>
-
-                                <div class="rounded-xl border border-amber-200 bg-amber-50/40 p-3.5 space-y-1 shadow-2xs">
-                                    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-800 flex items-center gap-1">
-                                        <i data-lucide="arrow-down-right" class="w-3 h-3"></i> Slow Moving Item
-                                    </span>
-                                    <p class="text-sm sm:text-base font-extrabold text-slate-900 truncate" title="${analytics.slowestItem.name}">${analytics.slowestItem.name}</p>
-                                    <span class="inline-block px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[11px] font-bold">${analytics.slowestItem.sold} pcs sold</span>
+                                <div class="rounded-xl border border-rose-200 bg-rose-50/70 p-3">
+                                    <span class="text-[10px] font-bold uppercase text-rose-700 block">Slow Moving Item</span>
+                                    <span class="text-sm font-extrabold text-slate-900 mt-0.5 block truncate">${salesInsights.slowestItem.name} (${salesInsights.slowestItem.sold} pcs)</span>
                                 </div>
                             </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div class="rounded-xl border ${estimatedDaysLeft <= 7 ? 'border-red-200 bg-red-50/60' : 'border-sky-200 bg-sky-50/50'} p-3.5 flex items-center justify-between gap-3">
-                                    <div class="space-y-0.5">
-                                        <span class="text-[10px] font-extrabold uppercase tracking-wider ${estimatedDaysLeft <= 7 ? 'text-red-700' : 'text-sky-800'} flex items-center gap-1">
-                                            <i data-lucide="clock" class="w-3 h-3"></i> Reorder Prediction (${analytics.topSellingSize.variant})
-                                        </span>
-                                        <p class="text-xs font-bold text-slate-800">~${estimatedDaysLeft} Day(s) of Stock Left at ${avgDailyRunRate} pcs/day</p>
-                                    </div>
-                                    <span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold whitespace-nowrap ${estimatedDaysLeft <= 7 ? 'bg-red-600 text-white' : 'bg-sky-600 text-white'}">
-                                        ${estimatedDaysLeft <= 7 ? 'Reorder Soon' : 'Healthy Cover'}
-                                    </span>
-                                </div>
-
-                                <div class="rounded-xl border ${isDeadStockAlert ? 'border-amber-300 bg-amber-100/60' : 'border-emerald-200 bg-emerald-50/50'} p-3.5 flex items-center justify-between gap-3">
-                                    <div class="space-y-0.5 min-w-0">
-                                        <span class="text-[10px] font-extrabold uppercase tracking-wider ${isDeadStockAlert ? 'text-amber-900' : 'text-emerald-800'} flex items-center gap-1">
-                                            <i data-lucide="alert-triangle" class="w-3 h-3"></i> Dead Stock Detector
-                                        </span>
-                                        <p class="text-xs font-bold text-slate-800 truncate">${isDeadStockAlert ? `${analytics.slowestItem.name} (${analytics.slowestItem.sold} sold) — Consider Offer` : 'All variants actively rotating'}</p>
-                                    </div>
-                                    <span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold whitespace-nowrap ${isDeadStockAlert ? 'bg-amber-600 text-white' : 'bg-emerald-600 text-white'}">
-                                        ${isDeadStockAlert ? 'Slow Stock' : 'Active Flow'}
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div class="rounded-2xl border border-sky-200/80 bg-white p-3.5 sm:p-4 space-y-2 shadow-2xs">
-                                <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700">Live Sales Movement Graph</span>
-                                    <div class="flex items-center gap-2.5 text-[10px] font-bold">
-                                        <span class="inline-flex items-center gap-1 text-emerald-700"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Fast</span>
-                                        <span class="inline-flex items-center gap-1 text-amber-700"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Moderate</span>
-                                        <span class="inline-flex items-center gap-1 text-rose-700"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Slow</span>
+                            <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                                    <span class="text-xs font-extrabold text-slate-800">Live Sales Movement Graph</span>
+                                    <div class="flex items-center gap-2 text-[10px] font-bold">
+                                        <span class="flex items-center gap-1 text-emerald-700"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Fast</span>
+                                        <span class="flex items-center gap-1 text-amber-700"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Steady</span>
+                                        <span class="flex items-center gap-1 text-rose-700"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Slow</span>
                                     </div>
                                 </div>
-                                <p class="text-[10px] text-slate-500">Touch or hover any point on the chart to inspect size &amp; sales velocity</p>
-                                ${analytics.stockMarketSvg}
+                                ${salesInsights.stockMarketSvg}
                             </div>
                         </div>
                     ` : '';
 
                     resultSectionHtml = `
-                        <div class="w-full rounded-2xl border border-sky-200 bg-gradient-to-r from-sky-50 via-white to-emerald-50/60 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
-                            <div class="space-y-1">
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${activeGroup.title}</h3>
-                                    ${statusPillHtml}
+                        <div class="w-full space-y-4">
+                            <div class="w-full rounded-2xl border border-sky-200 bg-white p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+                                <div class="space-y-1">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${activeGroup.title}</h3>
+                                        ${statusPillHtml}
+                                    </div>
+                                    <p class="text-xs text-slate-600 font-medium">${variants.length} Variant(s) across ${locations.length} Location(s)</p>
                                 </div>
-                                <p class="text-xs text-slate-600">${variants.length} Variant(s) across ${locations.length} Location(s)</p>
-                                <div class="flex items-center gap-2 pt-1">
-                                    <button type="button" onclick="exportKSInventoryReportCSV('${activeGroup.title.replace(/'/g, "\\'")}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-sky-600 text-sky-800 hover:text-white border border-sky-200 text-[11px] font-bold transition-colors cursor-pointer shadow-2xs">
-                                        <i data-lucide="download" class="w-3 h-3"></i>
-                                        <span>CSV Report</span>
-                                    </button>
-                                    <button type="button" onclick="shareKSInventoryReportWhatsApp('${activeGroup.title.replace(/'/g, "\\'")}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-600 text-emerald-800 hover:text-white border border-emerald-200 text-[11px] font-bold transition-colors cursor-pointer shadow-2xs">
-                                        <i data-lucide="share-2" class="w-3 h-3"></i>
-                                        <span>WhatsApp Share</span>
-                                    </button>
+                                <div class="flex flex-wrap items-center gap-2.5">
+                                    <div class="px-3.5 py-2 rounded-xl bg-sky-50 border border-sky-200 text-right">
+                                        <span class="text-[10px] font-bold uppercase text-slate-500 block">Overall Total</span>
+                                        <span class="text-sm sm:text-base font-extrabold text-sky-800">${grandOverallPieces} Pieces</span>
+                                    </div>
+                                    <div class="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-right">
+                                        <span class="text-[10px] font-bold uppercase text-emerald-700 block">Stock Value</span>
+                                        <span class="text-sm sm:text-base font-extrabold text-emerald-800">₹${formatCurrencyWithCommas(grandOverallStockValue)}</span>
+                                    </div>
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="button" onclick="exportKSInventoryReportCSV('${activeGroup.title.replace(/'/g, "\\'")}')" class="p-2.5 rounded-xl bg-sky-50 hover:bg-sky-600 text-sky-800 hover:text-white border border-sky-200 transition-colors cursor-pointer" title="Download CSV Report">
+                                            <i data-lucide="download" class="w-4 h-4"></i>
+                                        </button>
+                                        <button type="button" onclick="shareKSInventoryReportWhatsApp('${activeGroup.title.replace(/'/g, "\\'")}')" class="p-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-800 hover:text-white border border-emerald-200 transition-colors cursor-pointer" title="Share on WhatsApp">
+                                            <i data-lucide="share-2" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
-                            <div class="flex flex-wrap items-center gap-2.5">
-                                <div class="px-3.5 py-2.5 rounded-2xl bg-emerald-600 text-white text-center shadow-sm">
-                                    <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-100 block">Total Stock Value</span>
-                                    <span class="text-base sm:text-lg font-extrabold">₹${formatCurrencyWithCommas(grandOverallStockValue)}</span>
-                                </div>
-                                <div class="px-4 py-2.5 rounded-2xl bg-sky-600 text-white text-center shadow-sm">
-                                    <span class="text-[10px] font-bold uppercase tracking-wider text-sky-100 block">Overall Total Pieces</span>
-                                    <span class="text-base sm:text-lg font-extrabold">${grandOverallPieces} Pieces</span>
-                                </div>
+
+                            ${legendAndModeBarHtml}
+                            ${mainTableHtml}
+
+                            <div class="flex items-center justify-start pt-1">
+                                <button
+                                    type="button"
+                                    onclick="toggleKSInventorySalesFilter()"
+                                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-600 text-sky-800 hover:text-white border border-sky-200 text-xs font-extrabold transition-all cursor-pointer shadow-2xs"
+                                >
+                                    <i data-lucide="bar-chart-2" class="w-3.5 h-3.5"></i>
+                                    <span>Filter</span>
+                                    <i data-lucide="${ksInventorySalesFilterOpen ? 'chevron-down' : 'chevron-right'}" class="w-3.5 h-3.5"></i>
+                                </button>
                             </div>
+                            ${salesFilterPanelHtml}
                         </div>
-
-                        ${legendAndModeBarHtml}
-                        ${mainTableHtml}
-
-                        <div class="flex items-center justify-start pt-1">
-                            <button
-                                type="button"
-                                onclick="toggleKSInventorySalesFilter()"
-                                class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-extrabold transition-all cursor-pointer shadow-2xs ${ksInventorySalesFilterOpen ? 'bg-sky-600 text-white border-sky-600' : 'bg-white hover:bg-sky-50 text-sky-800 border-sky-200'}"
-                            >
-                                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
-                                <span>Filter</span>
-                                <i data-lucide="${ksInventorySalesFilterOpen ? 'chevron-down' : 'chevron-right'}" class="w-3.5 h-3.5"></i>
-                            </button>
-                        </div>
-
-                        ${salesFilterPanelHtml}
                     `;
                 }
             } else {
                 resultSectionHtml = `
-                    <div class="w-full rounded-3xl border border-sky-200 bg-sky-50/40 p-7 sm:p-10 text-center space-y-3 shadow-2xs">
+                    <div class="w-full rounded-3xl border border-sky-200 bg-sky-50/40 p-10 text-center space-y-2.5 shadow-2xs">
                         <div class="w-12 h-12 mx-auto rounded-2xl bg-sky-100 border border-sky-200 flex items-center justify-center text-sky-700">
-                            <i data-lucide="boxes" class="w-6 h-6"></i>
+                            <i data-lucide="scan-barcode" class="w-6 h-6"></i>
                         </div>
-                        <h4 class="text-sm sm:text-base font-bold text-slate-900">Search or scan barcode SKU to check multi-location stock in inventory</h4>
+                        <p class="text-xs sm:text-sm font-bold text-slate-700">Search or scan barcode SKU to check multi-location stock in inventory</p>
                     </div>
                 `;
             }
 
             bodyEl.innerHTML = `
-                <div class="w-full space-y-2">
-                    <div class="w-full flex items-center gap-2">
+                <div class="w-full space-y-4">
+                    <div class="flex items-center gap-2">
                         <div class="relative flex-1">
-                            <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"></i>
+                            <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
                             <input
                                 type="text"
                                 id="ksInvSearchInput"
-                                value="${(ksInventorySearchQuery || '').replace(/"/g, '&quot;')}"
+                                value="${ksInventorySearchQuery.replace(/"/g, '&quot;')}"
                                 oninput="handleKSInventoryInput(this.value)"
                                 onkeydown="if(event.key==='Enter') executeKSInventorySearch()"
                                 placeholder="Search or scan SKU, title..."
@@ -11403,34 +11367,1008 @@
                                 type="button"
                                 id="ksInvClearSearchBtn"
                                 onclick="clearKSInventorySearch()"
-                                title="Clear Search"
-                                class="${hasText ? '' : 'hidden'} absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                                title="Clear"
+                                class="${hasText ? '' : 'hidden'} absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-slate-700 hover:bg-sky-100 transition-colors cursor-pointer"
                             >
-                                <i data-lucide="x" class="w-4 h-4"></i>
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
                         <button
                             type="button"
                             onclick="executeKSInventorySearch()"
-                            class="btn-glass-primary py-3 px-4 sm:px-5 rounded-xl font-bold text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shadow-2xs"
+                            class="btn-glass-primary py-3 px-5 rounded-xl font-bold text-xs sm:text-sm uppercase tracking-wider cursor-pointer whitespace-nowrap"
                         >
-                            <i data-lucide="search" class="w-4 h-4"></i>
-                            <span>Search</span>
+                            Search
                         </button>
                         <button
                             type="button"
                             onclick="handleCameraIconClick('inventory')"
                             title="Scan Barcode via Camera"
-                            class="w-11 h-11 rounded-xl bg-sky-50 hover:bg-sky-600 text-sky-700 hover:text-white border border-sky-200 flex items-center justify-center flex-shrink-0 transition-all cursor-pointer shadow-2xs"
+                            class="w-11 h-11 rounded-xl bg-sky-50 hover:bg-sky-600 text-sky-700 hover:text-white border border-sky-200 flex items-center justify-center flex-shrink-0 transition-all cursor-pointer shadow-xs"
                         >
                             <i data-lucide="camera" class="w-4 h-4"></i>
                         </button>
                     </div>
-                    ${autocompleteDropdownHtml}
-                </div>
 
-                <div class="w-full space-y-4 pt-1">
+                    ${autocompleteDropdownHtml}
                     ${resultSectionHtml}
+                </div>
+            `;
+            if (window.lucide) lucide.createIcons();
+        }
+
+        // --- KS ANALYTICS MODULE (5 CARDS + 3 TABS + DATE RANGE + STAFF SHARES) ---
+        let ksAnalyticsDatePreset = 'today';
+        let ksAnalyticsCustomFromDate = '';
+        let ksAnalyticsCustomToDate = '';
+        let ksAnalyticsCustomPickerOpen = false;
+        let ksAnalyticsActiveTab = 'data';
+        let ksAnalyticsSelectedLocation = 'ALL_OWN';
+        let ksAnalyticsSelectedStaffExpand = '';
+        let ksAnalyticsStaffSharePercent = 1;
+        let isAdminAnalyticsLocationMasterOn = true;
+
+        function loadKSAnalyticsSettings() {
+            try {
+                const suffix = getStoreStorageSuffix();
+                const savedPct = localStorage.getItem(`kspos_staff_share_pct_${suffix}`);
+                if (savedPct !== null && !isNaN(parseFloat(savedPct))) {
+                    ksAnalyticsStaffSharePercent = Math.max(0, parseFloat(savedPct));
+                }
+            } catch (e) {}
+        }
+
+        function saveKSAnalyticsStaffSharePercent(val) {
+            const parsed = parseFloat(val);
+            ksAnalyticsStaffSharePercent = (!isNaN(parsed) && parsed >= 0) ? Math.min(100, parsed) : 0;
+            try {
+                const suffix = getStoreStorageSuffix();
+                localStorage.setItem(`kspos_staff_share_pct_${suffix}`, String(ksAnalyticsStaffSharePercent));
+            } catch (e) {}
+            const bodyEl = document.getElementById('sidebarModuleBodyContainer');
+            if (bodyEl) renderKSAnalyticsScreen(bodyEl);
+            showNotification(`Staff share updated to ${ksAnalyticsStaffSharePercent}%`, 'success', 2000);
+        }
+
+        function setKSAnalyticsActiveTab(tabName) {
+            ksAnalyticsActiveTab = tabName;
+            const bodyEl = document.getElementById('sidebarModuleBodyContainer');
+            if (bodyEl) renderKSAnalyticsScreen(bodyEl);
+        }
+
+        function setKSAnalyticsDatePreset(preset) {
+            ksAnalyticsDatePreset = preset;
+            if (preset === 'today') {
+                ksAnalyticsCustomPickerOpen = false;
+            } else if (preset === 'custom') {
+                const todayIso = formatReferenceDateTime(new Date()).isoDate;
+                if (!ksAnalyticsCustomFromDate) ksAnalyticsCustomFromDate = todayIso.slice(0, 8) + '01';
+                if (!ksAnalyticsCustomToDate) ksAnalyticsCustomToDate = todayIso;
+                ksAnalyticsCustomPickerOpen = !ksAnalyticsCustomPickerOpen;
+            }
+            const bodyEl = document.getElementById('sidebarModuleBodyContainer');
+            if (bodyEl) renderKSAnalyticsScreen(bodyEl);
+        }
+
+        function applyKSAnalyticsCustomRange() {
+            const fromVal = document.getElementById('ksAnalyticsFromDateInput')?.value || '';
+            const toVal = document.getElementById('ksAnalyticsToDateInput')?.value || '';
+            if (!fromVal || !toVal) {
+                showNotification('Please select both From Date and To Date', 'warning');
+                return;
+            }
+            if (fromVal > toVal) {
+                ksAnalyticsCustomFromDate = toVal;
+                ksAnalyticsCustomToDate = fromVal;
+            } else {
+                ksAnalyticsCustomFromDate = fromVal;
+                ksAnalyticsCustomToDate = toVal;
+            }
+            ksAnalyticsDatePreset = 'custom';
+            ksAnalyticsCustomPickerOpen = false;
+            const bodyEl = document.getElementById('sidebarModuleBodyContainer');
+            if (bodyEl) renderKSAnalyticsScreen(bodyEl);
+            showNotification(`Showing report: ${ksAnalyticsCustomFromDate} to ${ksAnalyticsCustomToDate}`, 'success', 2200);
+        }
+
+        function changeKSAnalyticsLocation(locVal) {
+            const isMainSuperAdmin = currentSessionUser.role === 'admin' && !isAdminImpersonatingStore;
+            if (!isMainSuperAdmin) return;
+            ksAnalyticsSelectedLocation = locVal;
+            ksAnalyticsSelectedStaffExpand = '';
+            const bodyEl = document.getElementById('sidebarModuleBodyContainer');
+            if (bodyEl) renderKSAnalyticsScreen(bodyEl);
+        }
+
+        function toggleKSAnalyticsStaffRow(staffName) {
+            ksAnalyticsSelectedStaffExpand = (ksAnalyticsSelectedStaffExpand === staffName) ? '' : staffName;
+            const bodyEl = document.getElementById('sidebarModuleBodyContainer');
+            if (bodyEl) renderKSAnalyticsScreen(bodyEl);
+        }
+
+        function showKSAnalyticsGraphTooltip(idx) {
+            const tooltip = document.getElementById('ksAnalyticsGraphTooltip');
+            const crosshair = document.getElementById('ksAnalyticsGraphCrosshair');
+            if (!tooltip || !window._ksAnalyticsGraphPoints) return;
+            const pt = window._ksAnalyticsGraphPoints[idx];
+            if (!pt) return;
+
+            const leftPct = Math.min(64, Math.max(36, pt.xPct));
+            tooltip.style.left = `${leftPct}%`;
+            tooltip.style.top = `${Math.max(4, pt.yPct - 10)}%`;
+            tooltip.classList.remove('hidden');
+
+            if (crosshair) {
+                crosshair.setAttribute('x1', pt.x);
+                crosshair.setAttribute('x2', pt.x);
+                crosshair.classList.remove('hidden');
+            }
+
+            tooltip.innerHTML = `
+                <div class="flex items-center justify-between gap-2 pb-1 mb-1.5 border-b border-slate-700">
+                    <span class="text-[11px] font-extrabold text-sky-300">${pt.label}</span>
+                    <span class="px-2 py-0.5 rounded bg-emerald-500/25 text-emerald-300 text-[11px] font-extrabold">${pt.bills} ${pt.bills === 1 ? 'Bill' : 'Bills'}</span>
+                </div>
+                <div class="space-y-1 text-xs">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-300 font-semibold">Slot Sales</span>
+                        <span class="font-extrabold text-white">₹${formatCurrencyWithCommas(pt.amount)}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-400 font-semibold">Day Cumulative</span>
+                        <span class="font-extrabold text-sky-300">₹${formatCurrencyWithCommas(pt.cumulative)}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function hideKSAnalyticsGraphTooltip() {
+            const tooltip = document.getElementById('ksAnalyticsGraphTooltip');
+            const crosshair = document.getElementById('ksAnalyticsGraphCrosshair');
+            if (tooltip) tooltip.classList.add('hidden');
+            if (crosshair) crosshair.classList.add('hidden');
+        }
+
+        function getOrdersForKSAnalyticsScope(isMainSuperAdmin, canAdminSwitchLocation) {
+            let sourceOrders = [];
+
+            if (isMainSuperAdmin) {
+                if (canAdminSwitchLocation && ksAnalyticsSelectedLocation && ksAnalyticsSelectedLocation !== 'ADMIN_MAIN') {
+                    const targetStore = (rentedStoresList || []).find(s => s.username === ksAnalyticsSelectedLocation);
+                    if (targetStore) {
+                        const suffix = String(targetStore.username).trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+                        try {
+                            const raw = localStorage.getItem(`kspos_orders_v2_${suffix}`);
+                            const parsed = raw ? JSON.parse(raw) : [];
+                            sourceOrders = Array.isArray(parsed) ? parsed : [];
+                        } catch (e) {
+                            sourceOrders = [];
+                        }
+                    }
+                } else {
+                    sourceOrders = Array.isArray(allCompletedOrders) ? [...allCompletedOrders] : [];
+                }
+            } else {
+                sourceOrders = Array.isArray(allCompletedOrders) ? [...allCompletedOrders] : [];
+            }
+
+            const todayIso = formatReferenceDateTime(new Date()).isoDate;
+
+            return sourceOrders.filter(o => {
+                if (!o) return false;
+                const ordIso = String(o.isoDate || '').trim();
+                if (ksAnalyticsDatePreset === 'today') {
+                    return !ordIso || ordIso === todayIso;
+                } else if (ksAnalyticsDatePreset === 'custom' && ksAnalyticsCustomFromDate && ksAnalyticsCustomToDate) {
+                    if (!ordIso) return true;
+                    return ordIso >= ksAnalyticsCustomFromDate && ordIso <= ksAnalyticsCustomToDate;
+                }
+                return true;
+            });
+        }
+
+        function exportKSAnalyticsReportCSV(staffRows, summary, locationLabel, dateLabel, sharePct) {
+            const headers = ['Staff Name', 'Bills Count', 'Total Sales (INR)', `Staff Share (${sharePct}%)`, 'Location', 'Period'];
+            const rows = staffRows.map(s => [
+                `"${s.staffName.replace(/"/g, '""')}"`,
+                s.billsCount,
+                s.totalAmount.toFixed(2),
+                ((s.totalAmount * sharePct) / 100).toFixed(2),
+                `"${locationLabel.replace(/"/g, '""')}"`,
+                `"${dateLabel}"`
+            ].join(','));
+            const csv = [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `KS_Analytics_${dateLabel.replace(/[^a-z0-9]/gi, '_')}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showNotification('Analytics CSV report downloaded!', 'success');
+        }
+
+        function shareKSAnalyticsWhatsApp(staffRows, summary, locationLabel, dateLabel, sharePct, isShareEnabled) {
+            const lines = [
+                `*KS POS Sales & Staff Analytics*`,
+                `📍 Location: *${locationLabel}*`,
+                `📅 Period: *${dateLabel}*`,
+                `💰 Net Sales: *₹${formatCurrencyWithCommas(summary.netSales)}* (${summary.totalBills} Bills • ${summary.totalUnits} Units)`,
+                ``,
+                `*Sale Attributed Staff:*`,
+                ...(staffRows.length > 0
+                    ? staffRows.map(s => {
+                        const shareAmt = (s.totalAmount * sharePct) / 100;
+                        return `• *${s.staffName}*: ${s.billsCount} Bills — *₹${formatCurrencyWithCommas(s.totalAmount)}*${isShareEnabled ? ` (Share ${sharePct}%: *₹${formatCurrencyWithCommas(shareAmt)}*)` : ''}`;
+                    })
+                    : ['• No bills recorded in this period'])
+            ];
+            const plainText = lines.join('\n');
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = plainText;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+            } catch (e) {}
+
+            try {
+                const a = document.createElement('a');
+                a.href = `https://api.whatsapp.com/send?text=${encodeURIComponent(plainText)}`;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                a.style.display = 'none';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                showNotification('Analytics report copied & opening WhatsApp...', 'success', 3000);
+            } catch (err) {
+                showNotification('Analytics report copied to clipboard!', 'success', 3000);
+            }
+        }
+
+        function renderKSAnalyticsScreen(bodyEl) {
+            loadKSAnalyticsSettings();
+            const isMainSuperAdmin = currentSessionUser.role === 'admin' && !isAdminImpersonatingStore;
+
+            const activeStoreObj = !isMainSuperAdmin
+                ? (rentedStoresList || []).find(s => (s.username || '').toLowerCase() === (currentSessionUser.username || '').toLowerCase())
+                : null;
+
+            const isStaffSharesAllowed = isMainSuperAdmin || Boolean(
+                activeStoreObj && Array.isArray(activeStoreObj.allowedFeatures) && activeStoreObj.allowedFeatures.includes('Sale Attributed Staff Shares')
+            );
+
+            if (!isStaffSharesAllowed && ksAnalyticsActiveTab === 'shares') {
+                ksAnalyticsActiveTab = 'data';
+            }
+
+            const anyStoreHasAnalyticsLocEnabled = (rentedStoresList || []).some(
+                s => Array.isArray(s.allowedFeatures) && s.allowedFeatures.includes('Analytics Location')
+            );
+            const canAdminSwitchLocation = isMainSuperAdmin && (anyStoreHasAnalyticsLocEnabled || isAdminAnalyticsLocationMasterOn);
+
+            const ownStoreLocationTitle = currentSessionUser.role === 'store'
+                ? `${currentSessionUser.storeName || 'My Store'}`
+                : (document.getElementById('dashboardLocationText')?.textContent.trim() || 'Main Store - Hyderabad');
+
+            if (!isMainSuperAdmin) {
+                ksAnalyticsSelectedLocation = 'OWN_LOCKED';
+            } else if (!ksAnalyticsSelectedLocation || ksAnalyticsSelectedLocation === 'OWN_LOCKED' || ksAnalyticsSelectedLocation === 'ALL_OWN') {
+                ksAnalyticsSelectedLocation = 'ADMIN_MAIN';
+            }
+
+            const activeLocationDisplay = isMainSuperAdmin
+                ? (ksAnalyticsSelectedLocation === 'ADMIN_MAIN'
+                    ? (document.getElementById('dashboardLocationText')?.textContent.trim() || 'Main Store - Hyderabad')
+                    : ((rentedStoresList || []).find(s => s.username === ksAnalyticsSelectedLocation)?.storeName || 'Selected Store'))
+                : ownStoreLocationTitle;
+
+            const filteredOrders = getOrdersForKSAnalyticsScope(isMainSuperAdmin, canAdminSwitchLocation);
+
+            // Compute 5 Summary Metrics + Payment Mode Counts & Amounts
+            let netSales = 0;
+            let totalBills = 0;
+            let totalUnitsSold = 0;
+            let totalRefundsAndCredit = 0;
+            let cashTotal = 0, cashCount = 0;
+            let upiTotal = 0, upiCount = 0;
+            let cardTotal = 0, cardCount = 0;
+            let storeCreditTotal = 0;
+
+            const staffMap = {};
+            (staffMembers || []).forEach(name => {
+                staffMap[name] = {
+                    staffName: name,
+                    billsCount: 0,
+                    totalAmount: 0,
+                    orders: []
+                };
+            });
+
+            filteredOrders.forEach(ord => {
+                const isRefOnly = ord.isRefundExchange && (Number(ord.totalExchangeValue) || 0) <= 0;
+                const billVal = ord.isRefundExchange
+                    ? Math.max(0, Number(ord.totalExchangeValue) || 0)
+                    : Math.max(0, Number(ord.total) || 0);
+
+                if (isRefOnly) {
+                    totalRefundsAndCredit += Math.abs(Number(ord.totalRefundValue || ord.total || 0));
+                } else {
+                    netSales += billVal;
+                    totalBills += 1;
+                    const ordQty = (ord.items || []).reduce((acc, it) => acc + Math.max(0, Number(it.qty) || 0), 0) || Number(ord.itemCount || 0);
+                    totalUnitsSold += ordQty;
+                    if (ord.isRefundExchange && (Number(ord.totalRefundValue) || 0) > 0) {
+                        totalRefundsAndCredit += Math.abs(Number(ord.totalRefundValue) || 0);
+                    }
+
+                    const pm = String(ord.paymentMode || 'Cash');
+                    if (pm === 'Cash') {
+                        cashTotal += billVal;
+                        cashCount += 1;
+                    } else if (pm === 'UPI') {
+                        upiTotal += billVal;
+                        upiCount += 1;
+                    } else if (pm === 'Card') {
+                        cardTotal += billVal;
+                        cardCount += 1;
+                    }
+
+                    const stName = String(ord.staff || 'Store Staff').trim() || 'Store Staff';
+                    if (!staffMap[stName]) {
+                        staffMap[stName] = {
+                            staffName: stName,
+                            billsCount: 0,
+                            totalAmount: 0,
+                            orders: []
+                        };
+                    }
+                    staffMap[stName].billsCount += 1;
+                    staffMap[stName].totalAmount += billVal;
+                    staffMap[stName].orders.push({
+                        orderId: ord.orderId || '#0000',
+                        customerName: ord.customerName || 'Walk-in Customer',
+                        dateStr: ord.dateStr || '',
+                        timeStr: ord.timeStr || '',
+                        paymentMode: pm,
+                        amount: billVal
+                    });
+                }
+
+                if ((Number(ord.storeCreditGiven) || 0) > 0) {
+                    storeCreditTotal += Number(ord.storeCreditGiven) || 0;
+                    if (!isRefOnly) {
+                        totalRefundsAndCredit += Number(ord.storeCreditGiven) || 0;
+                    }
+                }
+            });
+
+            const avgOrderValue = totalBills > 0 ? (netSales / totalBills) : 0;
+            const staffRows = Object.values(staffMap).sort((a, b) => b.totalAmount - a.totalAmount);
+            const topStaffName = (staffRows[0] && staffRows[0].totalAmount > 0) ? staffRows[0].staffName : '';
+            const totalStaffSharePayout = staffRows.reduce((sum, s) => sum + ((s.totalAmount * ksAnalyticsStaffSharePercent) / 100), 0);
+
+            const totalCollected = Math.max(cashTotal + upiTotal + cardTotal, 0);
+            const cashPct = totalCollected > 0 ? Math.round((cashTotal / totalCollected) * 100) : 0;
+            const upiPct = totalCollected > 0 ? Math.round((upiTotal / totalCollected) * 100) : 0;
+            const cardPct = totalCollected > 0 ? Math.max(0, 100 - cashPct - upiPct) : 0;
+
+            // Round Donut Chart SVG
+            const radius = 38;
+            const circumference = 2 * Math.PI * radius;
+            const cashDash = (cashPct / 100) * circumference;
+            const upiDash = (upiPct / 100) * circumference;
+            const cardDash = (cardPct / 100) * circumference;
+
+            const roundDonutSvg = `
+                <div class="flex items-center justify-center py-1">
+                    <div class="relative w-28 h-28 flex items-center justify-center">
+                        <svg viewBox="0 0 100 100" class="w-full h-full -rotate-90">
+                            <circle cx="50" cy="50" r="${radius}" fill="transparent" stroke="#f1f5f9" stroke-width="12"/>
+                            ${totalCollected > 0 ? `
+                                <circle cx="50" cy="50" r="${radius}" fill="transparent" stroke="#10b981" stroke-width="12"
+                                    stroke-dasharray="${cashDash} ${circumference}" stroke-dashoffset="0"/>
+                                <circle cx="50" cy="50" r="${radius}" fill="transparent" stroke="#a855f7" stroke-width="12"
+                                    stroke-dasharray="${upiDash} ${circumference}" stroke-dashoffset="${-cashDash}"/>
+                                <circle cx="50" cy="50" r="${radius}" fill="transparent" stroke="#3b82f6" stroke-width="12"
+                                    stroke-dasharray="${cardDash} ${circumference}" stroke-dashoffset="${-(cashDash + upiDash)}"/>
+                            ` : ''}
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                            <span class="text-[9px] font-bold uppercase text-slate-400">Orders</span>
+                            <span class="text-sm font-extrabold text-slate-900">${cashCount + upiCount + cardCount}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Interactive Line + Point Sales Trend Graph (100% Real-Time Actual Bills by Time Slot / Date)
+            const parseOrderHour24 = (ord) => {
+                const tStr = String(ord?.timeStr || '').trim();
+                const m = tStr.match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)$/i);
+                if (m) {
+                    let hr = parseInt(m[1], 10);
+                    const ap = m[3].toUpperCase();
+                    if (ap === 'PM' && hr < 12) hr += 12;
+                    if (ap === 'AM' && hr === 12) hr = 0;
+                    return hr;
+                }
+                if (ord?.dateTime) {
+                    const dt = new Date(ord.dateTime);
+                    if (!isNaN(dt.getTime())) return dt.getHours();
+                }
+                return new Date().getHours();
+            };
+
+            let chartPoints = [];
+            if (ksAnalyticsDatePreset === 'custom' && ksAnalyticsCustomFromDate && ksAnalyticsCustomToDate && ksAnalyticsCustomFromDate !== ksAnalyticsCustomToDate) {
+                // Multi-day custom range: group actual bills by date
+                const dayMap = {};
+                filteredOrders.forEach(ord => {
+                    const isRefOnly = ord.isRefundExchange && (Number(ord.totalExchangeValue) || 0) <= 0;
+                    if (isRefOnly) return;
+                    const billVal = ord.isRefundExchange
+                        ? Math.max(0, Number(ord.totalExchangeValue) || 0)
+                        : Math.max(0, Number(ord.total) || 0);
+                    const key = ord.dateStr || ord.isoDate || 'Selected';
+                    if (!dayMap[key]) dayMap[key] = { label: key, amount: 0, bills: 0 };
+                    dayMap[key].amount += billVal;
+                    dayMap[key].bills += 1;
+                });
+                const dayEntries = Object.values(dayMap);
+                if (dayEntries.length > 0) {
+                    let running = 0;
+                    chartPoints = dayEntries.map(d => {
+                        running += d.amount;
+                        return { label: d.label, amount: d.amount, bills: d.bills, cumulative: running };
+                    });
+                }
+            }
+
+            if (chartPoints.length === 0) {
+                // Single-day / Today: bucket actual bills into real 2-hour store slots
+                const slotDefs = [
+                    { label: '10 AM', minH: 0, maxH: 11 },
+                    { label: '12 PM', minH: 12, maxH: 13 },
+                    { label: '2 PM', minH: 14, maxH: 15 },
+                    { label: '4 PM', minH: 16, maxH: 17 },
+                    { label: '6 PM', minH: 18, maxH: 19 },
+                    { label: '8 PM', minH: 20, maxH: 21 },
+                    { label: 'Now', minH: 22, maxH: 23 }
+                ];
+                const buckets = slotDefs.map(s => ({ label: s.label, amount: 0, bills: 0, cumulative: 0 }));
+
+                filteredOrders.forEach(ord => {
+                    const isRefOnly = ord.isRefundExchange && (Number(ord.totalExchangeValue) || 0) <= 0;
+                    if (isRefOnly) return;
+                    const billVal = ord.isRefundExchange
+                        ? Math.max(0, Number(ord.totalExchangeValue) || 0)
+                        : Math.max(0, Number(ord.total) || 0);
+                    const hr = parseOrderHour24(ord);
+                    let idx = slotDefs.findIndex(s => hr >= s.minH && hr <= s.maxH);
+                    if (idx < 0) idx = buckets.length - 1;
+                    buckets[idx].amount += billVal;
+                    buckets[idx].bills += 1;
+                });
+
+                let runningTotal = 0;
+                chartPoints = buckets.map(b => {
+                    runningTotal += b.amount;
+                    return {
+                        label: b.label,
+                        amount: b.amount,
+                        bills: b.bills,
+                        cumulative: runningTotal
+                    };
+                });
+            }
+
+            if (chartPoints.length === 1) {
+                chartPoints = [
+                    { label: 'Start', amount: 0, bills: 0, cumulative: 0 },
+                    chartPoints[0]
+                ];
+            }
+
+            const maxAmt = Math.max(...chartPoints.map(p => p.amount), 1);
+            const svgW = 540;
+            const svgH = 152;
+            const padX = 28;
+            const padTop = 24;
+            const padBot = 26;
+            const plotW = svgW - padX * 2;
+            const plotH = svgH - padTop - padBot;
+
+            const coords = chartPoints.map((pt, i) => {
+                const x = padX + (i / Math.max(1, chartPoints.length - 1)) * plotW;
+                const y = padTop + plotH - ((pt.amount / maxAmt) * plotH);
+                return {
+                    x: Number(x.toFixed(1)),
+                    y: Number(y.toFixed(1)),
+                    xPct: Number(((x / svgW) * 100).toFixed(1)),
+                    yPct: Number(((y / svgH) * 100).toFixed(1)),
+                    label: pt.label,
+                    amount: pt.amount,
+                    bills: pt.bills,
+                    cumulative: pt.cumulative
+                };
+            });
+            window._ksAnalyticsGraphPoints = coords;
+
+            const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x} ${c.y}`).join(' ');
+            const areaPath = `${linePath} L ${coords[coords.length - 1].x} ${svgH - padBot} L ${coords[0].x} ${svgH - padBot} Z`;
+
+            const currentPeriodTitle = (ksAnalyticsDatePreset === 'custom' && ksAnalyticsCustomFromDate && ksAnalyticsCustomToDate)
+                ? `${ksAnalyticsCustomFromDate} to ${ksAnalyticsCustomToDate}`
+                : 'Today';
+
+            // Location Control (Strictly Locked for Store Users; Dropdown ONLY for Admin when enabled)
+            let locationControlHtml = '';
+            if (isMainSuperAdmin) {
+                if (canAdminSwitchLocation) {
+                    const storeOptionsHtml = (rentedStoresList || []).map(st => `
+                        <option value="${st.username}" ${ksAnalyticsSelectedLocation === st.username ? 'selected' : ''}>
+                            ${st.storeName} (${st.location || 'Branch'})
+                        </option>
+                    `).join('');
+                    locationControlHtml = `
+                        <div class="flex items-center gap-2 bg-sky-50 border border-sky-200 rounded-xl px-3 py-2 shadow-2xs">
+                            <i data-lucide="map-pin" class="w-4 h-4 text-sky-600 flex-shrink-0"></i>
+                            <select
+                                onchange="changeKSAnalyticsLocation(this.value)"
+                                class="bg-transparent text-xs sm:text-sm font-extrabold text-slate-900 focus:outline-none cursor-pointer pr-2"
+                            >
+                                <option value="ADMIN_MAIN" ${ksAnalyticsSelectedLocation === 'ADMIN_MAIN' ? 'selected' : ''}>Main Store (Admin)</option>
+                                ${storeOptionsHtml}
+                            </select>
+                        </div>
+                    `;
+                } else {
+                    locationControlHtml = `
+                        <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100 border border-slate-200 text-slate-500 text-xs sm:text-sm font-bold select-none opacity-80">
+                            <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400"></i>
+                            <span>${activeLocationDisplay}</span>
+                        </div>
+                    `;
+                }
+            } else {
+                locationControlHtml = `
+                    <div
+                        aria-disabled="true"
+                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100/90 border border-slate-200 text-slate-600 text-xs sm:text-sm font-bold select-none cursor-not-allowed opacity-85"
+                    >
+                        <i data-lucide="map-pin" class="w-3.5 h-3.5 text-sky-600 flex-shrink-0"></i>
+                        <span class="truncate max-w-[170px] sm:max-w-[230px]">${ownStoreLocationTitle}</span>
+                        <i data-lucide="lock" class="w-3 h-3 text-slate-400 flex-shrink-0"></i>
+                    </div>
+                `;
+            }
+
+            // Custom Date Range Picker Popover (From Date -> To Date + OK)
+            const customDateRangeBoxHtml = ksAnalyticsCustomPickerOpen ? `
+                <div class="w-full rounded-2xl border border-sky-300 bg-sky-50/70 p-3.5 sm:p-4 flex flex-wrap items-end gap-3 shadow-2xs animate-fadeIn">
+                    <div class="flex-1 min-w-[130px]">
+                        <label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-600 mb-1">From Date</label>
+                        <input type="date" id="ksAnalyticsFromDateInput" value="${ksAnalyticsCustomFromDate}" class="glass-input w-full px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-900">
+                    </div>
+                    <div class="flex-1 min-w-[130px]">
+                        <label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-600 mb-1">To Date</label>
+                        <input type="date" id="ksAnalyticsToDateInput" value="${ksAnalyticsCustomToDate}" class="glass-input w-full px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-900">
+                    </div>
+                    <button
+                        type="button"
+                        onclick="applyKSAnalyticsCustomRange()"
+                        class="btn-glass-primary py-2.5 px-5 rounded-xl font-extrabold text-xs uppercase tracking-wider cursor-pointer whitespace-nowrap"
+                    >
+                        OK / Apply
+                    </button>
+                </div>
+            ` : '';
+
+            // Tab 1: Data (Interactive Line/Point Graph + Round Donut Chart + Payment Mode Split with Counts in Brackets)
+            const tabDataHtml = `
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 animate-fadeIn">
+                    <div class="lg:col-span-2 rounded-2xl border border-sky-200 bg-white p-4 sm:p-5 space-y-2.5 shadow-2xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h4 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-900">Sales Trend (${currentPeriodTitle})</h4>
+                                <p class="text-[11px] text-slate-500">Touch or hover any point to inspect sales growth &amp; bills count</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-extrabold">₹${formatCurrencyWithCommas(netSales)}</span>
+                        </div>
+
+                        <div onmouseleave="hideKSAnalyticsGraphTooltip()" class="relative w-full pt-2 select-none">
+                            <div id="ksAnalyticsGraphTooltip" class="hidden absolute z-30 -translate-x-1/2 -translate-y-full w-56 rounded-xl bg-slate-900/95 text-white p-3 shadow-xl border border-sky-400/60 pointer-events-none"></div>
+                            <svg viewBox="0 0 ${svgW} ${svgH}" class="w-full h-44 overflow-visible touch-manipulation">
+                                <defs>
+                                    <linearGradient id="ksAnalyticsAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stop-color="#0284c7" stop-opacity="0.32"/>
+                                        <stop offset="100%" stop-color="#0284c7" stop-opacity="0.02"/>
+                                    </linearGradient>
+                                </defs>
+                                <line x1="${padX}" y1="${padTop}" x2="${svgW - padX}" y2="${padTop}" stroke="#e2e8f0" stroke-dasharray="3 3" stroke-width="1"/>
+                                <line x1="${padX}" y1="${padTop + plotH / 2}" x2="${svgW - padX}" y2="${padTop + plotH / 2}" stroke="#e2e8f0" stroke-dasharray="3 3" stroke-width="1"/>
+                                <line x1="${padX}" y1="${svgH - padBot}" x2="${svgW - padX}" y2="${svgH - padBot}" stroke="#cbd5e1" stroke-width="1.2"/>
+                                <line id="ksAnalyticsGraphCrosshair" class="hidden" x1="0" y1="${padTop - 4}" x2="0" y2="${svgH - padBot}" stroke="#0284c7" stroke-dasharray="3 3" stroke-width="1.4"/>
+                                <path d="${areaPath}" fill="url(#ksAnalyticsAreaGrad)"/>
+                                <path d="${linePath}" fill="none" stroke="#0284c7" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+                                ${coords.map((c, i) => `
+                                    <g class="cursor-pointer"
+                                       onmouseenter="showKSAnalyticsGraphTooltip(${i})"
+                                       onclick="event.stopPropagation(); showKSAnalyticsGraphTooltip(${i})"
+                                       ontouchstart="event.stopPropagation(); showKSAnalyticsGraphTooltip(${i})">
+                                        <circle cx="${c.x}" cy="${c.y}" r="16" fill="transparent"/>
+                                        <circle cx="${c.x}" cy="${c.y}" r="4.8" fill="#0284c7" stroke="#ffffff" stroke-width="1.8"/>
+                                        <text x="${c.x}" y="${c.y - 9}" text-anchor="middle" font-size="9" font-weight="800" fill="#0369a1">₹${c.amount >= 1000 ? (c.amount / 1000).toFixed(1) + 'k' : c.amount}</text>
+                                        <text x="${c.x}" y="${svgH - 8}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#475569">${c.label}</text>
+                                    </g>
+                                `).join('')}
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div class="rounded-2xl border border-sky-200 bg-white p-4 sm:p-5 flex flex-col justify-between space-y-4 shadow-2xs">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h4 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-900">Payment Mode Split</h4>
+                                <p class="text-[11px] text-slate-500">Round distribution &amp; bill count</p>
+                            </div>
+                        </div>
+
+                        ${roundDonutSvg}
+
+                        <div class="space-y-3">
+                            <div class="space-y-1">
+                                <div class="flex items-center justify-between text-xs font-bold">
+                                    <span class="text-emerald-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Cash ${cashPct}% <span class="text-slate-600 font-extrabold">(${cashCount})</span></span>
+                                    <span class="text-slate-900">₹${formatCurrencyWithCommas(cashTotal)}</span>
+                                </div>
+                                <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                                    <div class="h-full bg-emerald-500 rounded-full" style="width: ${cashPct}%"></div>
+                                </div>
+                            </div>
+
+                            <div class="space-y-1">
+                                <div class="flex items-center justify-between text-xs font-bold">
+                                    <span class="text-purple-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>UPI ${upiPct}% <span class="text-slate-600 font-extrabold">(${upiCount})</span></span>
+                                    <span class="text-slate-900">₹${formatCurrencyWithCommas(upiTotal)}</span>
+                                </div>
+                                <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                                    <div class="h-full bg-purple-500 rounded-full" style="width: ${upiPct}%"></div>
+                                </div>
+                            </div>
+
+                            <div class="space-y-1">
+                                <div class="flex items-center justify-between text-xs font-bold">
+                                    <span class="text-blue-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>Card ${cardPct}% <span class="text-slate-600 font-extrabold">(${cardCount})</span></span>
+                                    <span class="text-slate-900">₹${formatCurrencyWithCommas(cardTotal)}</span>
+                                </div>
+                                <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                                    <div class="h-full bg-blue-500 rounded-full" style="width: ${cardPct}%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-2 border-t border-sky-100 flex items-center justify-between text-xs font-extrabold">
+                            <span class="text-slate-600">Total Collected (${cashCount + upiCount + cardCount})</span>
+                            <span class="text-sky-700">₹${formatCurrencyWithCommas(cashTotal + upiTotal + cardTotal)}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Tab 2: Sale Attributed Staff Table + Arrow Expand + Bottom Total
+            const staffTableRowsHtml = staffRows.map(st => {
+                const isTop = topStaffName && st.staffName === topStaffName;
+                const isExpanded = ksAnalyticsSelectedStaffExpand === st.staffName;
+                const staffShareAmt = (st.totalAmount * ksAnalyticsStaffSharePercent) / 100;
+
+                const subBillsHtml = isExpanded ? `
+                    <tr class="bg-sky-50/70">
+                        <td colspan="${isStaffSharesAllowed ? 4 : 3}" class="p-3 sm:p-4">
+                            <div class="rounded-xl border border-sky-200 bg-white p-3 space-y-2">
+                                <div class="flex items-center justify-between border-b border-sky-100 pb-1.5">
+                                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-sky-800">${st.staffName} — Bills (${currentPeriodTitle})</span>
+                                    <button type="button" onclick="toggleKSAnalyticsStaffRow('${st.staffName.replace(/'/g, "\\'")}')" class="text-[11px] font-bold text-sky-700 hover:underline cursor-pointer">Close</button>
+                                </div>
+                                ${st.orders.length === 0
+                                    ? `<p class="text-xs text-slate-500 py-2 text-center">No bills attributed to ${st.staffName} in ${currentPeriodTitle}.</p>`
+                                    : `<div class="divide-y divide-sky-100">
+                                        ${st.orders.map(o => `
+                                            <div class="py-2 flex items-center justify-between gap-2 text-xs">
+                                                <div class="min-w-0">
+                                                    <span class="font-extrabold text-sky-700">${o.orderId}</span>
+                                                    <span class="text-slate-500 ml-1.5">${o.customerName}</span>
+                                                    <span class="text-[11px] text-slate-400 block">${o.dateStr} ${o.timeStr} • ${o.paymentMode}</span>
+                                                </div>
+                                                <span class="font-extrabold text-slate-900 whitespace-nowrap">₹${formatCurrencyWithCommas(o.amount)}</span>
+                                            </div>
+                                        `).join('')}
+                                        <div class="pt-2.5 mt-1 border-t-2 border-sky-200 flex items-center justify-between text-xs font-extrabold text-slate-900">
+                                            <span>Total (${st.billsCount} Bills)${isStaffSharesAllowed ? ` • Share (${ksAnalyticsStaffSharePercent}%): ₹${formatCurrencyWithCommas(staffShareAmt)}` : ''}</span>
+                                            <span class="text-emerald-700">₹${formatCurrencyWithCommas(st.totalAmount)}</span>
+                                        </div>
+                                    </div>`
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                ` : '';
+
+                return `
+                    <tr onclick="toggleKSAnalyticsStaffRow('${st.staffName.replace(/'/g, "\\'")}')" class="hover:bg-sky-50/70 cursor-pointer transition-colors ${isTop ? 'bg-emerald-50/40' : ''}">
+                        <td class="py-3.5 px-4">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="w-7 h-7 rounded-full bg-sky-100 text-sky-800 font-extrabold text-xs flex items-center justify-center flex-shrink-0">
+                                    ${st.staffName.charAt(0).toUpperCase()}
+                                </span>
+                                <span class="font-extrabold text-slate-900 text-xs sm:text-sm">${st.staffName}</span>
+                                ${isTop ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">Top Seller</span>' : ''}
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-3 text-center">
+                            <span class="inline-block px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-xs font-extrabold text-sky-900">${st.billsCount} Bills</span>
+                        </td>
+                        ${isStaffSharesAllowed ? `
+                            <td class="py-3.5 px-3 text-right">
+                                <span class="inline-block px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-xs font-extrabold text-amber-900">₹${formatCurrencyWithCommas(staffShareAmt)}</span>
+                            </td>
+                        ` : ''}
+                        <td class="py-3.5 px-4 text-right">
+                            <div class="inline-flex items-center gap-1.5">
+                                <span class="text-xs sm:text-sm font-extrabold ${st.totalAmount > 0 ? 'text-emerald-700' : 'text-slate-500'}">₹${formatCurrencyWithCommas(st.totalAmount)}</span>
+                                <i data-lucide="${isExpanded ? 'chevron-down' : 'chevron-right'}" class="w-3.5 h-3.5 text-sky-600"></i>
+                            </div>
+                        </td>
+                    </tr>
+                    ${subBillsHtml}
+                `;
+            }).join('');
+
+            const summaryPayload = { netSales, totalBills, totalUnits: totalUnitsSold };
+            const staffRowsExport = staffRows.map(s => ({
+                staffName: s.staffName,
+                billsCount: s.billsCount,
+                totalAmount: s.totalAmount
+            }));
+
+            const tabStaffHtml = `
+                <div class="w-full rounded-2xl border border-sky-200 bg-white overflow-hidden shadow-sm animate-fadeIn">
+                    <div class="p-4 sm:p-5 bg-sky-50/60 border-b border-sky-200 flex flex-wrap items-center justify-between gap-3">
+                        <div class="space-y-0.5">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="users" class="w-4 h-4 text-sky-700"></i>
+                                <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Sale Attributed Staff (${currentPeriodTitle})</h3>
+                            </div>
+                            <p class="text-xs text-slate-600">Tap arrow on any staff row to expand their bills &amp; total${isStaffSharesAllowed ? ` • Active Share: ${ksAnalyticsStaffSharePercent}%` : ''}</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button
+                                type="button"
+                                onclick='exportKSAnalyticsReportCSV(${JSON.stringify(staffRowsExport).replace(/'/g, "&#39;")}, ${JSON.stringify(summaryPayload)}, "${activeLocationDisplay.replace(/"/g, '&quot;')}", "${currentPeriodTitle}", ${ksAnalyticsStaffSharePercent})'
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-sky-600 text-sky-800 hover:text-white border border-sky-200 text-xs font-bold transition-colors cursor-pointer shadow-2xs"
+                            >
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                <span>CSV</span>
+                            </button>
+                            <button
+                                type="button"
+                                onclick='shareKSAnalyticsWhatsApp(${JSON.stringify(staffRowsExport).replace(/'/g, "&#39;")}, ${JSON.stringify(summaryPayload)}, "${activeLocationDisplay.replace(/"/g, '&quot;')}", "${currentPeriodTitle}", ${ksAnalyticsStaffSharePercent}, ${isStaffSharesAllowed})'
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-600 text-emerald-800 hover:text-white border border-emerald-200 text-xs font-bold transition-colors cursor-pointer shadow-2xs"
+                            >
+                                <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                                <span>WhatsApp</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-sky-100/70 border-b border-sky-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-700">
+                                    <th class="py-3 px-4">Staff Name</th>
+                                    <th class="py-3 px-3 text-center">Bills Count</th>
+                                    ${isStaffSharesAllowed ? `<th class="py-3 px-3 text-right">Share (${ksAnalyticsStaffSharePercent}%)</th>` : ''}
+                                    <th class="py-3 px-4 text-right">Total Sales</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-sky-100 text-xs sm:text-sm">
+                                ${staffTableRowsHtml}
+                            </tbody>
+                            <tfoot>
+                                <tr class="bg-sky-50 border-t-2 border-sky-300 font-extrabold text-xs sm:text-sm text-slate-900">
+                                    <td class="py-3.5 px-4 uppercase tracking-wider text-[11px] text-slate-800">Total</td>
+                                    <td class="py-3.5 px-3 text-center text-sky-800">${totalBills} Bills</td>
+                                    ${isStaffSharesAllowed ? `<td class="py-3.5 px-3 text-right text-amber-800">₹${formatCurrencyWithCommas(totalStaffSharePayout)}</td>` : ''}
+                                    <td class="py-3.5 px-4 text-right text-emerald-700">₹${formatCurrencyWithCommas(netSales)}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            `;
+
+            // Tab 3: Custom Staff Shares Calculator & Commission Breakdown (Only when enabled in Admin Panel)
+            const exactExample1000Share = (1000 * ksAnalyticsStaffSharePercent) / 100;
+            const tabSharesHtml = isStaffSharesAllowed ? `
+                <div class="w-full rounded-2xl border border-amber-200 bg-white p-4 sm:p-5 space-y-4 shadow-sm animate-fadeIn">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-amber-100 pb-3">
+                        <div>
+                            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
+                                <i data-lucide="percent" class="w-4 h-4 text-amber-600"></i>
+                                <span>Sale Attributed Staff Shares (${currentPeriodTitle})</span>
+                            </h3>
+                            <p class="text-xs text-slate-600 mt-0.5">Set custom commission percentage for staff sales (${currentPeriodTitle})</p>
+                        </div>
+                        <div class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-extrabold text-emerald-800">
+                            Exact Example: ${ksAnalyticsStaffSharePercent}% on ₹1,000 = ₹${formatCurrencyWithCommas(exactExample1000Share)}
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        ${[1, 2, 3, 5].map(pct => `
+                            <button
+                                type="button"
+                                onclick="saveKSAnalyticsStaffSharePercent(${pct})"
+                                class="px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-all cursor-pointer ${ksAnalyticsStaffSharePercent === pct ? 'bg-amber-500 text-white border-amber-500 shadow-2xs' : 'bg-amber-50/70 hover:bg-amber-100 text-amber-900 border-amber-200'}"
+                            >
+                                ${pct}% Share
+                            </button>
+                        `).join('')}
+
+                        <div class="flex items-center gap-2 ml-auto">
+                            <input
+                                type="number"
+                                id="ksCustomStaffShareInput"
+                                min="0"
+                                max="100"
+                                step="0.1"
+                                value="${ksAnalyticsStaffSharePercent}"
+                                placeholder="Custom %"
+                                class="glass-input w-24 px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold text-slate-900 text-center"
+                            >
+                            <button
+                                type="button"
+                                onclick="saveKSAnalyticsStaffSharePercent(document.getElementById('ksCustomStaffShareInput').value)"
+                                class="btn-glass-primary py-2 px-4 rounded-xl font-extrabold text-xs uppercase tracking-wider cursor-pointer"
+                            >
+                                Apply %
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
+                        ${staffRows.map(st => {
+                            const earnedShare = (st.totalAmount * ksAnalyticsStaffSharePercent) / 100;
+                            return `
+                                <div class="rounded-xl border border-sky-200 bg-sky-50/40 p-3.5 flex items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <p class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${st.staffName}</p>
+                                        <p class="text-[11px] text-slate-600">${st.billsCount} Bills • Sales: ₹${formatCurrencyWithCommas(st.totalAmount)}</p>
+                                    </div>
+                                    <div class="text-right flex-shrink-0">
+                                        <span class="text-[10px] font-bold uppercase text-amber-700 block">${ksAnalyticsStaffSharePercent}% Share</span>
+                                        <span class="text-sm sm:text-base font-extrabold text-emerald-700">₹${formatCurrencyWithCommas(earnedShare)}</span>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            ` : '';
+
+            bodyEl.innerHTML = `
+                <div class="w-full space-y-4 pb-6">
+                    <!-- TOP FILTER BAR: ONLY TODAY & CUSTOM DATE + PRIVACY-LOCKED LOCATION -->
+                    <div class="w-full rounded-2xl border border-sky-200 bg-white p-3.5 sm:p-4 space-y-3 shadow-2xs">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button
+                                    type="button"
+                                    onclick="setKSAnalyticsDatePreset('today')"
+                                    class="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${ksAnalyticsDatePreset === 'today' ? 'bg-sky-600 text-white shadow-2xs' : 'bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200'}"
+                                >
+                                    Today
+                                </button>
+                                <button
+                                    type="button"
+                                    onclick="setKSAnalyticsDatePreset('custom')"
+                                    class="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-1.5 transition-all cursor-pointer ${ksAnalyticsDatePreset === 'custom' ? 'bg-sky-600 text-white shadow-2xs' : 'bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200'}"
+                                >
+                                    <i data-lucide="calendar" class="w-4 h-4"></i>
+                                    <span>${ksAnalyticsDatePreset === 'custom' && ksAnalyticsCustomFromDate && ksAnalyticsCustomToDate ? `${ksAnalyticsCustomFromDate} → ${ksAnalyticsCustomToDate}` : 'Custom Date'}</span>
+                                </button>
+                            </div>
+
+                            <div>${locationControlHtml}</div>
+                        </div>
+
+                        ${customDateRangeBoxHtml}
+                    </div>
+
+                    <!-- 5 KEY SUMMARY CARDS -->
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                        <div class="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/90 to-white p-3.5 sm:p-4 space-y-1 shadow-2xs">
+                            <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-700 flex items-center gap-1">
+                                <i data-lucide="indian-rupee" class="w-3.5 h-3.5"></i> Net Sales
+                            </span>
+                            <p class="text-base sm:text-xl font-extrabold text-slate-900">₹${formatCurrencyWithCommas(netSales)}</p>
+                            <span class="text-[10px] font-semibold text-emerald-700 block truncate">${currentPeriodTitle}</span>
+                        </div>
+
+                        <div class="rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-50/90 to-white p-3.5 sm:p-4 space-y-1 shadow-2xs">
+                            <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-sky-700 flex items-center gap-1">
+                                <i data-lucide="receipt" class="w-3.5 h-3.5"></i> Total Orders
+                            </span>
+                            <p class="text-base sm:text-xl font-extrabold text-slate-900">${totalBills}</p>
+                            <span class="text-[10px] font-semibold text-sky-700 block">Completed Bills</span>
+                        </div>
+
+                        <div class="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50/80 to-white p-3.5 sm:p-4 space-y-1 shadow-2xs">
+                            <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-indigo-700 flex items-center gap-1">
+                                <i data-lucide="trending-up" class="w-3.5 h-3.5"></i> Average Bill Value
+                            </span>
+                            <p class="text-base sm:text-xl font-extrabold text-slate-900">₹${formatCurrencyWithCommas(avgOrderValue)}</p>
+                            <span class="text-[10px] font-semibold text-indigo-700 block">Per customer checkout</span>
+                        </div>
+
+                        <div class="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50/80 to-white p-3.5 sm:p-4 space-y-1 shadow-2xs">
+                            <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-amber-800 flex items-center gap-1">
+                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Refunds &amp; Credit
+                            </span>
+                            <p class="text-base sm:text-xl font-extrabold text-slate-900">₹${formatCurrencyWithCommas(totalRefundsAndCredit)}</p>
+                            <span class="text-[10px] font-semibold text-amber-800 block">Credit: ₹${formatCurrencyWithCommas(storeCreditTotal)}</span>
+                        </div>
+
+                        <div class="col-span-2 sm:col-span-1 rounded-2xl border border-purple-200 bg-gradient-to-br from-purple-50/80 to-white p-3.5 sm:p-4 space-y-1 shadow-2xs">
+                            <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-purple-800 flex items-center gap-1">
+                                <i data-lucide="package" class="w-3.5 h-3.5"></i> Total Units
+                            </span>
+                            <p class="text-base sm:text-xl font-extrabold text-slate-900">${totalUnitsSold} pcs</p>
+                            <span class="text-[10px] font-semibold text-purple-700 block">Total items sold</span>
+                        </div>
+                    </div>
+
+                    <!-- HORIZONTAL 3 BUTTONS BAR: DATA | SALE ATTRIBUTED STAFF | STAFF SHARES -->
+                    <div class="w-full flex flex-wrap items-center gap-2 bg-sky-50/80 p-1.5 rounded-2xl border border-sky-200">
+                        <button
+                            type="button"
+                            onclick="setKSAnalyticsActiveTab('data')"
+                            class="flex-1 min-w-[100px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${ksAnalyticsActiveTab === 'data' ? 'bg-sky-600 text-white shadow-sm' : 'text-sky-900 hover:bg-sky-100'}"
+                        >
+                            <i data-lucide="pie-chart" class="w-4 h-4"></i>
+                            <span>Data</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            onclick="setKSAnalyticsActiveTab('staff')"
+                            class="flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${ksAnalyticsActiveTab === 'staff' ? 'bg-sky-600 text-white shadow-sm' : 'text-sky-900 hover:bg-sky-100'}"
+                        >
+                            <i data-lucide="users" class="w-4 h-4"></i>
+                            <span>Sale Attributed Staff</span>
+                        </button>
+
+                        ${isStaffSharesAllowed ? `
+                            <button
+                                type="button"
+                                onclick="setKSAnalyticsActiveTab('shares')"
+                                class="flex-1 min-w-[120px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${ksAnalyticsActiveTab === 'shares' ? 'bg-amber-500 text-white shadow-sm' : 'text-amber-900 hover:bg-amber-100/70'}"
+                            >
+                                <i data-lucide="percent" class="w-4 h-4"></i>
+                                <span>Staff Shares (${ksAnalyticsStaffSharePercent}%)</span>
+                            </button>
+                        ` : ''}
+                    </div>
+
+                    <!-- ACTIVE TAB CONTENT -->
+                    ${ksAnalyticsActiveTab === 'staff' ? tabStaffHtml : (ksAnalyticsActiveTab === 'shares' && isStaffSharesAllowed ? tabSharesHtml : tabDataHtml)}
                 </div>
             `;
 
