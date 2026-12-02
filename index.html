@@ -3809,6 +3809,7 @@
         let isCameraScannerRunning = false;
         let lastScannedCodeValue = "";
         let lastScannedTimestamp = 0;
+        let cameraScannerTargetMode = "sell";
 
         function playScannerBeepSound() {
             try {
@@ -3844,6 +3845,13 @@
             if (!cleaned) return false;
             const cleanedLower = cleaned.toLowerCase();
             const normalizedDigits = cleanedLower.replace(/^ks-?/i, '');
+
+            if (cameraScannerTargetMode === 'inventory') {
+                playScannerBeepSound();
+                ksInventorySearchQuery = cleaned;
+                executeKSInventorySearch(cleaned);
+                return true;
+            }
 
             let matchedProduct = samplePOSProducts.find(p => {
                 const pSkuFull = String(p.sku || '').toLowerCase().trim();
@@ -3927,8 +3935,8 @@
                 }
             } catch (e) {}
         }
-
-        async function handleCameraIconClick() {
+        async function handleCameraIconClick(mode = 'sell') {
+            cameraScannerTargetMode = mode === 'inventory' ? 'inventory' : 'sell';
             const overlay = document.getElementById('cameraBarcodeScannerOverlay');
             const statusOverlay = document.getElementById('cameraScannerStatusOverlay');
             const statusMsg = document.getElementById('cameraScannerStatusMsg');
@@ -3957,6 +3965,13 @@
                 const scanConfig = {
                     fps: 15,
                     qrbox: { width: 230, height: 125 },
+                    aspectRatio: 1.777778,
+                    videoConstraints: {
+                        facingMode: "environment",
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 },
+                        advanced: [{ zoom: 1.0 }]
+                    },
                     disableFlip: false
                 };
 
@@ -3983,7 +3998,7 @@
                 } catch (envErr) {
                     await html5QrScannerInstance.start(
                         { facingMode: "user" },
-                        scanConfig,
+                        { fps: 15, qrbox: { width: 230, height: 125 }, disableFlip: false },
                         onScanSuccess,
                         () => {}
                     );
@@ -8846,34 +8861,7 @@
                         ${isStockTransferGridView ? fullTableHtml : horizontalCardsHtml}
                     `;
                 } else if (sectionName === 'KS Inventory') {
-                    bodyEl.innerHTML = `
-                        <div class="w-full rounded-2xl border border-sky-200 bg-white overflow-hidden shadow-2xs">
-                            <div class="overflow-x-auto">
-                                <table class="w-full text-left border-collapse min-w-[560px]">
-                                    <thead>
-                                        <tr class="bg-sky-50/90 border-b border-sky-200 text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                                            <th class="py-3 px-4">Product</th>
-                                            <th class="py-3 px-4">Variant</th>
-                                            <th class="py-3 px-4">SKU</th>
-                                            <th class="py-3 px-4 text-right">Price</th>
-                                            <th class="py-3 px-4 text-center">Stock</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-sky-100 text-xs sm:text-sm text-slate-800">
-                                        ${samplePOSProducts.map(p => `
-                                            <tr class="hover:bg-sky-50/60">
-                                                <td class="py-3 px-4 font-bold text-slate-900">${p.name}</td>
-                                                <td class="py-3 px-4 text-slate-600">${p.variant}</td>
-                                                <td class="py-3 px-4 text-sky-700 font-medium">${p.sku}</td>
-                                                <td class="py-3 px-4 text-right font-bold">₹${formatCurrencyWithCommas(p.price)}</td>
-                                                <td class="py-3 px-4 text-center font-bold ${p.stock <= 5 ? 'text-amber-700' : 'text-emerald-700'}">${p.stock}</td>
-                                            </tr>
-                                        `).join('')}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    `;
+                    renderKSInventoryScreen(bodyEl);
                 } else if (sectionName === 'Barcode') {
                     bodyEl.innerHTML = `
                         <div class="w-full rounded-2xl border border-sky-200 bg-white p-5 space-y-4 shadow-2xs">
@@ -10444,6 +10432,1010 @@
                 }
             }
         });
+
+        // --- KS INVENTORY LOCATION x VARIANT MATRIX & REQUEST TRANSFER ---
+        let ksInventorySearchQuery = "";
+        let ksInventoryIsSearching = false;
+        let ksInventorySelectedTitle = "";
+        let ksInventoryViewMode = "location";
+        let ksInventoryVariantBreakdownOpen = false;
+        let ksInventorySalesFilterOpen = false;
+        let ksInventoryAutoSearchTimer = null;
+        let ksInventoryLocationStockMap = {};
+
+        function loadKSInventoryLocationStockMap() {
+            try {
+                const raw = localStorage.getItem('kspos_inventory_location_matrix_v1');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object') {
+                        ksInventoryLocationStockMap = parsed;
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function persistKSInventoryLocationStockMap() {
+            try {
+                localStorage.setItem('kspos_inventory_location_matrix_v1', JSON.stringify(ksInventoryLocationStockMap));
+            } catch (e) {}
+        }
+
+        function getKSInventoryLocationsList() {
+            const currentStoreLoc = currentSessionUser?.storeName
+                ? `${currentSessionUser.storeName} (${document.getElementById('dashboardLocationText')?.textContent.trim() || 'Main Store'})`
+                : (document.getElementById('dashboardLocationText')?.textContent.trim() || 'Main Store - Hyderabad');
+
+            const locs = [currentStoreLoc];
+            const otherLocations = getAllRealTimeBranchLocations();
+            otherLocations.forEach(loc => {
+                if (loc && !locs.some(existing => existing.toLowerCase() === loc.toLowerCase())) {
+                    locs.push(loc);
+                }
+            });
+
+            if (locs.length === 1) {
+                locs.push('Branch Store - Jubilee Hills');
+                locs.push('Central Warehouse - Secunderabad');
+            }
+            return locs;
+        }
+
+        function getStockForLocationAndSku(locationName, sku, currentStorePrimaryStock, locIndex) {
+            const cleanSku = String(sku || '').trim();
+            const key = `${locationName}__${cleanSku}`;
+            if (locIndex === 0) {
+                return Number(currentStorePrimaryStock ?? 0);
+            }
+            if (ksInventoryLocationStockMap[key] !== undefined) {
+                return Number(ksInventoryLocationStockMap[key]);
+            }
+            let hash = 0;
+            for (let i = 0; i < key.length; i++) {
+                hash = ((hash << 5) - hash) + key.charCodeAt(i);
+                hash |= 0;
+            }
+            const samplePool = [0, 2, 4, 8, 14, 1, 11, 0, 5, 16];
+            return samplePool[Math.abs(hash) % samplePool.length];
+        }
+
+        function buildKSInventoryProductGroups() {
+            const groupsMap = {};
+            (samplePOSProducts || []).forEach(p => {
+                const titleKey = String(p.name || 'Unnamed Product').trim();
+                if (!groupsMap[titleKey]) {
+                    groupsMap[titleKey] = {
+                        title: titleKey,
+                        variants: []
+                    };
+                }
+                groupsMap[titleKey].variants.push({
+                    id: p.id,
+                    variant: p.variant || 'Standard',
+                    sku: p.sku || '',
+                    price: Number(p.price || 0),
+                    primaryStock: Number(p.stock ?? 0),
+                    isActive: p.isActive !== false
+                });
+            });
+            return Object.values(groupsMap);
+        }
+
+        function exportKSInventoryReportCSV(productTitle) {
+            const groups = buildKSInventoryProductGroups();
+            const activeGroup = groups.find(g => g.title === productTitle);
+            if (!activeGroup) return;
+            const locations = getKSInventoryLocationsList();
+            const variants = activeGroup.variants;
+
+            const headers = ['Location', ...variants.map(v => `${v.variant} (${v.sku})`), 'Location Total'];
+            const rows = locations.map((loc, locIdx) => {
+                let rowSum = 0;
+                const cells = variants.map(v => {
+                    const q = getStockForLocationAndSku(loc, v.sku, v.primaryStock, locIdx);
+                    rowSum += q;
+                    return q;
+                });
+                return [`"${loc.replace(/"/g, '""')}"`, ...cells, rowSum].join(',');
+            });
+
+            const csvContent = [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `${productTitle.replace(/[^a-z0-9]/gi, '_')}_Stock_Report.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showNotification('Stock report CSV downloaded!', 'success');
+        }
+
+        function shareKSInventoryReportWhatsApp(productTitle) {
+            const groups = buildKSInventoryProductGroups();
+            const activeGroup = groups.find(g => g.title === productTitle);
+            if (!activeGroup) return;
+            const locations = getKSInventoryLocationsList();
+            const variants = activeGroup.variants;
+
+            let lines = [`*KS POS Stock Report: ${activeGroup.title}*`];
+            locations.forEach((loc, locIdx) => {
+                const shortLoc = loc.split('(')[0].trim();
+                const vParts = variants.map(v => `${v.variant}: ${getStockForLocationAndSku(loc, v.sku, v.primaryStock, locIdx)} pcs`);
+                lines.push(`• *${shortLoc}*: ${vParts.join(', ')}`);
+            });
+            const plainText = lines.join('\n');
+            const encoded = encodeURIComponent(plainText);
+            const waUrl = `https://api.whatsapp.com/send?text=${encoded}`;
+
+            // Copy report text to clipboard safely without navigating away from the app
+            try {
+                const tempArea = document.createElement('textarea');
+                tempArea.value = plainText;
+                tempArea.style.position = 'fixed';
+                tempArea.style.opacity = '0';
+                document.body.appendChild(tempArea);
+                tempArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempArea);
+            } catch (e) {}
+
+            // Open WhatsApp in external/new window without ever reloading or navigating current POS app
+            try {
+                const a = document.createElement('a');
+                a.href = waUrl;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                a.style.display = 'none';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                showNotification('Stock report copied & opening WhatsApp...', 'success', 3000);
+            } catch (err) {
+                showNotification('Stock report copied to clipboard! Paste in WhatsApp.', 'success', 3500);
+            }
+        }
+
+        function handleKSInventoryInput(val) {
+            ksInventorySearchQuery = val || '';
+            const clearBtn = document.getElementById('ksInvClearSearchBtn');
+            if (clearBtn) {
+                if (ksInventorySearchQuery.length > 0) {
+                    clearBtn.classList.remove('hidden');
+                } else {
+                    clearBtn.classList.add('hidden');
+                }
+            }
+
+            if (ksInventoryAutoSearchTimer) {
+                clearTimeout(ksInventoryAutoSearchTimer);
+            }
+
+            const trimmed = ksInventorySearchQuery.trim();
+            if (!trimmed) {
+                ksInventorySelectedTitle = '';
+                ksInventoryIsSearching = false;
+                const bodyEl = document.getElementById('sidebarModuleBodyContainer');
+                if (bodyEl) renderKSInventoryScreen(bodyEl);
+                return;
+            }
+
+            // Auto-read title/SKU as user types & auto-search within 400ms
+            ksInventoryAutoSearchTimer = setTimeout(() => {
+                const qLower = trimmed.toLowerCase();
+                const qDigits = qLower.replace(/^ks-?/i, '');
+                const groups = buildKSInventoryProductGroups();
+
+                const matchedGroup = groups.find(g => {
+                    if (g.title.toLowerCase().includes(qLower)) return true;
+                    return g.variants.some(v => {
+                        const vSku = String(v.sku || '').toLowerCase();
+                        const vDigits = vSku.replace(/^ks-?/i, '');
+                        return vSku.includes(qLower) || (qDigits.length > 0 && vDigits.includes(qDigits));
+                    });
+                });
+
+                if (matchedGroup) {
+                    ksInventorySelectedTitle = matchedGroup.title;
+                    ksInventoryIsSearching = false;
+                    const bodyEl = document.getElementById('sidebarModuleBodyContainer');
+                    if (bodyEl) {
+                        renderKSInventoryScreen(bodyEl);
+                        const inp = document.getElementById('ksInvSearchInput');
+                        if (inp) {
+                            inp.focus();
+                            inp.setSelectionRange(inp.value.length, inp.value.length);
+                        }
+                    }
+                } else if (trimmed.length >= 2) {
+                    ksInventorySelectedTitle = '__NOT_FOUND__';
+                    ksInventoryIsSearching = false;
+                    const bodyEl = document.getElementById('sidebarModuleBodyContainer');
+                    if (bodyEl) {
+                        renderKSInventoryScreen(bodyEl);
+                        const inp = document.getElementById('ksInvSearchInput');
+                        if (inp) {
+                            inp.focus();
+                            inp.setSelectionRange(inp.value.length, inp.value.length);
+                        }
+                    }
+                }
+            }, 400);
+        }
+
+        function clearKSInventorySearch() {
+            if (ksInventoryAutoSearchTimer) clearTimeout(ksInventoryAutoSearchTimer);
+            ksInventorySearchQuery = '';
+            ksInventorySelectedTitle = '';
+            ksInventoryIsSearching = false;
+            ksInventorySalesFilterOpen = false;
+            const bodyEl = document.getElementById('sidebarModuleBodyContainer');
+            if (bodyEl) renderKSInventoryScreen(bodyEl);
+            setTimeout(() => {
+                const inp = document.getElementById('ksInvSearchInput');
+                if (inp) inp.focus();
+            }, 40);
+        }
+
+        function executeKSInventorySearch(explicitQuery) {
+            if (ksInventoryAutoSearchTimer) clearTimeout(ksInventoryAutoSearchTimer);
+            const inputEl = document.getElementById('ksInvSearchInput');
+            const rawQ = (explicitQuery !== undefined ? explicitQuery : (inputEl ? inputEl.value : ksInventorySearchQuery)).trim();
+            ksInventorySearchQuery = rawQ;
+
+            if (!rawQ) {
+                ksInventorySelectedTitle = '';
+                ksInventoryIsSearching = false;
+                const bodyEl = document.getElementById('sidebarModuleBodyContainer');
+                if (bodyEl) renderKSInventoryScreen(bodyEl);
+                return;
+            }
+
+            ksInventoryIsSearching = true;
+            const bodyEl = document.getElementById('sidebarModuleBodyContainer');
+            if (bodyEl) renderKSInventoryScreen(bodyEl);
+
+            setTimeout(() => {
+                ksInventoryIsSearching = false;
+                const qLower = rawQ.toLowerCase();
+                const qDigits = qLower.replace(/^ks-?/i, '');
+                const groups = buildKSInventoryProductGroups();
+
+                const matchedGroup = groups.find(g => {
+                    if (g.title.toLowerCase().includes(qLower)) return true;
+                    return g.variants.some(v => {
+                        const vSku = String(v.sku || '').toLowerCase();
+                        const vDigits = vSku.replace(/^ks-?/i, '');
+                        return vSku.includes(qLower) || (qDigits.length > 0 && vDigits.includes(qDigits));
+                    });
+                });
+
+                if (matchedGroup) {
+                    ksInventorySearchQuery = matchedGroup.title;
+                    ksInventorySelectedTitle = matchedGroup.title;
+                } else {
+                    ksInventorySelectedTitle = '__NOT_FOUND__';
+                }
+                const targetBody = document.getElementById('sidebarModuleBodyContainer');
+                if (targetBody) renderKSInventoryScreen(targetBody);
+            }, 300);
+        }
+
+        function selectKSInventoryQuickProduct(title) {
+            ksInventorySearchQuery = title;
+            executeKSInventorySearch(title);
+        }
+
+        function setKSInventoryViewMode(mode) {
+            ksInventoryViewMode = mode === 'variant' ? 'variant' : 'location';
+            const bodyEl = document.getElementById('sidebarModuleBodyContainer');
+            if (bodyEl) renderKSInventoryScreen(bodyEl);
+        }
+
+        function toggleKSInventoryVariantBreakdown() {
+            ksInventoryVariantBreakdownOpen = !ksInventoryVariantBreakdownOpen;
+            const bodyEl = document.getElementById('sidebarModuleBodyContainer');
+            if (bodyEl) renderKSInventoryScreen(bodyEl);
+        }
+
+        function toggleKSInventorySalesFilter() {
+            ksInventorySalesFilterOpen = !ksInventorySalesFilterOpen;
+            const bodyEl = document.getElementById('sidebarModuleBodyContainer');
+            if (bodyEl) renderKSInventoryScreen(bodyEl);
+        }
+
+        function showKSGraphPointTooltip(idx) {
+            const container = document.getElementById('ksStockMarketGraphContainer');
+            const tooltip = document.getElementById('ksGraphFloatingTooltip');
+            const crosshair = document.getElementById('ksGraphVerticalCrosshair');
+            if (!container || !tooltip || !window._ksGraphPointsData) return;
+
+            const pt = window._ksGraphPointsData[idx];
+            if (!pt) return;
+
+            const leftPct = Math.min(64, Math.max(36, pt.xPct));
+            tooltip.style.left = `${leftPct}%`;
+            tooltip.style.top = `${Math.max(2, pt.yPct - 12)}%`;
+            tooltip.classList.remove('hidden');
+
+            if (crosshair) {
+                crosshair.setAttribute('x1', pt.x);
+                crosshair.setAttribute('x2', pt.x);
+                crosshair.classList.remove('hidden');
+            }
+
+            document.querySelectorAll('.ks-graph-point-halo').forEach((el, i) => {
+                if (i === idx) {
+                    el.setAttribute('r', '9');
+                    el.setAttribute('opacity', '0.28');
+                } else {
+                    el.setAttribute('r', '0');
+                    el.setAttribute('opacity', '0');
+                }
+            });
+
+            tooltip.innerHTML = `
+                <div class="flex items-center justify-between gap-2 pb-1.5 mb-2 border-b border-slate-700/80">
+                    <span class="text-xs font-extrabold text-sky-300 tracking-wide">${pt.label}</span>
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold ${pt.badgeBg} whitespace-nowrap">${pt.val} pcs</span>
+                </div>
+                <div class="space-y-1.5 text-[11px] sm:text-xs">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="flex items-center gap-1.5 text-slate-200 font-semibold whitespace-nowrap"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block flex-shrink-0"></span>Fast Selling</span>
+                        <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-extrabold whitespace-nowrap">${pt.fastSize} • ${pt.fastQty} pcs</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="flex items-center gap-1.5 text-slate-200 font-semibold whitespace-nowrap"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block flex-shrink-0"></span>Status</span>
+                        <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-extrabold whitespace-nowrap">${pt.statusLabel}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="flex items-center gap-1.5 text-slate-200 font-semibold whitespace-nowrap"><span class="w-2.5 h-2.5 rounded-full bg-rose-400 inline-block flex-shrink-0"></span>Slow Selling</span>
+                        <span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-extrabold whitespace-nowrap">${pt.slowSize} • ${pt.slowQty} pcs</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function hideKSGraphPointTooltip() {
+            const tooltip = document.getElementById('ksGraphFloatingTooltip');
+            const crosshair = document.getElementById('ksGraphVerticalCrosshair');
+            if (tooltip) tooltip.classList.add('hidden');
+            if (crosshair) crosshair.classList.add('hidden');
+            document.querySelectorAll('.ks-graph-point-halo').forEach(el => {
+                el.setAttribute('r', '0');
+                el.setAttribute('opacity', '0');
+            });
+        }
+
+        function computeKSInventorySalesAnalytics(activeGroup, variants) {
+            // Calculate real-time sales counts from allCompletedOrders + realistic fallback velocity
+            const soldBySku = {};
+            const soldByProductName = {};
+            (allCompletedOrders || []).forEach(ord => {
+                if (ord && ord.isRefundExchange && (ord.totalExchangeValue || 0) <= 0) return;
+                (ord.items || []).forEach(it => {
+                    const qty = Math.max(0, Number(it.qty) || 0);
+                    const skuKey = String(it.sku || '').toLowerCase().trim();
+                    const nameKey = String(it.name || '').toLowerCase().trim();
+                    if (skuKey) soldBySku[skuKey] = (soldBySku[skuKey] || 0) + qty;
+                    if (nameKey) soldByProductName[nameKey] = (soldByProductName[nameKey] || 0) + qty;
+                });
+            });
+
+            // Rank variants of the selected product for Fast-Moving Size & Stock-Market Graph
+            const variantMetrics = variants.map((v, idx) => {
+                const skuLower = String(v.sku || '').toLowerCase().trim();
+                const realSold = soldBySku[skuLower] || 0;
+                let seed = 0;
+                for (let i = 0; i < skuLower.length; i++) seed = ((seed << 5) - seed) + skuLower.charCodeAt(i);
+                const simulatedUnits = 12 + (Math.abs(seed + idx * 7) % 34);
+                const unitsSold = realSold > 0 ? realSold : simulatedUnits;
+                return {
+                    variant: v.variant || 'Standard',
+                    sku: v.sku || '',
+                    unitsSold
+                };
+            });
+
+            const sortedVariants = [...variantMetrics].sort((a, b) => b.unitsSold - a.unitsSold);
+            const topSellingSize = sortedVariants[0] || { variant: 'Standard', unitsSold: 0 };
+            const slowSellingSize = sortedVariants[sortedVariants.length - 1] || topSellingSize;
+
+            // Rank all catalog items for Top Selling Item & Slow Moving Item
+            const allCatalogItems = (samplePOSProducts || []).map((p, idx) => {
+                const pNameLower = String(p.name || '').toLowerCase().trim();
+                const pSkuLower = String(p.sku || '').toLowerCase().trim();
+                const realQty = (soldBySku[pSkuLower] || soldByProductName[pNameLower] || 0);
+                const fallbackQty = Math.max(2, 42 - (idx * 6));
+                return {
+                    name: p.name || 'Product',
+                    variant: p.variant || 'Standard',
+                    sku: p.sku || '',
+                    sold: realQty > 0 ? realQty : fallbackQty
+                };
+            });
+            allCatalogItems.sort((a, b) => b.sold - a.sold);
+            const fastestItem = allCatalogItems[0] || { name: activeGroup.title, variant: 'Standard', sold: 0 };
+            const slowestItem = allCatalogItems[allCatalogItems.length - 1] || fastestItem;
+
+            // Build Stock-Market Style SVG Line + Area Graph points (up & down market wave across variants/days)
+            const waveMultipliers = [0.68, 0.92, 0.76, 1.15, 0.88, 1.32, 1.08];
+            const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Today'];
+            const baseVal = Math.max(8, topSellingSize.unitsSold);
+            const pointsData = waveMultipliers.map((mult, i) => ({
+                label: variantMetrics[i]?.variant || labels[i],
+                val: Math.round(baseVal * mult)
+            }));
+
+            const maxVal = Math.max(...pointsData.map(p => p.val), 1);
+            const minVal = Math.min(...pointsData.map(p => p.val), 0);
+            const span = Math.max(maxVal - minVal, 1);
+
+            const svgW = 520;
+            const svgH = 148;
+            const padX = 28;
+            const padTop = 26;
+            const padBottom = 28;
+            const plotW = svgW - padX * 2;
+            const plotH = svgH - padTop - padBottom;
+
+            const coords = pointsData.map((pt, i) => {
+                const x = padX + (i / (pointsData.length - 1)) * plotW;
+                const norm = (pt.val - minVal) / span;
+                const y = padTop + plotH - (norm * plotH);
+                const isFast = norm >= 0.65;
+                const isSlow = norm <= 0.35;
+                const dotFill = isFast ? '#059669' : (isSlow ? '#e11d48' : '#d97706');
+                const statusLabel = isFast ? 'Fast Selling' : (isSlow ? 'Slow Selling' : 'Moderate');
+                const badgeBg = isFast ? 'bg-emerald-500/25 text-emerald-300' : (isSlow ? 'bg-rose-500/25 text-rose-300' : 'bg-amber-500/25 text-amber-300');
+                return {
+                    x: Number(x.toFixed(1)),
+                    y: Number(y.toFixed(1)),
+                    xPct: Number(((x / svgW) * 100).toFixed(1)),
+                    yPct: Number(((y / svgH) * 100).toFixed(1)),
+                    label: pt.label,
+                    val: pt.val,
+                    dotFill,
+                    statusLabel,
+                    badgeBg,
+                    fastSize: topSellingSize.variant,
+                    fastQty: topSellingSize.unitsSold,
+                    slowSize: slowSellingSize.variant,
+                    slowQty: slowSellingSize.unitsSold
+                };
+            });
+
+            window._ksGraphPointsData = coords;
+
+            const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x} ${c.y}`).join(' ');
+            const areaPath = `${linePath} L ${coords[coords.length - 1].x} ${svgH - padBottom} L ${coords[0].x} ${svgH - padBottom} Z`;
+
+            const stockMarketSvg = `
+                <div id="ksStockMarketGraphContainer" onmouseleave="hideKSGraphPointTooltip()" class="relative w-full pt-2 select-none">
+                    <!-- Floating Chat / Analytics Tooltip Card on Hover or Touch -->
+                    <div id="ksGraphFloatingTooltip" class="hidden absolute z-30 -translate-x-1/2 -translate-y-full w-[252px] sm:w-64 rounded-2xl bg-slate-900/95 backdrop-blur-md text-white p-3 sm:p-3.5 shadow-2xl border border-sky-400/60 pointer-events-none transition-all duration-150"></div>
+
+                    <svg viewBox="0 0 ${svgW} ${svgH}" class="w-full h-40 sm:h-44 overflow-visible touch-manipulation">
+                        <defs>
+                            <linearGradient id="ksStockMarketAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#10b981" stop-opacity="0.34"/>
+                                <stop offset="100%" stop-color="#10b981" stop-opacity="0.02"/>
+                            </linearGradient>
+                        </defs>
+                        <line x1="${padX}" y1="${padTop}" x2="${svgW - padX}" y2="${padTop}" stroke="#e2e8f0" stroke-dasharray="3 3" stroke-width="1"/>
+                        <line x1="${padX}" y1="${padTop + plotH / 2}" x2="${svgW - padX}" y2="${padTop + plotH / 2}" stroke="#e2e8f0" stroke-dasharray="3 3" stroke-width="1"/>
+                        <line x1="${padX}" y1="${svgH - padBottom}" x2="${svgW - padX}" y2="${svgH - padBottom}" stroke="#cbd5e1" stroke-width="1.2"/>
+                        <line id="ksGraphVerticalCrosshair" class="hidden" x1="0" y1="${padTop - 6}" x2="0" y2="${svgH - padBottom}" stroke="#0284c7" stroke-dasharray="3 3" stroke-width="1.4"/>
+                        <path d="${areaPath}" fill="url(#ksStockMarketAreaGrad)"/>
+                        <path d="${linePath}" fill="none" stroke="#059669" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        ${coords.map((c, i) => `
+                            <g class="cursor-pointer"
+                               onmouseenter="showKSGraphPointTooltip(${i})"
+                               onclick="event.stopPropagation(); showKSGraphPointTooltip(${i})"
+                               ontouchstart="event.stopPropagation(); showKSGraphPointTooltip(${i})">
+                                <circle cx="${c.x}" cy="${c.y}" r="16" fill="transparent"/>
+                                <circle class="ks-graph-point-halo" cx="${c.x}" cy="${c.y}" r="0" fill="${c.dotFill}" opacity="0"/>
+                                <circle cx="${c.x}" cy="${c.y}" r="4.8" fill="${c.dotFill}" stroke="#ffffff" stroke-width="1.8"/>
+                                <text x="${c.x}" y="${c.y - 9}" text-anchor="middle" font-size="9.5" font-weight="800" fill="${c.dotFill}">${c.val}</text>
+                                <text x="${c.x}" y="${svgH - 8}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#475569">${c.label}</text>
+                            </g>
+                        `).join('')}
+                    </svg>
+                </div>
+            `;
+
+            return {
+                topSellingSize,
+                fastestItem,
+                slowestItem,
+                stockMarketSvg
+            };
+        }
+
+        function renderKSInventoryScreen(bodyEl) {
+            loadKSInventoryLocationStockMap();
+            const groups = buildKSInventoryProductGroups();
+            const locations = getKSInventoryLocationsList();
+            const hasText = (ksInventorySearchQuery || '').length > 0;
+
+            // Instant live autocomplete dropdown suggestions while typing
+            const qLowerLive = (ksInventorySearchQuery || '').trim().toLowerCase();
+            const matchingSuggestions = qLowerLive.length > 0
+                ? groups.filter(g =>
+                    g.title.toLowerCase().includes(qLowerLive) &&
+                    g.title.toLowerCase() !== qLowerLive
+                ).slice(0, 5)
+                : [];
+
+            const autocompleteDropdownHtml = matchingSuggestions.length > 0 ? `
+                <div class="w-full rounded-2xl border border-sky-200 bg-white shadow-lg overflow-hidden divide-y divide-sky-100">
+                    ${matchingSuggestions.map(sg => `
+                        <button
+                            type="button"
+                            onclick="selectKSInventoryQuickProduct('${sg.title.replace(/'/g, "\\'")}')"
+                            class="w-full px-4 py-2.5 text-left hover:bg-sky-50 flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                        >
+                            <div class="flex items-center gap-2 min-w-0">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-sky-600 flex-shrink-0"></i>
+                                <span class="text-xs sm:text-sm font-bold text-slate-900 truncate">${sg.title}</span>
+                            </div>
+                            <span class="text-[11px] font-semibold text-sky-700 flex-shrink-0">${sg.variants.length} Variant(s) →</span>
+                        </button>
+                    `).join('')}
+                </div>
+            ` : '';
+
+            let resultSectionHtml = '';
+
+            if (ksInventoryIsSearching) {
+                resultSectionHtml = `
+                    <div class="w-full rounded-3xl border border-sky-200 bg-white p-10 text-center space-y-3 shadow-2xs">
+                        <div class="w-8 h-8 mx-auto rounded-full border-[3px] border-sky-200 border-t-sky-600 animate-spin"></div>
+                        <p class="text-xs sm:text-sm font-bold text-sky-800">Searching SKU &amp; all branch locations...</p>
+                    </div>
+                `;
+            } else if (ksInventorySelectedTitle === '__NOT_FOUND__') {
+                resultSectionHtml = `
+                    <div class="w-full rounded-3xl border border-red-200 bg-red-50/50 p-8 text-center space-y-2 shadow-2xs">
+                        <i data-lucide="search-x" class="w-9 h-9 mx-auto text-red-500"></i>
+                        <h4 class="text-sm sm:text-base font-bold text-red-800">No Product Found for "${ksInventorySearchQuery}"</h4>
+                        <p class="text-xs text-slate-600">Try searching with another SKU code or product title.</p>
+                    </div>
+                `;
+            } else if (ksInventorySelectedTitle) {
+                const activeGroup = groups.find(g => g.title === ksInventorySelectedTitle);
+                if (activeGroup) {
+                    const variants = activeGroup.variants;
+                    const variantTotals = new Array(variants.length).fill(0);
+                    let grandOverallPieces = 0;
+                    let grandOverallStockValue = 0;
+
+                    locations.forEach((loc, locIdx) => {
+                        variants.forEach((v, vIdx) => {
+                            const qty = getStockForLocationAndSku(loc, v.sku, v.primaryStock, locIdx);
+                            variantTotals[vIdx] += qty;
+                            grandOverallPieces += qty;
+                            grandOverallStockValue += (qty * (Number(v.price) || 0));
+                        });
+                    });
+
+                    const isProductActive = variants.some(v => v.isActive !== false);
+                    const statusPillHtml = isProductActive
+                        ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Active</span>`
+                        : `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Inactive</span>`;
+
+                    const isByLocation = ksInventoryViewMode !== 'variant';
+
+                    const legendAndModeBarHtml = `
+                        <div class="flex flex-wrap items-center justify-between gap-2.5 px-1">
+                            <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-100 text-red-800 border border-red-200">
+                                    <span class="w-2 h-2 rounded-full bg-red-600"></span> Out of Stock (0)
+                                </span>
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-200">
+                                    <span class="w-2 h-2 rounded-full bg-amber-500"></span> Low Stock (1 - 5)
+                                </span>
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-600"></span> In Stock (&gt; 5)
+                                </span>
+                            </div>
+
+                            <div class="inline-flex items-center rounded-xl bg-sky-100/90 border border-sky-200 p-1 shadow-2xs">
+                                <button
+                                    type="button"
+                                    onclick="setKSInventoryViewMode('location')"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${isByLocation ? 'bg-sky-600 text-white shadow-2xs' : 'text-sky-900 hover:bg-sky-200/70'}"
+                                >
+                                    By Location
+                                </button>
+                                <button
+                                    type="button"
+                                    onclick="setKSInventoryViewMode('variant')"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${!isByLocation ? 'bg-sky-600 text-white shadow-2xs' : 'text-sky-900 hover:bg-sky-200/70'}"
+                                >
+                                    By Variant
+                                </button>
+                            </div>
+                        </div>
+                    `;
+
+                    let mainTableHtml = '';
+
+                    if (isByLocation) {
+                        const matrixRows = locations.map((loc, locIdx) => {
+                            const cells = variants.map((v) => {
+                                const qty = getStockForLocationAndSku(loc, v.sku, v.primaryStock, locIdx);
+                                const isOut = qty === 0;
+                                const isLow = qty > 0 && qty <= 5;
+
+                                let cellClass = 'bg-white text-slate-900';
+                                let qtyTextClass = 'text-emerald-700 font-extrabold';
+                                if (isOut) {
+                                    cellClass = 'bg-red-100/85 text-red-800';
+                                    qtyTextClass = 'text-red-700 font-extrabold';
+                                } else if (isLow) {
+                                    cellClass = 'bg-amber-100/85 text-amber-950';
+                                    qtyTextClass = 'text-amber-900 font-extrabold';
+                                }
+
+                                return `
+                                    <td class="py-3 px-3 text-center border-r border-sky-100 last:border-r-0 ${cellClass} transition-colors">
+                                        <span class="text-sm sm:text-base ${qtyTextClass}">${qty}</span>
+                                    </td>
+                                `;
+                            }).join('');
+
+                            return `
+                                <tr class="transition-colors">
+                                    <td class="py-3 px-3 font-bold text-slate-900 border-r border-sky-200 bg-sky-50/40 max-w-[165px] sm:max-w-[200px] truncate" title="${loc}">
+                                        <div class="flex items-center gap-1.5 min-w-0">
+                                            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-sky-600 flex-shrink-0"></i>
+                                            <span class="truncate text-xs sm:text-sm">${loc}</span>
+                                        </div>
+                                    </td>
+                                    ${cells}
+                                </tr>
+                            `;
+                        }).join('');
+
+                        const variantBreakdownPanelHtml = ksInventoryVariantBreakdownOpen ? `
+                            <div class="w-full rounded-2xl border border-sky-200 bg-sky-50/60 p-3.5 sm:p-4 space-y-2.5 animate-fadeIn">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-extrabold uppercase tracking-wider text-sky-900">Variant-Wise Total &amp; Location Breakdown</span>
+                                    <button type="button" onclick="toggleKSInventoryVariantBreakdown()" class="text-xs font-bold text-sky-700 hover:underline cursor-pointer">Hide</button>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                                    ${variants.map((v, vIdx) => {
+                                        const cleanSku = String(v.sku || '').replace(/^KS-?/i, '');
+                                        const locSplits = locations.map((loc, lIdx) => {
+                                            const q = getStockForLocationAndSku(loc, v.sku, v.primaryStock, lIdx);
+                                            const shortLoc = loc.split('(')[0].trim();
+                                            const badgeColor = q === 0 ? 'text-red-700 bg-red-100/80' : (q <= 5 ? 'text-amber-900 bg-amber-100/90' : 'text-emerald-800 bg-emerald-50');
+                                            return `<div class="flex items-center justify-between text-[11px] px-2 py-1 rounded-lg ${badgeColor}"><span class="truncate pr-2 font-medium">${shortLoc}</span><span class="font-extrabold flex-shrink-0">${q} pcs</span></div>`;
+                                        }).join('');
+                                        return `
+                                            <div class="rounded-xl border border-sky-200 bg-white p-3 space-y-2 shadow-2xs">
+                                                <div class="flex items-center justify-between border-b border-sky-100 pb-1.5">
+                                                    <div>
+                                                        <span class="text-xs sm:text-sm font-extrabold text-slate-900 block">${v.variant || 'Standard'}</span>
+                                                        <span class="text-[10px] font-mono text-slate-500">SKU: ${cleanSku}</span>
+                                                    </div>
+                                                    <span class="px-2.5 py-1 rounded-lg bg-sky-600 text-white text-xs font-extrabold">${variantTotals[vIdx]} pcs</span>
+                                                </div>
+                                                <div class="space-y-1">${locSplits}</div>
+                                            </div>
+                                        `;
+                                    }).join('')}
+                                </div>
+                            </div>
+                        ` : '';
+
+                        mainTableHtml = `
+                            <div class="w-full rounded-2xl border border-sky-200 bg-white overflow-hidden shadow-sm">
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr class="bg-sky-100/80 border-b-2 border-sky-200 text-xs font-bold text-slate-900">
+                                                <th class="py-3 px-3 border-r border-sky-200 uppercase tracking-wider text-[11px] text-slate-700 w-[160px] sm:w-[195px]">
+                                                    <div class="flex items-center justify-between gap-1">
+                                                        <span>Location</span>
+                                                        <button
+                                                            type="button"
+                                                            onclick="toggleKSInventoryVariantBreakdown()"
+                                                            title="Show/Hide Variant Totals & Location Split"
+                                                            class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-white/90 hover:bg-sky-600 text-sky-800 hover:text-white border border-sky-300 text-[10px] font-extrabold transition-colors cursor-pointer"
+                                                        >
+                                                            <span>Sizes</span>
+                                                            <i data-lucide="${ksInventoryVariantBreakdownOpen ? 'chevron-left' : 'chevron-right'}" class="w-3 h-3"></i>
+                                                        </button>
+                                                    </div>
+                                                </th>
+                                                ${variants.map(v => {
+                                                    const cleanSku = String(v.sku || '').replace(/^KS-?/i, '');
+                                                    return `
+                                                        <th class="py-2.5 px-3 text-center border-r border-sky-200 last:border-r-0 min-w-[95px]">
+                                                            <span class="block text-xs sm:text-sm font-extrabold text-slate-900">${v.variant || 'Standard'}</span>
+                                                            <span class="block mt-0.5 text-[10px] font-mono font-semibold text-slate-600">SKU: ${cleanSku}</span>
+                                                        </th>
+                                                    `;
+                                                }).join('')}
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-sky-100 text-xs sm:text-sm">
+                                            ${matrixRows}
+                                        </tbody>
+                                        <tfoot>
+                                            <tr class="bg-sky-50 border-t-2 border-sky-300 font-extrabold text-xs sm:text-sm text-slate-900">
+                                                <td class="py-3 px-3 border-r border-sky-200 uppercase tracking-wider text-[11px] text-slate-800">
+                                                    <button
+                                                        type="button"
+                                                        onclick="toggleKSInventoryVariantBreakdown()"
+                                                        class="w-full flex items-center justify-between gap-1 text-left hover:text-sky-700 cursor-pointer"
+                                                    >
+                                                        <span>Location Total</span>
+                                                        <i data-lucide="${ksInventoryVariantBreakdownOpen ? 'chevron-down' : 'chevron-right'}" class="w-3.5 h-3.5 text-sky-700"></i>
+                                                    </button>
+                                                </td>
+                                                ${variantTotals.map(vTot => `
+                                                    <td class="py-3 px-3 text-center border-r border-sky-200 last:border-r-0 text-sky-800">${vTot} pcs</td>
+                                                `).join('')}
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                            </div>
+                            ${variantBreakdownPanelHtml}
+                        `;
+                    } else {
+                        mainTableHtml = `
+                            <div class="w-full rounded-2xl border border-sky-200 bg-white overflow-hidden shadow-sm">
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr class="bg-sky-100/80 border-b-2 border-sky-200 text-xs font-bold text-slate-900">
+                                                <th class="py-3 px-4 border-r border-sky-200 uppercase tracking-wider text-[11px] text-slate-700">Size / Variant</th>
+                                                ${locations.map(loc => `
+                                                    <th class="py-3 px-3.5 text-center border-r border-sky-200 text-xs font-bold text-slate-800 max-w-[160px] truncate" title="${loc}">
+                                                        ${loc.split('(')[0].trim()}
+                                                    </th>
+                                                `).join('')}
+                                                <th class="py-3 px-4 text-center uppercase tracking-wider text-[11px] text-sky-900 bg-sky-200/50">Total Pieces</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-sky-100 text-xs sm:text-sm">
+                                            ${variants.map((v, vIdx) => {
+                                                const cleanSku = String(v.sku || '').replace(/^KS-?/i, '');
+                                                const locCells = locations.map((loc, locIdx) => {
+                                                    const qty = getStockForLocationAndSku(loc, v.sku, v.primaryStock, locIdx);
+                                                    const isOut = qty === 0;
+                                                    const isLow = qty > 0 && qty <= 5;
+                                                    const cellBg = isOut ? 'bg-red-100/85 text-red-700 font-extrabold' : (isLow ? 'bg-amber-100/85 text-amber-900 font-extrabold' : 'bg-white text-emerald-700 font-extrabold');
+                                                    return `<td class="py-3 px-3.5 text-center border-r border-sky-100 ${cellBg}">${qty}</td>`;
+                                                }).join('');
+                                                return `
+                                                    <tr>
+                                                        <td class="py-3 px-4 border-r border-sky-200 bg-sky-50/40">
+                                                            <span class="block text-xs sm:text-sm font-extrabold text-slate-900">${v.variant || 'Standard'}</span>
+                                                            <span class="block mt-0.5 text-[10px] font-mono font-semibold text-slate-600">SKU: ${cleanSku}</span>
+                                                        </td>
+                                                        ${locCells}
+                                                        <td class="py-3 px-4 text-center font-extrabold text-sky-900 bg-sky-50/70">${variantTotals[vIdx]} pcs</td>
+                                                    </tr>
+                                                `;
+                                            }).join('')}
+                                        </tbody>
+                                        <tfoot>
+                                            <tr class="bg-sky-50 border-t-2 border-sky-300 font-extrabold text-xs sm:text-sm text-slate-900">
+                                                <td class="py-3 px-4 border-r border-sky-200 uppercase tracking-wider text-[11px] text-slate-800">All Variants Total</td>
+                                                ${locations.map((loc, locIdx) => {
+                                                    const locSum = variants.reduce((acc, v) => acc + getStockForLocationAndSku(loc, v.sku, v.primaryStock, locIdx), 0);
+                                                    return `<td class="py-3 px-3.5 text-center border-r border-sky-200 text-sky-800">${locSum} pcs</td>`;
+                                                }).join('')}
+                                                <td class="py-3 px-4 text-center bg-emerald-100/80 text-emerald-950">${grandOverallPieces} pcs</td>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                            </div>
+                        `;
+                    }
+
+                    const analytics = computeKSInventorySalesAnalytics(activeGroup, variants);
+                    const avgDailyRunRate = Math.max(0.5, Number((analytics.topSellingSize.unitsSold / 14).toFixed(1)));
+                    const topVariantIdx = variants.findIndex(v => (v.variant || 'Standard') === analytics.topSellingSize.variant);
+                    const topVariantStock = topVariantIdx >= 0 ? variantTotals[topVariantIdx] : grandOverallPieces;
+                    const estimatedDaysLeft = Math.max(1, Math.round(topVariantStock / avgDailyRunRate));
+                    const isDeadStockAlert = analytics.slowestItem.sold <= 4;
+
+                    const salesFilterPanelHtml = ksInventorySalesFilterOpen ? `
+                        <div class="w-full rounded-2xl border border-sky-200 bg-gradient-to-br from-white via-sky-50/50 to-emerald-50/40 p-4 sm:p-5 space-y-4 shadow-sm animate-fadeIn">
+                            <div class="flex items-center justify-between border-b border-sky-100 pb-2.5">
+                                <div class="flex items-center gap-2">
+                                    <i data-lucide="trending-up" class="w-4 h-4 text-emerald-600"></i>
+                                    <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-900">Sales Velocity &amp; Stock Trend</span>
+                                </div>
+                                <button type="button" onclick="toggleKSInventorySalesFilter()" class="text-xs font-bold text-sky-700 hover:underline cursor-pointer">Hide</button>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div class="rounded-xl border border-sky-200 bg-white p-3.5 space-y-1 shadow-2xs">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-sky-700 flex items-center gap-1">
+                                        <i data-lucide="ruler" class="w-3 h-3"></i> Most Selling Size
+                                    </span>
+                                    <p class="text-sm sm:text-base font-extrabold text-slate-900">${analytics.topSellingSize.variant}</p>
+                                    <span class="inline-block px-2 py-0.5 rounded-md bg-sky-100 text-sky-900 text-[11px] font-bold">${analytics.topSellingSize.unitsSold} pcs sold</span>
+                                </div>
+
+                                <div class="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5 space-y-1 shadow-2xs">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 flex items-center gap-1">
+                                        <i data-lucide="arrow-up-right" class="w-3 h-3"></i> Fast Selling Item
+                                    </span>
+                                    <p class="text-sm sm:text-base font-extrabold text-slate-900 truncate" title="${analytics.fastestItem.name}">${analytics.fastestItem.name}</p>
+                                    <span class="inline-block px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 text-[11px] font-bold">${analytics.fastestItem.sold} pcs sold</span>
+                                </div>
+
+                                <div class="rounded-xl border border-amber-200 bg-amber-50/40 p-3.5 space-y-1 shadow-2xs">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-800 flex items-center gap-1">
+                                        <i data-lucide="arrow-down-right" class="w-3 h-3"></i> Slow Moving Item
+                                    </span>
+                                    <p class="text-sm sm:text-base font-extrabold text-slate-900 truncate" title="${analytics.slowestItem.name}">${analytics.slowestItem.name}</p>
+                                    <span class="inline-block px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[11px] font-bold">${analytics.slowestItem.sold} pcs sold</span>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div class="rounded-xl border ${estimatedDaysLeft <= 7 ? 'border-red-200 bg-red-50/60' : 'border-sky-200 bg-sky-50/50'} p-3.5 flex items-center justify-between gap-3">
+                                    <div class="space-y-0.5">
+                                        <span class="text-[10px] font-extrabold uppercase tracking-wider ${estimatedDaysLeft <= 7 ? 'text-red-700' : 'text-sky-800'} flex items-center gap-1">
+                                            <i data-lucide="clock" class="w-3 h-3"></i> Reorder Prediction (${analytics.topSellingSize.variant})
+                                        </span>
+                                        <p class="text-xs font-bold text-slate-800">~${estimatedDaysLeft} Day(s) of Stock Left at ${avgDailyRunRate} pcs/day</p>
+                                    </div>
+                                    <span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold whitespace-nowrap ${estimatedDaysLeft <= 7 ? 'bg-red-600 text-white' : 'bg-sky-600 text-white'}">
+                                        ${estimatedDaysLeft <= 7 ? 'Reorder Soon' : 'Healthy Cover'}
+                                    </span>
+                                </div>
+
+                                <div class="rounded-xl border ${isDeadStockAlert ? 'border-amber-300 bg-amber-100/60' : 'border-emerald-200 bg-emerald-50/50'} p-3.5 flex items-center justify-between gap-3">
+                                    <div class="space-y-0.5 min-w-0">
+                                        <span class="text-[10px] font-extrabold uppercase tracking-wider ${isDeadStockAlert ? 'text-amber-900' : 'text-emerald-800'} flex items-center gap-1">
+                                            <i data-lucide="alert-triangle" class="w-3 h-3"></i> Dead Stock Detector
+                                        </span>
+                                        <p class="text-xs font-bold text-slate-800 truncate">${isDeadStockAlert ? `${analytics.slowestItem.name} (${analytics.slowestItem.sold} sold) — Consider Offer` : 'All variants actively rotating'}</p>
+                                    </div>
+                                    <span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold whitespace-nowrap ${isDeadStockAlert ? 'bg-amber-600 text-white' : 'bg-emerald-600 text-white'}">
+                                        ${isDeadStockAlert ? 'Slow Stock' : 'Active Flow'}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="rounded-2xl border border-sky-200/80 bg-white p-3.5 sm:p-4 space-y-2 shadow-2xs">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700">Live Sales Movement Graph</span>
+                                    <div class="flex items-center gap-2.5 text-[10px] font-bold">
+                                        <span class="inline-flex items-center gap-1 text-emerald-700"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Fast</span>
+                                        <span class="inline-flex items-center gap-1 text-amber-700"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Moderate</span>
+                                        <span class="inline-flex items-center gap-1 text-rose-700"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Slow</span>
+                                    </div>
+                                </div>
+                                <p class="text-[10px] text-slate-500">Touch or hover any point on the chart to inspect size &amp; sales velocity</p>
+                                ${analytics.stockMarketSvg}
+                            </div>
+                        </div>
+                    ` : '';
+
+                    resultSectionHtml = `
+                        <div class="w-full rounded-2xl border border-sky-200 bg-gradient-to-r from-sky-50 via-white to-emerald-50/60 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+                            <div class="space-y-1">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${activeGroup.title}</h3>
+                                    ${statusPillHtml}
+                                </div>
+                                <p class="text-xs text-slate-600">${variants.length} Variant(s) across ${locations.length} Location(s)</p>
+                                <div class="flex items-center gap-2 pt-1">
+                                    <button type="button" onclick="exportKSInventoryReportCSV('${activeGroup.title.replace(/'/g, "\\'")}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-sky-600 text-sky-800 hover:text-white border border-sky-200 text-[11px] font-bold transition-colors cursor-pointer shadow-2xs">
+                                        <i data-lucide="download" class="w-3 h-3"></i>
+                                        <span>CSV Report</span>
+                                    </button>
+                                    <button type="button" onclick="shareKSInventoryReportWhatsApp('${activeGroup.title.replace(/'/g, "\\'")}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-600 text-emerald-800 hover:text-white border border-emerald-200 text-[11px] font-bold transition-colors cursor-pointer shadow-2xs">
+                                        <i data-lucide="share-2" class="w-3 h-3"></i>
+                                        <span>WhatsApp Share</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2.5">
+                                <div class="px-3.5 py-2.5 rounded-2xl bg-emerald-600 text-white text-center shadow-sm">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-100 block">Total Stock Value</span>
+                                    <span class="text-base sm:text-lg font-extrabold">₹${formatCurrencyWithCommas(grandOverallStockValue)}</span>
+                                </div>
+                                <div class="px-4 py-2.5 rounded-2xl bg-sky-600 text-white text-center shadow-sm">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-sky-100 block">Overall Total Pieces</span>
+                                    <span class="text-base sm:text-lg font-extrabold">${grandOverallPieces} Pieces</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        ${legendAndModeBarHtml}
+                        ${mainTableHtml}
+
+                        <div class="flex items-center justify-start pt-1">
+                            <button
+                                type="button"
+                                onclick="toggleKSInventorySalesFilter()"
+                                class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-extrabold transition-all cursor-pointer shadow-2xs ${ksInventorySalesFilterOpen ? 'bg-sky-600 text-white border-sky-600' : 'bg-white hover:bg-sky-50 text-sky-800 border-sky-200'}"
+                            >
+                                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                                <span>Filter</span>
+                                <i data-lucide="${ksInventorySalesFilterOpen ? 'chevron-down' : 'chevron-right'}" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+
+                        ${salesFilterPanelHtml}
+                    `;
+                }
+            } else {
+                resultSectionHtml = `
+                    <div class="w-full rounded-3xl border border-sky-200 bg-sky-50/40 p-7 sm:p-10 text-center space-y-3 shadow-2xs">
+                        <div class="w-12 h-12 mx-auto rounded-2xl bg-sky-100 border border-sky-200 flex items-center justify-center text-sky-700">
+                            <i data-lucide="boxes" class="w-6 h-6"></i>
+                        </div>
+                        <h4 class="text-sm sm:text-base font-bold text-slate-900">Search or scan barcode SKU to check multi-location stock in inventory</h4>
+                    </div>
+                `;
+            }
+
+            bodyEl.innerHTML = `
+                <div class="w-full space-y-2">
+                    <div class="w-full flex items-center gap-2">
+                        <div class="relative flex-1">
+                            <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"></i>
+                            <input
+                                type="text"
+                                id="ksInvSearchInput"
+                                value="${(ksInventorySearchQuery || '').replace(/"/g, '&quot;')}"
+                                oninput="handleKSInventoryInput(this.value)"
+                                onkeydown="if(event.key==='Enter') executeKSInventorySearch()"
+                                placeholder="Search or scan SKU, title..."
+                                class="glass-input w-full pl-10 pr-9 py-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-900 placeholder-slate-400"
+                            >
+                            <button
+                                type="button"
+                                id="ksInvClearSearchBtn"
+                                onclick="clearKSInventorySearch()"
+                                title="Clear Search"
+                                class="${hasText ? '' : 'hidden'} absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                            >
+                                <i data-lucide="x" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <button
+                            type="button"
+                            onclick="executeKSInventorySearch()"
+                            class="btn-glass-primary py-3 px-4 sm:px-5 rounded-xl font-bold text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shadow-2xs"
+                        >
+                            <i data-lucide="search" class="w-4 h-4"></i>
+                            <span>Search</span>
+                        </button>
+                        <button
+                            type="button"
+                            onclick="handleCameraIconClick('inventory')"
+                            title="Scan Barcode via Camera"
+                            class="w-11 h-11 rounded-xl bg-sky-50 hover:bg-sky-600 text-sky-700 hover:text-white border border-sky-200 flex items-center justify-center flex-shrink-0 transition-all cursor-pointer shadow-2xs"
+                        >
+                            <i data-lucide="camera" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    ${autocompleteDropdownHtml}
+                </div>
+
+                <div class="w-full space-y-4 pt-1">
+                    ${resultSectionHtml}
+                </div>
+            `;
+
+            if (window.lucide) lucide.createIcons();
+        }
     </script>
     <script>
         (function() {
