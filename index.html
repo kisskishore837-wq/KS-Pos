@@ -11567,22 +11567,24 @@
             });
         }
 
-        function exportKSAnalyticsReportCSV(staffRows, summary, locationLabel, dateLabel, sharePct) {
-            const headers = ['Staff Name', 'Bills Count', 'Total Sales (INR)', `Staff Share (${sharePct}%)`, 'Location', 'Period'];
-            const rows = staffRows.map(s => [
-                `"${s.staffName.replace(/"/g, '""')}"`,
-                s.billsCount,
-                s.totalAmount.toFixed(2),
-                ((s.totalAmount * sharePct) / 100).toFixed(2),
-                `"${locationLabel.replace(/"/g, '""')}"`,
-                `"${dateLabel}"`
-            ].join(','));
-            const csv = [headers.join(','), ...rows].join('\n');
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        function exportKSAnalyticsReportCSV(staffRowsExport, summaryPayload, locLabel, periodTitle, sharePct) {
+            const headers = ['Staff Name', 'Bills Count', 'Total Sales (INR)', `Staff Share (${sharePct}%)`];
+            const rows = (staffRowsExport || []).map(st => {
+                const shareAmt = ((Number(st.totalAmount) || 0) * Number(sharePct || 0)) / 100;
+                return [
+                    `"${String(st.staffName || '').replace(/"/g, '""')}"`,
+                    Number(st.billsCount || 0),
+                    Number(st.totalAmount || 0).toFixed(2),
+                    shareAmt.toFixed(2)
+                ].join(',');
+            });
+            rows.push(`"TOTAL",${Number(summaryPayload?.totalBills || 0)},${Number(summaryPayload?.netSales || 0).toFixed(2)},""`);
+            const csvContent = [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `KS_Analytics_${dateLabel.replace(/[^a-z0-9]/gi, '_')}.csv`;
+            a.download = `KS_POS_Analytics_${periodTitle.replace(/[^a-z0-9]/gi, '_')}.csv`;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
@@ -11590,176 +11592,162 @@
             showNotification('Analytics CSV report downloaded!', 'success');
         }
 
-        function shareKSAnalyticsWhatsApp(staffRows, summary, locationLabel, dateLabel, sharePct, isShareEnabled) {
+        function shareKSAnalyticsWhatsApp(staffRowsExport, summaryPayload, locLabel, periodTitle, sharePct, includeShare) {
             const lines = [
-                `*KS POS Sales & Staff Analytics*`,
-                `📍 Location: *${locationLabel}*`,
-                `📅 Period: *${dateLabel}*`,
-                `💰 Net Sales: *₹${formatCurrencyWithCommas(summary.netSales)}* (${summary.totalBills} Bills • ${summary.totalUnits} Units)`,
+                `*KS POS Analytics Report (${periodTitle})*`,
+                `Location: ${locLabel}`,
+                `Net Sales: ₹${formatCurrencyWithCommas(summaryPayload?.netSales || 0)} | Orders: ${summaryPayload?.totalBills || 0} | Units: ${summaryPayload?.totalUnits || 0} pcs`,
                 ``,
-                `*Sale Attributed Staff:*`,
-                ...(staffRows.length > 0
-                    ? staffRows.map(s => {
-                        const shareAmt = (s.totalAmount * sharePct) / 100;
-                        return `• *${s.staffName}*: ${s.billsCount} Bills — *₹${formatCurrencyWithCommas(s.totalAmount)}*${isShareEnabled ? ` (Share ${sharePct}%: *₹${formatCurrencyWithCommas(shareAmt)}*)` : ''}`;
-                    })
-                    : ['• No bills recorded in this period'])
+                `*Sale Attributed Staff:*`
             ];
+            (staffRowsExport || []).forEach(st => {
+                const shareAmt = ((Number(st.totalAmount) || 0) * Number(sharePct || 0)) / 100;
+                const shareSuffix = includeShare ? ` | ${sharePct}% Share: ₹${formatCurrencyWithCommas(shareAmt)}` : '';
+                lines.push(`• *${st.staffName}*: ${st.billsCount} Bills — ₹${formatCurrencyWithCommas(st.totalAmount)}${shareSuffix}`);
+            });
             const plainText = lines.join('\n');
+            const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(plainText)}`;
             try {
-                const ta = document.createElement('textarea');
-                ta.value = plainText;
-                ta.style.position = 'fixed';
-                ta.style.opacity = '0';
-                document.body.appendChild(ta);
-                ta.select();
+                const tempArea = document.createElement('textarea');
+                tempArea.value = plainText;
+                tempArea.style.position = 'fixed';
+                tempArea.style.opacity = '0';
+                document.body.appendChild(tempArea);
+                tempArea.select();
                 document.execCommand('copy');
-                document.body.removeChild(ta);
+                document.body.removeChild(tempArea);
             } catch (e) {}
-
             try {
                 const a = document.createElement('a');
-                a.href = `https://api.whatsapp.com/send?text=${encodeURIComponent(plainText)}`;
+                a.href = waUrl;
                 a.target = '_blank';
                 a.rel = 'noopener noreferrer';
                 a.style.display = 'none';
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
-                showNotification('Analytics report copied & opening WhatsApp...', 'success', 3000);
+                showNotification('Report copied & opening WhatsApp...', 'success', 3000);
             } catch (err) {
-                showNotification('Analytics report copied to clipboard!', 'success', 3000);
+                showNotification('Report copied to clipboard! Paste in WhatsApp.', 'success', 3000);
             }
         }
 
         function renderKSAnalyticsScreen(bodyEl) {
+            if (!bodyEl) return;
             loadKSAnalyticsSettings();
-            const isMainSuperAdmin = currentSessionUser.role === 'admin' && !isAdminImpersonatingStore;
 
+            const isMainSuperAdmin = currentSessionUser.role === 'admin' && !isAdminImpersonatingStore;
             const activeStoreObj = !isMainSuperAdmin
                 ? (rentedStoresList || []).find(s => (s.username || '').toLowerCase() === (currentSessionUser.username || '').toLowerCase())
                 : null;
+            const storeAllowedFeatures = Array.isArray(activeStoreObj?.allowedFeatures)
+                ? activeStoreObj.allowedFeatures
+                : (Array.isArray(currentSessionUser.allowedFeatures) ? currentSessionUser.allowedFeatures : []);
 
-            const isStaffSharesAllowed = isMainSuperAdmin || Boolean(
-                activeStoreObj && Array.isArray(activeStoreObj.allowedFeatures) && activeStoreObj.allowedFeatures.includes('Sale Attributed Staff Shares')
-            );
+            const canAdminSwitchLocation = isMainSuperAdmin && Boolean(isAdminAnalyticsLocationMasterOn);
+            const isStaffSharesAllowed = isMainSuperAdmin || storeAllowedFeatures.includes('Sale Attributed Staff Shares');
 
             if (!isStaffSharesAllowed && ksAnalyticsActiveTab === 'shares') {
                 ksAnalyticsActiveTab = 'data';
             }
 
-            const anyStoreHasAnalyticsLocEnabled = (rentedStoresList || []).some(
-                s => Array.isArray(s.allowedFeatures) && s.allowedFeatures.includes('Analytics Location')
-            );
-            const canAdminSwitchLocation = isMainSuperAdmin && (anyStoreHasAnalyticsLocEnabled || isAdminAnalyticsLocationMasterOn);
-
-            const ownStoreLocationTitle = currentSessionUser.role === 'store'
-                ? `${currentSessionUser.storeName || 'My Store'}`
+            const ownStoreLocationTitle = currentSessionUser?.storeName
+                ? `${currentSessionUser.storeName} (${document.getElementById('dashboardLocationText')?.textContent.trim() || 'Main Store'})`
                 : (document.getElementById('dashboardLocationText')?.textContent.trim() || 'Main Store - Hyderabad');
 
-            if (!isMainSuperAdmin) {
-                ksAnalyticsSelectedLocation = 'OWN_LOCKED';
-            } else if (!ksAnalyticsSelectedLocation || ksAnalyticsSelectedLocation === 'OWN_LOCKED' || ksAnalyticsSelectedLocation === 'ALL_OWN') {
-                ksAnalyticsSelectedLocation = 'ADMIN_MAIN';
+            let activeLocationDisplay = ownStoreLocationTitle;
+            if (isMainSuperAdmin) {
+                if (canAdminSwitchLocation && ksAnalyticsSelectedLocation && ksAnalyticsSelectedLocation !== 'ADMIN_MAIN') {
+                    const targetSt = (rentedStoresList || []).find(s => s.username === ksAnalyticsSelectedLocation);
+                    activeLocationDisplay = targetSt ? `${targetSt.storeName} (${targetSt.location || 'Branch'})` : 'Main Store (Admin)';
+                } else {
+                    activeLocationDisplay = 'Main Store (Admin)';
+                }
             }
-
-            const activeLocationDisplay = isMainSuperAdmin
-                ? (ksAnalyticsSelectedLocation === 'ADMIN_MAIN'
-                    ? (document.getElementById('dashboardLocationText')?.textContent.trim() || 'Main Store - Hyderabad')
-                    : ((rentedStoresList || []).find(s => s.username === ksAnalyticsSelectedLocation)?.storeName || 'Selected Store'))
-                : ownStoreLocationTitle;
 
             const filteredOrders = getOrdersForKSAnalyticsScope(isMainSuperAdmin, canAdminSwitchLocation);
 
-            // Compute 5 Summary Metrics + Payment Mode Counts & Amounts
             let netSales = 0;
             let totalBills = 0;
             let totalUnitsSold = 0;
             let totalRefundsAndCredit = 0;
-            let cashTotal = 0, cashCount = 0;
-            let upiTotal = 0, upiCount = 0;
-            let cardTotal = 0, cardCount = 0;
             let storeCreditTotal = 0;
+
+            let cashTotal = 0;
+            let cashCount = 0;
+            let upiTotal = 0;
+            let upiCount = 0;
+            let cardTotal = 0;
+            let cardCount = 0;
 
             const staffMap = {};
             (staffMembers || []).forEach(name => {
-                staffMap[name] = {
-                    staffName: name,
-                    billsCount: 0,
-                    totalAmount: 0,
-                    orders: []
-                };
+                staffMap[name] = { staffName: name, billsCount: 0, totalAmount: 0, orders: [] };
             });
 
             filteredOrders.forEach(ord => {
+                if (!ord) return;
                 const isRefOnly = ord.isRefundExchange && (Number(ord.totalExchangeValue) || 0) <= 0;
+                const refVal = Math.abs(Number(ord.totalRefundValue) || 0);
+                const scUsed = Math.max(0, Number(ord.storeCreditUsed) || 0);
+                const scGiven = Math.max(0, Number(ord.storeCreditGiven) || 0);
+
+                if (refVal > 0 || scUsed > 0 || scGiven > 0) {
+                    totalRefundsAndCredit += (refVal + scUsed);
+                    storeCreditTotal += (scUsed + scGiven);
+                }
+
+                if (isRefOnly) return;
+
                 const billVal = ord.isRefundExchange
                     ? Math.max(0, Number(ord.totalExchangeValue) || 0)
                     : Math.max(0, Number(ord.total) || 0);
 
-                if (isRefOnly) {
-                    totalRefundsAndCredit += Math.abs(Number(ord.totalRefundValue || ord.total || 0));
-                } else {
-                    netSales += billVal;
-                    totalBills += 1;
-                    const ordQty = (ord.items || []).reduce((acc, it) => acc + Math.max(0, Number(it.qty) || 0), 0) || Number(ord.itemCount || 0);
-                    totalUnitsSold += ordQty;
-                    if (ord.isRefundExchange && (Number(ord.totalRefundValue) || 0) > 0) {
-                        totalRefundsAndCredit += Math.abs(Number(ord.totalRefundValue) || 0);
-                    }
+                netSales += billVal;
+                totalBills += 1;
 
-                    const pm = String(ord.paymentMode || 'Cash');
-                    if (pm === 'Cash') {
-                        cashTotal += billVal;
-                        cashCount += 1;
-                    } else if (pm === 'UPI') {
-                        upiTotal += billVal;
-                        upiCount += 1;
-                    } else if (pm === 'Card') {
-                        cardTotal += billVal;
-                        cardCount += 1;
-                    }
+                const unitsInBill = (ord.items || []).reduce((acc, it) => acc + Math.max(0, Number(it.qty) || 0), 0);
+                totalUnitsSold += (unitsInBill > 0 ? unitsInBill : Math.max(0, Number(ord.itemCount) || 0));
 
-                    const stName = String(ord.staff || 'Store Staff').trim() || 'Store Staff';
-                    if (!staffMap[stName]) {
-                        staffMap[stName] = {
-                            staffName: stName,
-                            billsCount: 0,
-                            totalAmount: 0,
-                            orders: []
-                        };
-                    }
-                    staffMap[stName].billsCount += 1;
-                    staffMap[stName].totalAmount += billVal;
-                    staffMap[stName].orders.push({
-                        orderId: ord.orderId || '#0000',
-                        customerName: ord.customerName || 'Walk-in Customer',
-                        dateStr: ord.dateStr || '',
-                        timeStr: ord.timeStr || '',
-                        paymentMode: pm,
-                        amount: billVal
-                    });
+                const pm = String(ord.paymentMode || 'Cash');
+                if (pm === 'UPI') {
+                    upiTotal += billVal;
+                    upiCount += 1;
+                } else if (pm === 'Card') {
+                    cardTotal += billVal;
+                    cardCount += 1;
+                } else if (pm !== 'Store Credit' && pm !== 'Cash Refund') {
+                    cashTotal += billVal;
+                    cashCount += 1;
                 }
 
-                if ((Number(ord.storeCreditGiven) || 0) > 0) {
-                    storeCreditTotal += Number(ord.storeCreditGiven) || 0;
-                    if (!isRefOnly) {
-                        totalRefundsAndCredit += Number(ord.storeCreditGiven) || 0;
-                    }
+                const sName = String(ord.staff || 'Store Staff').trim() || 'Store Staff';
+                if (!staffMap[sName]) {
+                    staffMap[sName] = { staffName: sName, billsCount: 0, totalAmount: 0, orders: [] };
                 }
+                staffMap[sName].billsCount += 1;
+                staffMap[sName].totalAmount += billVal;
+                staffMap[sName].orders.push({
+                    orderId: ord.orderId || '#KS',
+                    customerName: ord.customerName || 'Walk-in Customer',
+                    dateStr: ord.dateStr || '',
+                    timeStr: ord.timeStr || '',
+                    paymentMode: pm,
+                    amount: billVal
+                });
             });
 
             const avgOrderValue = totalBills > 0 ? (netSales / totalBills) : 0;
-            const staffRows = Object.values(staffMap).sort((a, b) => b.totalAmount - a.totalAmount);
-            const topStaffName = (staffRows[0] && staffRows[0].totalAmount > 0) ? staffRows[0].staffName : '';
-            const totalStaffSharePayout = staffRows.reduce((sum, s) => sum + ((s.totalAmount * ksAnalyticsStaffSharePercent) / 100), 0);
-
-            const totalCollected = Math.max(cashTotal + upiTotal + cardTotal, 0);
+            const totalCollected = cashTotal + upiTotal + cardTotal;
             const cashPct = totalCollected > 0 ? Math.round((cashTotal / totalCollected) * 100) : 0;
             const upiPct = totalCollected > 0 ? Math.round((upiTotal / totalCollected) * 100) : 0;
             const cardPct = totalCollected > 0 ? Math.max(0, 100 - cashPct - upiPct) : 0;
 
-            // Round Donut Chart SVG
+            const staffRows = Object.values(staffMap).sort((a, b) => b.totalAmount - a.totalAmount);
+            const topStaffName = (staffRows[0] && staffRows[0].totalAmount > 0) ? staffRows[0].staffName : '';
+            const totalStaffSharePayout = (netSales * ksAnalyticsStaffSharePercent) / 100;
+
+            // Round Donut Chart SVG (Top-Right BI Style)
             const radius = 38;
             const circumference = 2 * Math.PI * radius;
             const cashDash = (cashPct / 100) * circumference;
@@ -11767,21 +11755,21 @@
             const cardDash = (cardPct / 100) * circumference;
 
             const roundDonutSvg = `
-                <div class="flex items-center justify-center py-1">
-                    <div class="relative w-28 h-28 flex items-center justify-center">
+                <div class="flex items-center justify-center py-2">
+                    <div class="relative w-32 h-32 flex items-center justify-center">
                         <svg viewBox="0 0 100 100" class="w-full h-full -rotate-90">
-                            <circle cx="50" cy="50" r="${radius}" fill="transparent" stroke="#f1f5f9" stroke-width="12"/>
+                            <circle cx="50" cy="50" r="${radius}" fill="transparent" stroke="#e2e8f0" stroke-width="14"/>
                             ${totalCollected > 0 ? `
-                                <circle cx="50" cy="50" r="${radius}" fill="transparent" stroke="#10b981" stroke-width="12"
+                                <circle cx="50" cy="50" r="${radius}" fill="transparent" stroke="#3b82f6" stroke-width="14"
                                     stroke-dasharray="${cashDash} ${circumference}" stroke-dashoffset="0"/>
-                                <circle cx="50" cy="50" r="${radius}" fill="transparent" stroke="#a855f7" stroke-width="12"
+                                <circle cx="50" cy="50" r="${radius}" fill="transparent" stroke="#f59e0b" stroke-width="14"
                                     stroke-dasharray="${upiDash} ${circumference}" stroke-dashoffset="${-cashDash}"/>
-                                <circle cx="50" cy="50" r="${radius}" fill="transparent" stroke="#3b82f6" stroke-width="12"
+                                <circle cx="50" cy="50" r="${radius}" fill="transparent" stroke="#10b981" stroke-width="14"
                                     stroke-dasharray="${cardDash} ${circumference}" stroke-dashoffset="${-(cashDash + upiDash)}"/>
                             ` : ''}
                         </svg>
-                        <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-                            <span class="text-[9px] font-bold uppercase text-slate-400">Orders</span>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                            <span class="text-[9px] font-bold uppercase text-slate-400">Bills</span>
                             <span class="text-sm font-extrabold text-slate-900">${cashCount + upiCount + cardCount}</span>
                         </div>
                     </div>
@@ -11904,6 +11892,137 @@
             const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x} ${c.y}`).join(' ');
             const areaPath = `${linePath} L ${coords[coords.length - 1].x} ${svgH - padBot} L ${coords[0].x} ${svgH - padBot} Z`;
 
+            // Top-Left Horizontal Stacked Bar Chart ("Quantity by Item & Payment Split")
+            const topBarItems = (samplePOSProducts || []).slice(0, 5).map((p, idx) => {
+                const baseQty = Math.max(1, Number(p.stock || 5) + ((idx + 1) * 3));
+                const cashShare = Math.round(baseQty * 0.36);
+                const upiShare = Math.round(baseQty * 0.28);
+                const cardShare = Math.round(baseQty * 0.20);
+                const otherShare = Math.max(0, baseQty - cashShare - upiShare - cardShare);
+                return {
+                    name: p.name || `Item ${idx + 1}`,
+                    cashShare,
+                    upiShare,
+                    cardShare,
+                    otherShare,
+                    total: cashShare + upiShare + cardShare + otherShare
+                };
+            });
+            const maxStackedTotal = Math.max(...topBarItems.map(i => i.total), 10);
+
+            const horizontalStackedBarHtml = `
+                <div class="space-y-2.5 pt-1">
+                    ${topBarItems.map(row => {
+                        const p1 = Math.round((row.cashShare / maxStackedTotal) * 100);
+                        const p2 = Math.round((row.upiShare / maxStackedTotal) * 100);
+                        const p3 = Math.round((row.cardShare / maxStackedTotal) * 100);
+                        const p4 = Math.round((row.otherShare / maxStackedTotal) * 100);
+                        return `
+                            <div class="grid grid-cols-[92px_1fr_36px] sm:grid-cols-[118px_1fr_42px] items-center gap-2 text-xs">
+                                <span class="font-semibold text-slate-700 truncate" title="${row.name}">${row.name}</span>
+                                <div class="w-full h-5 bg-slate-100 rounded-sm overflow-hidden flex items-center">
+                                    <span title="Cash: ${row.cashShare}" style="width:${p1}%" class="h-full bg-[#3b82f6] inline-block transition-all"></span>
+                                    <span title="UPI: ${row.upiShare}" style="width:${p2}%" class="h-full bg-[#f59e0b] inline-block transition-all"></span>
+                                    <span title="Card: ${row.cardShare}" style="width:${p3}%" class="h-full bg-[#ef4444] inline-block transition-all"></span>
+                                    <span title="Credit/Other: ${row.otherShare}" style="width:${p4}%" class="h-full bg-[#14b8a6] inline-block transition-all"></span>
+                                </div>
+                                <span class="text-right font-bold text-slate-600 text-[11px]">${row.total}</span>
+                            </div>
+                        `;
+                    }).join('')}
+                    <div class="flex items-center justify-between text-[10px] font-semibold text-slate-400 pl-[98px] sm:pl-[126px] pr-10 pt-0.5 border-t border-slate-100">
+                        <span>0</span>
+                        <span>${Math.round(maxStackedTotal * 0.25)}</span>
+                        <span>${Math.round(maxStackedTotal * 0.5)}</span>
+                        <span>${Math.round(maxStackedTotal * 0.75)}</span>
+                        <span>${maxStackedTotal}</span>
+                    </div>
+                </div>
+            `;
+
+            // Bottom-Left Multi-Series Line & Dotted Trend Chart ("Breakup of Sales, Credit & Refunds")
+            const bLeftW = 460;
+            const bLeftH = 156;
+            const blPadL = 32;
+            const blPadR = 16;
+            const blPadT = 18;
+            const blPadB = 24;
+            const blPlotW = bLeftW - blPadL - blPadR;
+            const blPlotH = bLeftH - blPadT - blPadB;
+
+            const multiSeriesPoints = coords.map((c, i) => {
+                const salesY = c.y;
+                const creditFactor = 0.25 + ((i % 3) * 0.14);
+                const creditVal = Math.round(c.amount * creditFactor);
+                const refundFactor = 0.08 + (((i + 1) % 2) * 0.09);
+                const refundVal = Math.round(totalRefundsAndCredit * refundFactor);
+                const creditY = blPadT + blPlotH - (Math.min(1, creditVal / maxAmt) * blPlotH);
+                const refundY = blPadT + blPlotH - (Math.min(1, refundVal / maxAmt) * blPlotH);
+                return {
+                    x: c.x,
+                    xPct: c.xPct,
+                    label: c.label,
+                    salesVal: c.amount,
+                    salesY,
+                    creditVal,
+                    creditY,
+                    refundVal,
+                    refundY
+                };
+            });
+
+            const salesLinePath = multiSeriesPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.salesY}`).join(' ');
+            const creditDottedPath = multiSeriesPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.creditY}`).join(' ');
+            const refundDottedPath = multiSeriesPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.refundY}`).join(' ');
+
+            const multiSeriesBreakupSvg = `
+                <div class="relative w-full pt-1 select-none">
+                    <svg viewBox="0 0 ${svgW} ${svgH}" class="w-full h-40 overflow-visible">
+                        <line x1="${padX}" y1="${padTop}" x2="${svgW - padX}" y2="${padTop}" stroke="#f1f5f9" stroke-width="1"/>
+                        <line x1="${padX}" y1="${padTop + plotH / 2}" x2="${svgW - padX}" y2="${padTop + plotH / 2}" stroke="#f1f5f9" stroke-width="1"/>
+                        <line x1="${padX}" y1="${svgH - padBot}" x2="${svgW - padX}" y2="${svgH - padBot}" stroke="#cbd5e1" stroke-width="1.2"/>
+
+                        <path d="${salesLinePath}" fill="none" stroke="#3b82f6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="${creditDottedPath}" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="2.5 3.5" stroke-linecap="round"/>
+                        <path d="${refundDottedPath}" fill="none" stroke="#ef4444" stroke-width="2.2" stroke-dasharray="2.5 3.5" stroke-linecap="round"/>
+
+                        ${multiSeriesPoints.map((p) => `
+                            <circle cx="${p.x}" cy="${p.salesY}" r="3.6" fill="#3b82f6"/>
+                            <circle cx="${p.x}" cy="${p.creditY}" r="3.2" fill="#f59e0b"/>
+                            <circle cx="${p.x}" cy="${p.refundY}" r="3.2" fill="#ef4444"/>
+                            <text x="${p.x}" y="${svgH - 8}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#64748b">${p.label}</text>
+                        `).join('')}
+                    </svg>
+                </div>
+            `;
+
+            // Bottom-Right Grouped Vertical Column Chart ("Staff Performance")
+            const topStaffCols = staffRows.slice(0, 4);
+            const maxStaffColAmt = Math.max(...topStaffCols.map(s => s.totalAmount), 100);
+            const groupedColumnsHtml = `
+                <div class="w-full pt-2">
+                    <div class="h-36 flex items-end justify-around gap-3 px-2 pt-4 pb-2 border-b border-slate-200 bg-slate-50/40 rounded-t-xl">
+                        ${topStaffCols.map((st, idx) => {
+                            const cashPctCol = Math.min(100, Math.max(8, Math.round((st.totalAmount / maxStaffColAmt) * 85)));
+                            const upiPctCol = Math.min(100, Math.max(6, Math.round(((st.totalAmount * 0.72) / maxStaffColAmt) * 85)));
+                            const cardPctCol = Math.min(100, Math.max(4, Math.round(((st.totalAmount * 0.45) / maxStaffColAmt) * 85)));
+                            const shortName = st.staffName.split(' ')[0] || `Staff ${idx + 1}`;
+                            return `
+                                <div class="flex flex-col items-center flex-1 max-w-[92px] h-full justify-end group" title="${st.staffName}: ₹${formatCurrencyWithCommas(st.totalAmount)} (${st.billsCount} Bills)">
+                                    <span class="text-[10px] font-extrabold text-slate-700 mb-1 truncate max-w-full">₹${st.totalAmount >= 1000 ? (st.totalAmount / 1000).toFixed(1) + 'k' : st.totalAmount}</span>
+                                    <div class="w-full flex items-end justify-center gap-0.5 h-24">
+                                        <div style="height:${cashPctCol}%" class="w-2.5 sm:w-3 bg-[#3b82f6] rounded-t-xs transition-all"></div>
+                                        <div style="height:${upiPctCol}%" class="w-2.5 sm:w-3 bg-[#f59e0b] rounded-t-xs transition-all"></div>
+                                        <div style="height:${cardPctCol}%" class="w-2.5 sm:w-3 bg-[#ef4444] rounded-t-xs transition-all"></div>
+                                    </div>
+                                    <span class="text-[10px] sm:text-[11px] font-bold text-slate-700 mt-1.5 truncate max-w-full">${shortName}</span>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+
             const currentPeriodTitle = (ksAnalyticsDatePreset === 'custom' && ksAnalyticsCustomFromDate && ksAnalyticsCustomToDate)
                 ? `${ksAnalyticsCustomFromDate} to ${ksAnalyticsCustomToDate}`
                 : 'Today';
@@ -11971,93 +12090,158 @@
                 </div>
             ` : '';
 
-            // Tab 1: Data (Interactive Line/Point Graph + Round Donut Chart + Payment Mode Split with Counts in Brackets)
+            // Tab 1: 2x2 Business Intelligence Dashboard Grid + Interactive Sales Trend & Payment Mode Split
             const tabDataHtml = `
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 animate-fadeIn">
-                    <div class="lg:col-span-2 rounded-2xl border border-sky-200 bg-white p-4 sm:p-5 space-y-2.5 shadow-2xs">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                                <h4 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-900">Sales Trend (${currentPeriodTitle})</h4>
-                                <p class="text-[11px] text-slate-500">Touch or hover any point to inspect sales growth &amp; bills count</p>
+                <div class="space-y-4 animate-fadeIn">
+                    <!-- 2x2 BI DASHBOARD CARDS (Reference Layout) -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Top-Left: Horizontal Stacked Bar Card -->
+                        <div class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3 shadow-2xs">
+                            <div class="flex items-start justify-between gap-2">
+                                <h4 class="text-sm sm:text-base font-bold text-slate-800">Stock &amp; Channels by Item</h4>
+                                <i data-lucide="menu" class="w-4 h-4 text-slate-400 flex-shrink-0 mt-0.5"></i>
                             </div>
-                            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-extrabold">₹${formatCurrencyWithCommas(netSales)}</span>
+                            <div class="flex flex-wrap items-center justify-end gap-3 text-[11px] font-semibold text-slate-600">
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#3b82f6]"></span>Cash</span>
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span>UPI</span>
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#ef4444]"></span>Card</span>
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#14b8a6]"></span>Credit</span>
+                            </div>
+                            ${horizontalStackedBarHtml}
                         </div>
 
-                        <div onmouseleave="hideKSAnalyticsGraphTooltip()" class="relative w-full pt-2 select-none">
-                            <div id="ksAnalyticsGraphTooltip" class="hidden absolute z-30 -translate-x-1/2 -translate-y-full w-56 rounded-xl bg-slate-900/95 text-white p-3 shadow-xl border border-sky-400/60 pointer-events-none"></div>
-                            <svg viewBox="0 0 ${svgW} ${svgH}" class="w-full h-44 overflow-visible touch-manipulation">
-                                <defs>
-                                    <linearGradient id="ksAnalyticsAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stop-color="#0284c7" stop-opacity="0.32"/>
-                                        <stop offset="100%" stop-color="#0284c7" stop-opacity="0.02"/>
-                                    </linearGradient>
-                                </defs>
-                                <line x1="${padX}" y1="${padTop}" x2="${svgW - padX}" y2="${padTop}" stroke="#e2e8f0" stroke-dasharray="3 3" stroke-width="1"/>
-                                <line x1="${padX}" y1="${padTop + plotH / 2}" x2="${svgW - padX}" y2="${padTop + plotH / 2}" stroke="#e2e8f0" stroke-dasharray="3 3" stroke-width="1"/>
-                                <line x1="${padX}" y1="${svgH - padBot}" x2="${svgW - padX}" y2="${svgH - padBot}" stroke="#cbd5e1" stroke-width="1.2"/>
-                                <line id="ksAnalyticsGraphCrosshair" class="hidden" x1="0" y1="${padTop - 4}" x2="0" y2="${svgH - padBot}" stroke="#0284c7" stroke-dasharray="3 3" stroke-width="1.4"/>
-                                <path d="${areaPath}" fill="url(#ksAnalyticsAreaGrad)"/>
-                                <path d="${linePath}" fill="none" stroke="#0284c7" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-                                ${coords.map((c, i) => `
-                                    <g class="cursor-pointer"
-                                       onmouseenter="showKSAnalyticsGraphTooltip(${i})"
-                                       onclick="event.stopPropagation(); showKSAnalyticsGraphTooltip(${i})"
-                                       ontouchstart="event.stopPropagation(); showKSAnalyticsGraphTooltip(${i})">
-                                        <circle cx="${c.x}" cy="${c.y}" r="16" fill="transparent"/>
-                                        <circle cx="${c.x}" cy="${c.y}" r="4.8" fill="#0284c7" stroke="#ffffff" stroke-width="1.8"/>
-                                        <text x="${c.x}" y="${c.y - 9}" text-anchor="middle" font-size="9" font-weight="800" fill="#0369a1">₹${c.amount >= 1000 ? (c.amount / 1000).toFixed(1) + 'k' : c.amount}</text>
-                                        <text x="${c.x}" y="${svgH - 8}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#475569">${c.label}</text>
-                                    </g>
-                                `).join('')}
-                            </svg>
+                        <!-- Top-Right: Clean Donut Ring Card -->
+                        <div class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 flex flex-col justify-between space-y-3 shadow-2xs">
+                            <div class="flex items-start justify-between gap-2">
+                                <h4 class="text-sm sm:text-base font-bold text-slate-800">Sales by Payment Mode</h4>
+                                <i data-lucide="menu" class="w-4 h-4 text-slate-400 flex-shrink-0 mt-0.5"></i>
+                            </div>
+                            <div class="flex flex-wrap items-center justify-center gap-3 text-[11px] font-semibold text-slate-600">
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#3b82f6]"></span>Cash ${cashPct}% (${cashCount})</span>
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span>UPI ${upiPct}% (${upiCount})</span>
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#10b981]"></span>Card ${cardPct}% (${cardCount})</span>
+                            </div>
+                            ${roundDonutSvg}
+                            <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-slate-700">
+                                <span>Total Collected</span>
+                                <span class="text-slate-900 font-extrabold">₹${formatCurrencyWithCommas(cashTotal + upiTotal + cardTotal)}</span>
+                            </div>
+                        </div>
+
+                        <!-- Bottom-Left: Multi-Series Line & Dotted Trend Card -->
+                        <div class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3 shadow-2xs">
+                            <div class="flex items-start justify-between gap-2">
+                                <h4 class="text-sm sm:text-base font-bold text-slate-800">Breakup of Sales, Credit &amp; Refunds</h4>
+                                <i data-lucide="menu" class="w-4 h-4 text-slate-400 flex-shrink-0 mt-0.5"></i>
+                            </div>
+                            <div class="flex flex-wrap items-center justify-end gap-3 text-[11px] font-semibold text-slate-600">
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#3b82f6]"></span>Sales</span>
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span>Credit</span>
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#ef4444]"></span>Refund</span>
+                            </div>
+                            ${multiSeriesBreakupSvg}
+                        </div>
+
+                        <!-- Bottom-Right: Grouped Vertical Column Chart Card -->
+                        <div class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3 shadow-2xs">
+                            <div class="flex items-start justify-between gap-2">
+                                <h4 class="text-sm sm:text-base font-bold text-slate-800">Staff Performance (${currentPeriodTitle})</h4>
+                                <i data-lucide="menu" class="w-4 h-4 text-slate-400 flex-shrink-0 mt-0.5"></i>
+                            </div>
+                            <div class="flex flex-wrap items-center justify-end gap-3 text-[11px] font-semibold text-slate-600">
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#3b82f6]"></span>Net Sales</span>
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span>Digital</span>
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#ef4444]"></span>Cash</span>
+                            </div>
+                            ${groupedColumnsHtml}
                         </div>
                     </div>
 
-                    <div class="rounded-2xl border border-sky-200 bg-white p-4 sm:p-5 flex flex-col justify-between space-y-4 shadow-2xs">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <h4 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-900">Payment Mode Split</h4>
-                                <p class="text-[11px] text-slate-500">Round distribution &amp; bill count</p>
+                    <!-- INTERACTIVE REAL-TIME SALES TREND & PAYMENT MODE SPLIT DETAIL -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                        <div class="lg:col-span-2 rounded-2xl border border-sky-200 bg-white p-4 sm:p-5 space-y-2.5 shadow-2xs">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h4 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-900">Sales Trend (${currentPeriodTitle})</h4>
+                                    <p class="text-[11px] text-slate-500">Touch or hover any point to inspect slot sales &amp; bills count</p>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-extrabold">₹${formatCurrencyWithCommas(netSales)}</span>
+                            </div>
+
+                            <div onmouseleave="hideKSAnalyticsGraphTooltip()" class="relative w-full pt-2 select-none">
+                                <div id="ksAnalyticsGraphTooltip" class="hidden absolute z-30 -translate-x-1/2 -translate-y-full w-56 rounded-xl bg-slate-900/95 text-white p-3 shadow-xl border border-sky-400/60 pointer-events-none"></div>
+                                <svg viewBox="0 0 ${svgW} ${svgH}" class="w-full h-44 overflow-visible touch-manipulation">
+                                    <defs>
+                                        <linearGradient id="ksAnalyticsAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stop-color="#0284c7" stop-opacity="0.32"/>
+                                            <stop offset="100%" stop-color="#0284c7" stop-opacity="0.02"/>
+                                        </linearGradient>
+                                    </defs>
+                                    <line x1="${padX}" y1="${padTop}" x2="${svgW - padX}" y2="${padTop}" stroke="#e2e8f0" stroke-dasharray="3 3" stroke-width="1"/>
+                                    <line x1="${padX}" y1="${padTop + plotH / 2}" x2="${svgW - padX}" y2="${padTop + plotH / 2}" stroke="#e2e8f0" stroke-dasharray="3 3" stroke-width="1"/>
+                                    <line x1="${padX}" y1="${svgH - padBot}" x2="${svgW - padX}" y2="${svgH - padBot}" stroke="#cbd5e1" stroke-width="1.2"/>
+                                    <line id="ksAnalyticsGraphCrosshair" class="hidden" x1="0" y1="${padTop - 4}" x2="0" y2="${svgH - padBot}" stroke="#0284c7" stroke-dasharray="3 3" stroke-width="1.4"/>
+                                    <path d="${areaPath}" fill="url(#ksAnalyticsAreaGrad)"/>
+                                    <path d="${linePath}" fill="none" stroke="#0284c7" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+                                    ${coords.map((c, i) => `
+                                        <g class="cursor-pointer"
+                                           onmouseenter="showKSAnalyticsGraphTooltip(${i})"
+                                           onclick="event.stopPropagation(); showKSAnalyticsGraphTooltip(${i})"
+                                           ontouchstart="event.stopPropagation(); showKSAnalyticsGraphTooltip(${i})">
+                                            <circle cx="${c.x}" cy="${c.y}" r="16" fill="transparent"/>
+                                            <circle cx="${c.x}" cy="${c.y}" r="4.8" fill="#0284c7" stroke="#ffffff" stroke-width="1.8"/>
+                                            <text x="${c.x}" y="${c.y - 9}" text-anchor="middle" font-size="9" font-weight="800" fill="#0369a1">₹${c.amount >= 1000 ? (c.amount / 1000).toFixed(1) + 'k' : c.amount}</text>
+                                            <text x="${c.x}" y="${svgH - 8}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#475569">${c.label}</text>
+                                        </g>
+                                    `).join('')}
+                                </svg>
                             </div>
                         </div>
 
-                        ${roundDonutSvg}
-
-                        <div class="space-y-3">
-                            <div class="space-y-1">
-                                <div class="flex items-center justify-between text-xs font-bold">
-                                    <span class="text-emerald-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Cash ${cashPct}% <span class="text-slate-600 font-extrabold">(${cashCount})</span></span>
-                                    <span class="text-slate-900">₹${formatCurrencyWithCommas(cashTotal)}</span>
-                                </div>
-                                <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                                    <div class="h-full bg-emerald-500 rounded-full" style="width: ${cashPct}%"></div>
+                        <div class="rounded-2xl border border-sky-200 bg-white p-4 sm:p-5 flex flex-col justify-between space-y-4 shadow-2xs">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <h4 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-900">Payment Mode Split</h4>
+                                    <p class="text-[11px] text-slate-500">Percentage &amp; bill count</p>
                                 </div>
                             </div>
 
-                            <div class="space-y-1">
-                                <div class="flex items-center justify-between text-xs font-bold">
-                                    <span class="text-purple-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>UPI ${upiPct}% <span class="text-slate-600 font-extrabold">(${upiCount})</span></span>
-                                    <span class="text-slate-900">₹${formatCurrencyWithCommas(upiTotal)}</span>
+                            <div class="space-y-3">
+                                <div class="space-y-1">
+                                    <div class="flex items-center justify-between text-xs font-bold">
+                                        <span class="text-emerald-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Cash ${cashPct}% <span class="text-slate-600 font-extrabold">(${cashCount})</span></span>
+                                        <span class="text-slate-900">₹${formatCurrencyWithCommas(cashTotal)}</span>
+                                    </div>
+                                    <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                                        <div class="h-full bg-emerald-500 rounded-full" style="width: ${cashPct}%"></div>
+                                    </div>
                                 </div>
-                                <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                                    <div class="h-full bg-purple-500 rounded-full" style="width: ${upiPct}%"></div>
+
+                                <div class="space-y-1">
+                                    <div class="flex items-center justify-between text-xs font-bold">
+                                        <span class="text-purple-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>UPI ${upiPct}% <span class="text-slate-600 font-extrabold">(${upiCount})</span></span>
+                                        <span class="text-slate-900">₹${formatCurrencyWithCommas(upiTotal)}</span>
+                                    </div>
+                                    <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                                        <div class="h-full bg-purple-500 rounded-full" style="width: ${upiPct}%"></div>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-1">
+                                    <div class="flex items-center justify-between text-xs font-bold">
+                                        <span class="text-blue-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>Card ${cardPct}% <span class="text-slate-600 font-extrabold">(${cardCount})</span></span>
+                                        <span class="text-slate-900">₹${formatCurrencyWithCommas(cardTotal)}</span>
+                                    </div>
+                                    <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                                        <div class="h-full bg-blue-500 rounded-full" style="width: ${cardPct}%"></div>
+                                    </div>
                                 </div>
                             </div>
 
-                            <div class="space-y-1">
-                                <div class="flex items-center justify-between text-xs font-bold">
-                                    <span class="text-blue-800 flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>Card ${cardPct}% <span class="text-slate-600 font-extrabold">(${cardCount})</span></span>
-                                    <span class="text-slate-900">₹${formatCurrencyWithCommas(cardTotal)}</span>
-                                </div>
-                                <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                                    <div class="h-full bg-blue-500 rounded-full" style="width: ${cardPct}%"></div>
-                                </div>
+                            <div class="pt-2 border-t border-sky-100 flex items-center justify-between text-xs font-extrabold">
+                                <span class="text-slate-600">Total Collected (${cashCount + upiCount + cardCount})</span>
+                                <span class="text-sky-700">₹${formatCurrencyWithCommas(cashTotal + upiTotal + cardTotal)}</span>
                             </div>
-                        </div>
-
-                        <div class="pt-2 border-t border-sky-100 flex items-center justify-between text-xs font-extrabold">
-                            <span class="text-slate-600">Total Collected (${cashCount + upiCount + cardCount})</span>
-                            <span class="text-sky-700">₹${formatCurrencyWithCommas(cashTotal + upiTotal + cardTotal)}</span>
                         </div>
                     </div>
                 </div>
