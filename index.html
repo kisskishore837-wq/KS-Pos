@@ -8866,6 +8866,8 @@
                     renderKSInventoryScreen(bodyEl);
                 } else if (sectionName === 'Analytics') {
                     renderKSAnalyticsScreen(bodyEl);
+                } else if (sectionName === 'Settings') {
+                    renderKSSettingsScreen(bodyEl);
                 } else if (sectionName === 'Barcode') {
                     bodyEl.innerHTML = `
                         <div class="w-full rounded-2xl border border-sky-200 bg-white p-5 space-y-4 shadow-2xs">
@@ -12558,18 +12560,477 @@
 
             if (window.lucide) lucide.createIcons();
         }
+
+        // --- KS SETTINGS MODULE (MANAGE ALL SETTINGS DRAWER + 7 SECTIONS) ---
+        let ksSettingsDrawerOpen = false;
+        let ksSettingsActiveSection = 'Sell Screen';
+        let ksSettingsConfig = {
+            sellScreen: {
+                autoOpenCartAfterScan: true,
+                quickCashSoundBeep: true,
+                showLowStockWarning: true,
+                requireCustomerBeforePay: true,
+                defaultTaxRate: 5
+            },
+            printer: {
+                printerType: 'Thermal 80mm (POS)',
+                paperWidth: '80mm',
+                autoPrintReceipt: false,
+                copies: 1,
+                printerName: 'KS-BT-Thermal-80'
+            },
+            receipt: {
+                headerTitle: 'KS POS RETAIL STORE',
+                tagline: 'Thank you for shopping with us!',
+                gstinNumber: '',
+                showCustomerPhone: true,
+                showStaffName: true,
+                showStoreCreditBalance: true,
+                footerNote: 'Exchange valid within 7 days with original bill.'
+            },
+            group: {
+                activeStoreGroup: 'Main Retail Network',
+                syncCatalogAcrossGroup: true,
+                allowInterBranchTransfer: true
+            }
+        };
+
+        function loadKSSettingsConfig() {
+            try {
+                const suffix = getStoreStorageSuffix();
+                const raw = localStorage.getItem(`kspos_settings_cfg_v1_${suffix}`);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object') {
+                        ksSettingsConfig = {
+                            sellScreen: { ...ksSettingsConfig.sellScreen, ...(parsed.sellScreen || {}) },
+                            printer: { ...ksSettingsConfig.printer, ...(parsed.printer || {}) },
+                            receipt: { ...ksSettingsConfig.receipt, ...(parsed.receipt || {}) },
+                            group: { ...ksSettingsConfig.group, ...(parsed.group || {}) }
+                        };
+                    }
+                }
+                const savedStaff = localStorage.getItem(`kspos_staff_members_v1_${suffix}`);
+                if (savedStaff) {
+                    const parsedStaff = JSON.parse(savedStaff);
+                    if (Array.isArray(parsedStaff) && parsedStaff.length > 0) {
+                        staffMembers = parsedStaff;
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function persistKSSettingsConfig() {
+            try {
+                const suffix = getStoreStorageSuffix();
+                localStorage.setItem(`kspos_settings_cfg_v1_${suffix}`, JSON.stringify(ksSettingsConfig));
+                localStorage.setItem(`kspos_staff_members_v1_${suffix}`, JSON.stringify(staffMembers));
+            } catch (e) {}
+        }
+
+        function toggleKSSettingsSidebar(forceState) {
+            if (typeof forceState === 'boolean') {
+                ksSettingsDrawerOpen = forceState;
+            } else {
+                ksSettingsDrawerOpen = !ksSettingsDrawerOpen;
+            }
+            const bodyEl = document.getElementById('sidebarModuleBodyContainer');
+            if (bodyEl) renderKSSettingsScreen(bodyEl);
+        }
+
+        function selectKSSettingsCategory(categoryName) {
+            ksSettingsActiveSection = categoryName;
+            ksSettingsDrawerOpen = false;
+            const bodyEl = document.getElementById('sidebarModuleBodyContainer');
+            if (bodyEl) renderKSSettingsScreen(bodyEl);
+        }
+
+        function toggleKSSettingBoolean(groupKey, fieldKey) {
+            if (ksSettingsConfig[groupKey]) {
+                ksSettingsConfig[groupKey][fieldKey] = !ksSettingsConfig[groupKey][fieldKey];
+                persistKSSettingsConfig();
+                const bodyEl = document.getElementById('sidebarModuleBodyContainer');
+                if (bodyEl) renderKSSettingsScreen(bodyEl);
+                showNotification('Setting updated', 'success', 1800);
+            }
+        }
+
+        function saveKSSettingsSectionForm(sectionType) {
+            if (sectionType === 'Printer Settings') {
+                ksSettingsConfig.printer.printerType = document.getElementById('ksSetPrinterType')?.value || ksSettingsConfig.printer.printerType;
+                ksSettingsConfig.printer.paperWidth = document.getElementById('ksSetPrinterWidth')?.value || ksSettingsConfig.printer.paperWidth;
+                ksSettingsConfig.printer.printerName = document.getElementById('ksSetPrinterName')?.value.trim() || ksSettingsConfig.printer.printerName;
+                ksSettingsConfig.printer.copies = Math.max(1, parseInt(document.getElementById('ksSetPrinterCopies')?.value || '1', 10) || 1);
+            } else if (sectionType === 'Receipt Settings') {
+                ksSettingsConfig.receipt.headerTitle = document.getElementById('ksSetReceiptHeader')?.value.trim() || ksSettingsConfig.receipt.headerTitle;
+                ksSettingsConfig.receipt.tagline = document.getElementById('ksSetReceiptTagline')?.value.trim() || '';
+                ksSettingsConfig.receipt.gstinNumber = document.getElementById('ksSetReceiptGstin')?.value.trim() || '';
+                ksSettingsConfig.receipt.footerNote = document.getElementById('ksSetReceiptFooter')?.value.trim() || '';
+            } else if (sectionType === 'Group Settings') {
+                ksSettingsConfig.group.activeStoreGroup = document.getElementById('ksSetGroupName')?.value.trim() || 'Main Retail Network';
+            }
+            persistKSSettingsConfig();
+            showNotification(`${sectionType} saved successfully!`, 'success', 2500);
+        }
+
+        function addNewAttributedStaffMember() {
+            const input = document.getElementById('ksSetNewStaffNameInput');
+            const nameVal = (input?.value || '').trim();
+            if (!nameVal) {
+                showNotification('Please enter staff member name', 'warning');
+                return;
+            }
+            if (staffMembers.some(s => s.toLowerCase() === nameVal.toLowerCase())) {
+                showNotification('Staff member already exists', 'warning');
+                return;
+            }
+            staffMembers.push(nameVal);
+            persistKSSettingsConfig();
+            if (input) input.value = '';
+            const bodyEl = document.getElementById('sidebarModuleBodyContainer');
+            if (bodyEl) renderKSSettingsScreen(bodyEl);
+            showNotification(`Added staff: ${nameVal}`, 'success');
+        }
+
+        function removeAttributedStaffMember(idx) {
+            if (staffMembers.length <= 1) {
+                showNotification('At least one staff member must remain', 'warning');
+                return;
+            }
+            const removed = staffMembers.splice(idx, 1)[0];
+            persistKSSettingsConfig();
+            const bodyEl = document.getElementById('sidebarModuleBodyContainer');
+            if (bodyEl) renderKSSettingsScreen(bodyEl);
+            showNotification(`Removed staff: ${removed}`, 'warning');
+        }
+
+        function renderKSSettingsScreen(bodyEl) {
+            if (!bodyEl) return;
+            loadKSSettingsConfig();
+
+            const menuItems = [
+                { key: 'Sell Screen', icon: 'monitor' },
+                { key: 'Printer Settings', icon: 'printer' },
+                { key: 'Receipt Settings', icon: 'receipt' },
+                { key: 'Sales Attributed Staff Settings', icon: 'users' },
+                { key: 'Group Settings', icon: 'layers' },
+                { key: 'Sync Settings', icon: 'refresh-cw' },
+                { key: 'Account Settings', icon: 'user-cog' }
+            ];
+
+            const renderToggleRow = (label, sublabel, isOn, onClickCode) => `
+                <div class="p-3.5 rounded-2xl border border-sky-100 bg-sky-50/40 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <span class="text-xs sm:text-sm font-bold text-slate-900 block">${label}</span>
+                        ${sublabel ? `<span class="text-[11px] text-slate-500 block mt-0.5">${sublabel}</span>` : ''}
+                    </div>
+                    <button type="button" onclick="${onClickCode}" aria-pressed="${isOn}" class="toggle-track w-11 h-6 rounded-full ${isOn ? 'bg-sky-500' : 'bg-slate-300'} p-0.5 flex items-center flex-shrink-0 cursor-pointer">
+                        <span class="toggle-thumb w-5 h-5 rounded-full bg-white shadow-sm transform ${isOn ? 'translate-x-5' : 'translate-x-0'}"></span>
+                    </button>
+                </div>
+            `;
+
+            let sectionBodyHtml = '';
+
+            if (ksSettingsActiveSection === 'Sell Screen') {
+                const s = ksSettingsConfig.sellScreen;
+                sectionBodyHtml = `
+                    <div class="space-y-3">
+                        ${renderToggleRow('Scanner Beep Sound', 'Play confirmation tone when a product barcode is scanned', s.quickCashSoundBeep, "toggleKSSettingBoolean('sellScreen', 'quickCashSoundBeep')")}
+                        ${renderToggleRow('Low Stock Visual Highlight', 'Highlight items with 5 or fewer pieces in amber on Sell Screen', s.showLowStockWarning, "toggleKSSettingBoolean('sellScreen', 'showLowStockWarning')")}
+                        ${renderToggleRow('Require Customer Before Checkout', 'Prompt cashier to attach customer phone before payment', s.requireCustomerBeforePay, "toggleKSSettingBoolean('sellScreen', 'requireCustomerBeforePay')")}
+                        ${renderToggleRow('Auto-Switch to Cart on Mobile Scan', 'Automatically open cart drawer after scanning barcode on mobile', s.autoOpenCartAfterScan, "toggleKSSettingBoolean('sellScreen', 'autoOpenCartAfterScan')")}
+                    </div>
+                `;
+            } else if (ksSettingsActiveSection === 'Printer Settings') {
+                const p = ksSettingsConfig.printer;
+                sectionBodyHtml = `
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Printer Type</label>
+                                <select id="ksSetPrinterType" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-900">
+                                    <option value="Thermal 80mm (POS)" ${p.printerType === 'Thermal 80mm (POS)' ? 'selected' : ''}>Thermal 80mm (POS)</option>
+                                    <option value="Thermal 58mm (Mobile BT)" ${p.printerType === 'Thermal 58mm (Mobile BT)' ? 'selected' : ''}>Thermal 58mm (Mobile BT)</option>
+                                    <option value="A4 / Laser Invoice" ${p.printerType === 'A4 / Laser Invoice' ? 'selected' : ''}>A4 / Laser Invoice</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Device / Bluetooth Name</label>
+                                <input type="text" id="ksSetPrinterName" value="${p.printerName}" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-900">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Paper Width</label>
+                                <select id="ksSetPrinterWidth" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-900">
+                                    <option value="80mm" ${p.paperWidth === '80mm' ? 'selected' : ''}>80mm Standard Roll</option>
+                                    <option value="58mm" ${p.paperWidth === '58mm' ? 'selected' : ''}>58mm Compact Roll</option>
+                                    <option value="A4" ${p.paperWidth === 'A4' ? 'selected' : ''}>A4 Sheet</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Receipt Copies</label>
+                                <input type="number" id="ksSetPrinterCopies" min="1" max="5" value="${p.copies}" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-900">
+                            </div>
+                        </div>
+                        ${renderToggleRow('Auto-Print Receipt on Payment', 'Automatically trigger print dialog after order creation', p.autoPrintReceipt, "toggleKSSettingBoolean('printer', 'autoPrintReceipt')")}
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                            <button type="button" onclick="window.print()" class="py-2.5 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-800 hover:text-white border border-emerald-200 font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer transition-colors">
+                                <i data-lucide="printer" class="w-4 h-4"></i>
+                                <span>Test Print</span>
+                            </button>
+                            <button type="button" onclick="saveKSSettingsSectionForm('Printer Settings')" class="btn-glass-primary py-2.5 px-6 rounded-xl font-bold text-xs uppercase tracking-wider cursor-pointer">
+                                Save Printer Settings
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } else if (ksSettingsActiveSection === 'Receipt Settings') {
+                const r = ksSettingsConfig.receipt;
+                sectionBodyHtml = `
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Receipt Store Header</label>
+                                <input type="text" id="ksSetReceiptHeader" value="${r.headerTitle}" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-900">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">GSTIN / Tax Number (Optional)</label>
+                                <input type="text" id="ksSetReceiptGstin" value="${r.gstinNumber}" placeholder="e.g. 36AABCU9603R1ZM" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-900">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Thank You Tagline</label>
+                            <input type="text" id="ksSetReceiptTagline" value="${r.tagline}" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm text-slate-900">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Return / Exchange Policy Footer</label>
+                            <input type="text" id="ksSetReceiptFooter" value="${r.footerNote}" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm text-slate-900">
+                        </div>
+                        <div class="space-y-2.5">
+                            ${renderToggleRow('Show Attributed Staff Name on Bill', 'Print staff member name on customer receipt', r.showStaffName, "toggleKSSettingBoolean('receipt', 'showStaffName')")}
+                            ${renderToggleRow('Show Customer Phone on Bill', 'Display customer phone number on printed receipt', r.showCustomerPhone, "toggleKSSettingBoolean('receipt', 'showCustomerPhone')")}
+                            ${renderToggleRow('Show Store Credit Balance', 'Print remaining customer store credit on receipt', r.showStoreCreditBalance, "toggleKSSettingBoolean('receipt', 'showStoreCreditBalance')")}
+                        </div>
+                        <div class="flex justify-end pt-1">
+                            <button type="button" onclick="saveKSSettingsSectionForm('Receipt Settings')" class="btn-glass-primary py-2.5 px-6 rounded-xl font-bold text-xs uppercase tracking-wider cursor-pointer">
+                                Save Receipt Settings
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } else if (ksSettingsActiveSection === 'Sales Attributed Staff Settings') {
+                sectionBodyHtml = `
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="ksSetNewStaffNameInput" onkeydown="if(event.key==='Enter') addNewAttributedStaffMember()" placeholder="Enter new staff member full name..." class="glass-input flex-1 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-900">
+                            <button type="button" onclick="addNewAttributedStaffMember()" class="btn-glass-primary py-2.5 px-5 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                                <i data-lucide="user-plus" class="w-4 h-4"></i>
+                                <span>Add Staff</span>
+                            </button>
+                        </div>
+                        <div class="divide-y divide-sky-100 rounded-2xl border border-sky-200 bg-white overflow-hidden">
+                            ${staffMembers.map((stName, idx) => `
+                                <div class="p-3.5 flex items-center justify-between gap-3 hover:bg-sky-50/50 transition-colors">
+                                    <div class="flex items-center gap-2.5">
+                                        <span class="w-8 h-8 rounded-full bg-sky-100 text-sky-800 font-extrabold text-xs flex items-center justify-center">
+                                            ${stName.charAt(0).toUpperCase()}
+                                        </span>
+                                        <div>
+                                            <span class="text-xs sm:text-sm font-bold text-slate-900 block">${stName}</span>
+                                            <span class="text-[10px] font-semibold text-emerald-700">Active in Payments &amp; Analytics</span>
+                                        </div>
+                                    </div>
+                                    <button type="button" onclick="removeAttributedStaffMember(${idx})" title="Remove Staff" class="p-2 rounded-xl bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-200 transition-colors cursor-pointer">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            } else if (ksSettingsActiveSection === 'Group Settings') {
+                const g = ksSettingsConfig.group;
+                const branchLocs = getAllRealTimeBranchLocations();
+                sectionBodyHtml = `
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Store Group / Chain Name</label>
+                            <input type="text" id="ksSetGroupName" value="${g.activeStoreGroup}" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-900">
+                        </div>
+                        ${renderToggleRow('Sync Product Catalog Across Group', 'Keep product prices and SKUs aligned across linked branches', g.syncCatalogAcrossGroup, "toggleKSSettingBoolean('group', 'syncCatalogAcrossGroup')")}
+                        ${renderToggleRow('Allow Inter-Branch Stock Transfers', 'Permit sending and receiving stock between group stores', g.allowInterBranchTransfer, "toggleKSSettingBoolean('group', 'allowInterBranchTransfer')")}
+                        <div class="rounded-2xl border border-sky-200 bg-sky-50/40 p-3.5 space-y-2">
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-sky-900 block">Connected Locations (${branchLocs.length})</span>
+                            ${branchLocs.length === 0
+                                ? `<p class="text-xs text-slate-500">No external branch locations linked yet.</p>`
+                                : `<div class="flex flex-wrap gap-1.5">${branchLocs.map(l => `<span class="px-2.5 py-1 rounded-lg bg-white border border-sky-200 text-xs font-semibold text-slate-800">${l}</span>`).join('')}</div>`
+                            }
+                        </div>
+                        <div class="flex justify-end pt-1">
+                            <button type="button" onclick="saveKSSettingsSectionForm('Group Settings')" class="btn-glass-primary py-2.5 px-6 rounded-xl font-bold text-xs uppercase tracking-wider cursor-pointer">
+                                Save Group Settings
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } else if (ksSettingsActiveSection === 'Sync Settings') {
+                sectionBodyHtml = `
+                    <div class="space-y-4">
+                        <div class="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 flex flex-wrap items-center justify-between gap-3">
+                            <div class="space-y-0.5">
+                                <span class="text-xs sm:text-sm font-extrabold text-emerald-950 flex items-center gap-1.5">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                    Cloud &amp; Offline Vault Active
+                                </span>
+                                <p class="text-xs text-emerald-800">Orders (${allCompletedOrders.length}), Shifts (${pastShiftHistory.length}), Products (${samplePOSProducts.length}) synced safely.</p>
+                            </div>
+                            <button type="button" onclick="triggerRealTimeAppRefresh()" class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer shadow-2xs">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                <span>Sync Data Now</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } else if (ksSettingsActiveSection === 'Account Settings') {
+                const isStore = currentSessionUser.role === 'store';
+                const activeStore = isStore
+                    ? (rentedStoresList || []).find(s => (s.username || '').toLowerCase() === (currentSessionUser.username || '').toLowerCase())
+                    : null;
+                sectionBodyHtml = `
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+                            <div class="p-3.5 rounded-2xl border border-sky-200 bg-sky-50/40">
+                                <span class="text-[10px] font-bold uppercase text-slate-500 block">Store / Account Name</span>
+                                <span class="font-extrabold text-slate-900 mt-0.5 block">${activeStore?.storeName || currentSessionUser.storeName || 'KS POS Super Admin'}</span>
+                            </div>
+                            <div class="p-3.5 rounded-2xl border border-sky-200 bg-sky-50/40">
+                                <span class="text-[10px] font-bold uppercase text-slate-500 block">Login Username</span>
+                                <span class="font-extrabold text-sky-800 mt-0.5 block">${activeStore?.username || currentSessionUser.username || 'KS POS'}</span>
+                            </div>
+                            <div class="p-3.5 rounded-2xl border border-sky-200 bg-sky-50/40">
+                                <span class="text-[10px] font-bold uppercase text-slate-500 block">Owner / Contact</span>
+                                <span class="font-bold text-slate-900 mt-0.5 block">${activeStore?.ownerName || 'Super Admin'} ${activeStore?.phone ? '• ' + activeStore.phone : ''}</span>
+                            </div>
+                            <div class="p-3.5 rounded-2xl border border-sky-200 bg-sky-50/40">
+                                <span class="text-[10px] font-bold uppercase text-slate-500 block">Subscription Status</span>
+                                <span class="font-extrabold text-emerald-700 mt-0.5 block">${isStore ? `${currentSessionUser.trialDaysLeft || getStoreRemainingTrialDays(activeStore)} Days Remaining (Active)` : 'Unlimited Super Admin License'}</span>
+                            </div>
+                        </div>
+                        <div class="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-sky-100">
+                            <button type="button" onclick="navigateTo('plansScreen')" class="py-2.5 px-4 rounded-xl bg-sky-50 hover:bg-sky-600 text-sky-800 hover:text-white border border-sky-200 font-bold text-xs uppercase tracking-wider cursor-pointer transition-colors">
+                                View Subscription Plans
+                            </button>
+                            <button type="button" onclick="handleLogout()" class="py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer shadow-2xs">
+                                <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                                <span>Log Out</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            const activeItemObj = menuItems.find(m => m.key === ksSettingsActiveSection) || menuItems[0];
+
+            bodyEl.innerHTML = `
+                <div class="w-full space-y-4 pb-6 relative">
+                    <!-- TOP SETTINGS TRIGGER BAR -->
+                    <div class="w-full rounded-2xl border border-sky-200 bg-white p-3.5 sm:p-4 flex items-center justify-between gap-3 shadow-2xs">
+                        <button
+                            type="button"
+                            onclick="toggleKSSettingsSidebar(true)"
+                            class="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-neutral-950 hover:bg-slate-800 text-white font-extrabold text-xs sm:text-sm tracking-wide shadow-sm cursor-pointer transition-all active:scale-[0.98]"
+                        >
+                            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-sky-400"></i>
+                            <span>Settings</span>
+                            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+                        </button>
+
+                        <span class="px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-xs font-extrabold text-sky-900 truncate">
+                            ${ksSettingsActiveSection}
+                        </span>
+                    </div>
+
+                    <!-- SETTINGS SIDEBAR DRAWER OVERLAY ("Manage All Settings") -->
+                    ${ksSettingsDrawerOpen ? `
+                        <div onclick="toggleKSSettingsSidebar(false)" class="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[2px] flex justify-start transition-opacity">
+                            <aside onclick="event.stopPropagation()" class="w-72 sm:w-80 max-w-[86vw] h-full bg-neutral-950 border-r border-slate-800 shadow-2xl flex flex-col justify-between overflow-y-auto">
+                                <div>
+                                    <div class="p-4 bg-slate-900/95 border-b border-slate-800 flex items-center justify-between gap-2 sticky top-0 z-10">
+                                        <div class="flex items-center gap-2">
+                                            <i data-lucide="settings" class="w-4 h-4 text-sky-400"></i>
+                                            <h3 class="text-sm font-extrabold text-white tracking-wide">Manage All Settings</h3>
+                                        </div>
+                                        <button type="button" onclick="toggleKSSettingsSidebar(false)" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer" title="Close Settings Sidebar">
+                                            <i data-lucide="x" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+
+                                    <nav class="p-3 space-y-1.5">
+                                        ${menuItems.map(item => {
+                                            const isSelected = ksSettingsActiveSection === item.key;
+                                            return `
+                                                <button
+                                                    type="button"
+                                                    onclick="selectKSSettingsCategory('${item.key}')"
+                                                    class="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer text-left ${isSelected ? 'bg-sky-600 text-white shadow-sm' : 'text-slate-200 hover:bg-slate-800/90 hover:text-sky-400'}"
+                                                >
+                                                    <span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white' : 'bg-sky-400'} flex-shrink-0"></span>
+                                                    <i data-lucide="${item.icon}" class="w-4 h-4 ${isSelected ? 'text-white' : 'text-sky-400'} flex-shrink-0"></i>
+                                                    <span class="truncate">${item.key}</span>
+                                                </button>
+                                            `;
+                                        }).join('')}
+                                    </nav>
+                                </div>
+
+                                <div class="p-3.5 border-t border-slate-800 text-[11px] text-slate-400 text-center">
+                                    KS POS Configuration Center
+                                </div>
+                            </aside>
+                        </div>
+                    ` : ''}
+
+                    <!-- ACTIVE SETTINGS CONTENT PANEL -->
+                    <div class="w-full rounded-2xl border border-sky-200 bg-white p-4 sm:p-6 space-y-4 shadow-2xs">
+                        <div class="flex items-center justify-between pb-3 border-b border-sky-100">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-9 h-9 rounded-xl bg-sky-100 border border-sky-200 flex items-center justify-center text-sky-700">
+                                    <i data-lucide="${activeItemObj.icon}" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-sm sm:text-base font-extrabold text-slate-900">${ksSettingsActiveSection}</h3>
+                                    <p class="text-[11px] text-slate-500">Tap the <b>Settings</b> button above anytime to switch categories</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        ${sectionBodyHtml}
+                    </div>
+                </div>
+            `;
+
+            if (window.lucide) lucide.createIcons();
+        }
     </script>
     <script>
         (function() {
-            setTimeout(function() {
+            var hideSplash = function() {
                 var splash = document.getElementById('appLaunchSplashOverlay');
                 if (splash && splash.style.display !== 'none') {
                     splash.classList.add('opacity-0', 'pointer-events-none');
                     setTimeout(function() {
                         splash.style.display = 'none';
-                    }, 350);
+                    }, 300);
                 }
-            }, 3000);
+            };
+            setTimeout(hideSplash, 1200);
+            if (document.readyState === 'complete' || document.readyState === 'interactive') {
+                setTimeout(hideSplash, 800);
+            } else {
+                window.addEventListener('DOMContentLoaded', function() {
+                    setTimeout(hideSplash, 800);
+                });
+            }
         })();
     </script>
 </body>
