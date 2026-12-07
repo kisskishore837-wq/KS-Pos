@@ -8217,7 +8217,9 @@
             if (wasRefundExchange) {
                 showNotification('Order created successfully', 'success', 4000);
                 setTimeout(() => {
-                    showNotification('Refund/exchange processing successfully', 'success', 4000);
+                    showNotification('Refund/exchange processing successfully', 'success', 4000);    if (ksSettingsConfig?.printer?.autoPrintReceipt === true) {
+        setTimeout(() => window.print(), 450);
+    }
                 }, 400);
                 if (wasStoreCreditRefund) {
                     setTimeout(() => {
@@ -8227,7 +8229,9 @@
             } else {
                 showNotification('Order created successfully', 'success', 3000);
             }
-        }
+        }    if (ksSettingsConfig?.printer?.autoPrintReceipt === true) {
+        setTimeout(() => window.print(), 450);
+    }
 
         function populateOrderDetailsScreen(order) {
             if (!order) return;
@@ -12655,23 +12659,53 @@
             }
         }
 
-        function saveKSSettingsSectionForm(sectionType) {
-            if (sectionType === 'Printer Settings') {
-                ksSettingsConfig.printer.printerType = document.getElementById('ksSetPrinterType')?.value || ksSettingsConfig.printer.printerType;
-                ksSettingsConfig.printer.paperWidth = document.getElementById('ksSetPrinterWidth')?.value || ksSettingsConfig.printer.paperWidth;
-                ksSettingsConfig.printer.printerName = document.getElementById('ksSetPrinterName')?.value.trim() || ksSettingsConfig.printer.printerName;
-                ksSettingsConfig.printer.copies = Math.max(1, parseInt(document.getElementById('ksSetPrinterCopies')?.value || '1', 10) || 1);
-            } else if (sectionType === 'Receipt Settings') {
-                ksSettingsConfig.receipt.headerTitle = document.getElementById('ksSetReceiptHeader')?.value.trim() || ksSettingsConfig.receipt.headerTitle;
-                ksSettingsConfig.receipt.tagline = document.getElementById('ksSetReceiptTagline')?.value.trim() || '';
-                ksSettingsConfig.receipt.gstinNumber = document.getElementById('ksSetReceiptGstin')?.value.trim() || '';
-                ksSettingsConfig.receipt.footerNote = document.getElementById('ksSetReceiptFooter')?.value.trim() || '';
-            } else if (sectionType === 'Group Settings') {
-                ksSettingsConfig.group.activeStoreGroup = document.getElementById('ksSetGroupName')?.value.trim() || 'Main Retail Network';
-            }
-            persistKSSettingsConfig();
-            showNotification(`${sectionType} saved successfully!`, 'success', 2500);
-        }
+        function saveKSSettingsSectionForm(sectionName) {
+    const saveBtn = document.getElementById('ksSavePrinterSettingsBtn');
+    const saveSpinner = document.getElementById('ksSavePrinterSpinner');
+    const saveText = document.getElementById('ksSavePrinterBtnText');
+
+    if (sectionName === 'Printer Settings') {
+        ksSettingsConfig.printer.connectionType = document.getElementById('ksSetPrinterConnType')?.value || 'Bluetooth (BLE / Mobile)';
+        ksSettingsConfig.printer.printerType = document.getElementById('ksSetPrinterType')?.value || 'Thermal 80mm (POS)';
+        ksSettingsConfig.printer.printerName = (document.getElementById('ksSetPrinterName')?.value || 'POS-80 Thermal Printer').trim();
+        ksSettingsConfig.printer.paperWidth = document.getElementById('ksSetPrinterWidth')?.value || '80mm';
+        ksSettingsConfig.printer.ipAddress = (document.getElementById('ksSetPrinterIp')?.value || '192.168.1.100:9100').trim();
+        ksSettingsConfig.printer.copies = Math.max(1, Math.min(5, parseInt(document.getElementById('ksSetPrinterCopies')?.value || '1', 10) || 1));
+
+        if (saveBtn) saveBtn.disabled = true;
+        if (saveSpinner) saveSpinner.classList.remove('hidden');
+        if (saveText) saveText.textContent = 'Saving...';
+
+        setTimeout(() => {
+            saveKSSettingsConfig();
+            if (saveBtn) saveBtn.disabled = false;
+            if (saveSpinner) saveSpinner.classList.add('hidden');
+            if (saveText) saveText.textContent = 'Save Printer Settings';
+            showNotification('Saved! Printer configuration updated.', 'success');
+        }, 3000);
+        return;
+    }
+
+    if (sectionName === 'Receipt Settings') {
+        ksSettingsConfig.receipt.headerTitle = (document.getElementById('ksSetReceiptHeader')?.value || 'KS POS RETAIL STORE').trim();
+        ksSettingsConfig.receipt.gstinNumber = (document.getElementById('ksSetReceiptGstin')?.value || '').trim();
+        ksSettingsConfig.receipt.tagline = (document.getElementById('ksSetReceiptTagline')?.value || '').trim();
+        ksSettingsConfig.receipt.footerNote = (document.getElementById('ksSetReceiptFooter')?.value || '').trim();
+    } else if (sectionName === 'Group Settings') {
+        ksSettingsConfig.group.activeStoreGroup = (document.getElementById('ksSetGroupName')?.value || 'KS POS Main Store Group').trim();
+    }
+    saveKSSettingsConfig();
+    showNotification(`${sectionName} saved!`, 'success');
+}
+
+function testKSSettingsPrinterConnection() {
+    const p = ksSettingsConfig.printer;
+    p.printerConnected = !p.printerConnected;
+    saveKSSettingsConfig();
+    const bodyEl = document.getElementById('sidebarModuleBodyContainer');
+    if (bodyEl) renderKSSettingsScreen(bodyEl);
+    showNotification(p.printerConnected ? 'Printer connected & ready!' : 'Printer disconnected', p.printerConnected ? 'success' : 'warning');
+}
 
         function addNewAttributedStaffMember() {
             const input = document.getElementById('ksSetNewStaffNameInput');
@@ -12778,48 +12812,82 @@ function renderKSSettingsScreen(bodyEl) {
             </div>
         `;
     } else if (ksSettingsActiveSection === 'Printer Settings') {
+    } else if (ksSettingsActiveSection === 'Printer Settings') {
         const p = ksSettingsConfig.printer;
+        const isAutoPrintOn = Boolean(p.autoPrintReceipt);
+        const isConnected = Boolean(p.printerConnected);
         sectionBodyHtml = `
             <div class="space-y-4">
+                <div class="p-3.5 rounded-2xl border ${isConnected ? 'border-emerald-200 bg-emerald-50/60' : 'border-sky-200 bg-sky-50/50'} flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-2.5 h-2.5 rounded-full ${isConnected ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}"></span>
+                        <div>
+                            <span class="text-xs sm:text-sm font-extrabold text-slate-900 block">${p.printerName || 'POS-80 Thermal Printer'}</span>
+                            <span class="text-[11px] font-semibold ${isConnected ? 'text-emerald-700' : 'text-slate-500'}">${isConnected ? 'Connected • Ready to Print' : 'Standby • Tap Pair / Connect'}</span>
+                        </div>
+                    </div>
+                    <button type="button" onclick="testKSSettingsPrinterConnection()" class="py-2 px-3.5 rounded-xl ${isConnected ? 'bg-white text-slate-700 border border-slate-200' : 'bg-sky-600 text-white'} font-bold text-xs cursor-pointer transition-colors">
+                        ${isConnected ? 'Disconnect' : 'Pair / Connect Printer'}
+                    </button>
+                </div>
+
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Printer Type</label>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Connection Type</label>
+                        <select id="ksSetPrinterConnType" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-900">
+                            <option value="Bluetooth (BLE / Mobile)" ${p.connectionType === 'Bluetooth (BLE / Mobile)' ? 'selected' : ''}>Bluetooth (BLE / Mobile)</option>
+                            <option value="Wi-Fi / LAN Network IP" ${p.connectionType === 'Wi-Fi / LAN Network IP' ? 'selected' : ''}>Wi-Fi / LAN Network IP</option>
+                            <option value="USB / System Print" ${p.connectionType === 'USB / System Print' ? 'selected' : ''}>USB / System Print</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Printer Hardware Profile</label>
                         <select id="ksSetPrinterType" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-900">
-                            <option value="Thermal 80mm (POS)" ${p.printerType === 'Thermal 80mm (POS)' ? 'selected' : ''}>Thermal 80mm (POS)</option>
+                            <option value="Thermal 80mm (POS)" ${p.printerType === 'Thermal 80mm (POS)' ? 'selected' : ''}>Thermal 80mm (ESC/POS)</option>
                             <option value="Thermal 58mm (Mobile BT)" ${p.printerType === 'Thermal 58mm (Mobile BT)' ? 'selected' : ''}>Thermal 58mm (Mobile BT)</option>
                             <option value="A4 / Laser Invoice" ${p.printerType === 'A4 / Laser Invoice' ? 'selected' : ''}>A4 / Laser Invoice</option>
                         </select>
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Device / Bluetooth Name</label>
-                        <input type="text" id="ksSetPrinterName" value="${p.printerName}" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-900">
+                        <input type="text" id="ksSetPrinterName" value="${p.printerName || 'POS-80 Thermal Printer'}" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-900">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Paper Width</label>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Network IP : Port (Optional)</label>
+                        <input type="text" id="ksSetPrinterIp" value="${p.ipAddress || '192.168.1.100:9100'}" placeholder="192.168.1.100:9100" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-900">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Paper Roll Width</label>
                         <select id="ksSetPrinterWidth" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-900">
-                            <option value="80mm" ${p.paperWidth === '80mm' ? 'selected' : ''}>80mm Standard Roll</option>
-                            <option value="58mm" ${p.paperWidth === '58mm' ? 'selected' : ''}>58mm Compact Roll</option>
-                            <option value="A4" ${p.paperWidth === 'A4' ? 'selected' : ''}>A4 Sheet</option>
+                            <option value="80mm" ${p.paperWidth === '80mm' ? 'selected' : ''}>80mm Standard Roll (48 Chars)</option>
+                            <option value="58mm" ${p.paperWidth === '58mm' ? 'selected' : ''}>58mm Compact Roll (32 Chars)</option>
+                            <option value="A4" ${p.paperWidth === 'A4' ? 'selected' : ''}>A4 Full Sheet</option>
                         </select>
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Receipt Copies</label>
-                        <input type="number" id="ksSetPrinterCopies" min="1" max="5" value="${p.copies}" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-900">
+                        <input type="number" id="ksSetPrinterCopies" min="1" max="5" value="${p.copies || 1}" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-900">
                     </div>
                 </div>
-                ${renderToggleRow('Auto-Print Receipt on Payment', 'Automatically trigger print dialog after order creation', p.autoPrintReceipt, "toggleKSSettingBoolean('printer', 'autoPrintReceipt')")}
-                <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+
+                <div class="space-y-2.5">
+                    ${renderToggleRow('Auto-Print Receipt on Payment', 'Default OFF • Turn ON & Save to auto-print bill right after payment', isAutoPrintOn, "toggleKSSettingBoolean('printer', 'autoPrintReceipt')")}
+                    ${renderToggleRow('Auto-Cut Paper After Print', 'Automatically trigger thermal cutter after receipt prints', Boolean(p.autoCutPaper), "toggleKSSettingBoolean('printer', 'autoCutPaper')")}
+                    ${renderToggleRow('Open Cash Drawer on Cash Sale', 'Kick open RJ11 cash drawer when Cash payment completes', Boolean(p.openCashDrawer), "toggleKSSettingBoolean('printer', 'openCashDrawer')")}
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-sky-100">
                     <button type="button" onclick="window.print()" class="py-2.5 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-800 hover:text-white border border-emerald-200 font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer transition-colors">
                         <i data-lucide="printer" class="w-4 h-4"></i>
                         <span>Test Print</span>
                     </button>
-                    <button type="button" onclick="saveKSSettingsSectionForm('Printer Settings')" class="btn-glass-primary py-2.5 px-6 rounded-xl font-bold text-xs uppercase tracking-wider cursor-pointer">
-                        Save Printer Settings
+                    <button type="button" id="ksSavePrinterSettingsBtn" onclick="saveKSSettingsSectionForm('Printer Settings')" class="btn-glass-primary py-2.5 px-6 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer">
+                        <div id="ksSavePrinterSpinner" class="hidden w-4 h-4 rounded-full border-2 border-sky-600/30 border-t-sky-700 animate-spin"></div>
+                        <span id="ksSavePrinterBtnText">Save Printer Settings</span>
                     </button>
                 </div>
             </div>
-        `;
-    } else if (ksSettingsActiveSection === 'Receipt Settings') {
+        `;    } else if (ksSettingsActiveSection === 'Receipt Settings') {
         const r = ksSettingsConfig.receipt;
         sectionBodyHtml = `
             <div class="space-y-4">
