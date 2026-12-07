@@ -8214,26 +8214,15 @@
             populateOrderDetailsScreen(newOrder);
             navigateTo('orderDetailsScreen');
 
-            if (wasRefundExchange) {
-                showNotification('Order created successfully', 'success', 4000);
-                setTimeout(() => {
-                    showNotification('Refund/exchange processing successfully', 'success', 4000);    if (ksSettingsConfig?.printer?.autoPrintReceipt === true) {
-        setTimeout(() => window.print(), 450);
-    }
-                }, 400);
-                if (wasStoreCreditRefund) {
-                    setTimeout(() => {
-                        showNotification('Refund to store credit successfully', 'success', 4000);
-                    }, 800);
-                }
-            } else {
-                showNotification('Order created successfully', 'success', 3000);
+        if (wasRefundExchange) {
+            showNotification('Order created successfully', 'success', 4000);
+            if (wasStoreCreditRefund) {
+                setTimeout(() => showNotification(`₹${formatCurrencyWithCommas(storeCreditRefunded)} added to ${currentCustomerName || 'Customer'}'s Store Credit`, 'success', 4000), 800);
             }
-        }    if (ksSettingsConfig?.printer?.autoPrintReceipt === true) {
-        setTimeout(() => window.print(), 450);
-    }
-
-        function populateOrderDetailsScreen(order) {
+        } else {
+            showNotification('Order created successfully', 'success', 3000);
+        }
+        }function populateOrderDetailsScreen(order) {
             if (!order) return;
             currentViewedOrder = order;
 
