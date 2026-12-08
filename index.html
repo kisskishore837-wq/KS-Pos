@@ -13019,7 +13019,8 @@ function renderKSSettingsScreen(bodyEl) {
                 </div>
             </div>
         `;
-    }
+    }    window.ksSettingsConfig = window.ksSettingsConfig || JSON.parse(localStorage.getItem('ks_pos_printer_cfg') || '{"printer":{}}');
+    window.saveKSSettingsSectionForm = function(e, sec) { if (e) e.preventDefault(); if (sec === 'printer') { window.ksSettingsConfig.printer = { autoPrintReceipt: !!document.getElementById('ksSetPrinterAutoPrint')?.checked, paperWidth: document.getElementById('ksSetPrinterPaper')?.value || '80mm', connection: document.getElementById('ksSetPrinterConn')?.value || 'Browser / AirPrint', headerTitle: document.getElementById('ksSetPrinterHeader')?.value || 'KS POS RETAIL', footerNote: document.getElementById('ksSetPrinterFooter')?.value || 'Thank you for shopping with us!' }; localStorage.setItem('ks_pos_printer_cfg', JSON.stringify(window.ksSettingsConfig)); if (typeof showNotification === 'function') showNotification('Printer settings saved!', 'success'); } };
     if (ksSettingsActiveSection === 'Printer Settings') {
         const pCfg = (typeof ksSettingsConfig !== 'undefined' && ksSettingsConfig.printer) ? ksSettingsConfig.printer : {};
         sectionBodyHtml = `
