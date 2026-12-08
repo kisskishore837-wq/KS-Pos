@@ -13960,6 +13960,159 @@ window.saveKSPrinterOnlyForm = function(e) {
         if (window.lucide) lucide.createIcons();
     };
 })();
+(function() {
+    // 1. Add small "Add Note" input right below "Sale Attributed Staff" on Payments Screen
+    window.addEventListener('DOMContentLoaded', function() {
+        const staffBar = document.getElementById('staffSelectorBar');
+        if (staffBar && staffBar.parentElement && !document.getElementById('paymentOrderNoteInput')) {
+            const noteBox = document.createElement('div');
+            noteBox.className = 'pt-2.5';
+            noteBox.innerHTML = `
+                <label for="paymentOrderNoteInput" class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">Add Note (Optional)</label>
+                <input type="text" id="paymentOrderNoteInput" placeholder="Enter note to print on receipt..." class="glass-input w-full px-3.5 py-2.5 rounded-xl text-xs font-medium">
+            `;
+            staffBar.parentElement.insertAdjacentElement('afterend', noteBox);
+        }
+    });
+
+    // Clear note input whenever Payments Screen opens
+    if (typeof openPaymentsScreen === 'function' && !window._ksNotePayHooked) {
+        window._ksNotePayHooked = true;
+        const _origOpenPay = openPaymentsScreen;
+        openPaymentsScreen = function() {
+            _origOpenPay();
+            const inp = document.getElementById('paymentOrderNoteInput');
+            if (inp) inp.value = '';
+        };
+    }
+
+    // Save note & payment mode onto the order object when Confirm Payment is clicked
+    if (typeof populateOrderDetailsScreen === 'function' && !window._ksNoteOrderHooked) {
+        window._ksNoteOrderHooked = true;
+        const _origPopOrder = populateOrderDetailsScreen;
+        populateOrderDetailsScreen = function(order) {
+            const noteVal = (document.getElementById('paymentOrderNoteInput')?.value || '').trim();
+            if (order && noteVal && !order.orderNote) order.orderNote = noteVal;
+            _origPopOrder(order);
+        };
+    }
+
+    // 2. Override Thermal Receipt HTML with Custom Note, Mode & Overview Summary Transactions
+    window.buildKSThermalReceiptHTML = function(orderObj) {
+        const r = (window.ksSettingsConfig && window.ksSettingsConfig.receipt) ? window.ksSettingsConfig.receipt : {};
+        const p = (window.ksSettingsConfig && window.ksSettingsConfig.printer) ? window.ksSettingsConfig.printer : {};
+        const width = p.paperWidth || '80mm';
+        const o = orderObj || (typeof currentViewedOrder !== 'undefined' && currentViewedOrder) || {
+            orderId: '#0001',
+            dateTime: new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit', hour12: true }),
+            customerPhone: '',
+            items: [{ name: 'Sample Item', sku: '00000001', price: 0, qty: 1, lineTotal: 0 }],
+            itemCount: 1,
+            subtotal: 0,
+            discount: 0,
+            tax: 0,
+            total: 0,
+            paymentMode: 'Cash',
+            orderNote: ''
+        };
+
+        const storeName = (r.storeTitle || '').trim() || (typeof currentSessionUser !== 'undefined' && currentSessionUser.storeName && currentSessionUser.role === 'store' ? currentSessionUser.storeName : 'KS POS');
+        const gstLine = (r.gstin || '').trim() ? `<div style="font-size:11px;margin-top:2px;">GSTIN: ${r.gstin.trim()}</div>` : '';
+        const addrLine = (r.storeAddress || '').trim() ? `<div style="font-size:10px;margin-top:2px;">${r.storeAddress.trim()}</div>` : '';
+        const phoneHeaderLine = (r.storePhone || '').trim() ? `<div style="font-size:10px;">Ph: ${r.storePhone.trim()}</div>` : '';
+        const dashed = `<div style="border-top:1.5px dashed #111;margin:7px 0;"></div>`;
+        const cleanOrderCode = String(o.orderId || '#0001').replace(/[^A-Za-z0-9]/g, '') || '0001';
+        const customNoteText = (o.orderNote || '').trim();
+        const itemCountVal = Number(o.itemCount || (o.items ? o.items.reduce((s, x) => s + (x.qty || 1), 0) : 1));
+
+        const itemsHtml = (o.items || []).map(it => `
+            <div style="margin-bottom:6px;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:4px;">
+                    <span style="flex:1;font-weight:600;word-break:break-word;">${it.name}</span>
+                    <span style="width:58px;text-align:right;">₹${Number(it.price || 0).toFixed(2)}</span>
+                    <span style="width:26px;text-align:center;">${it.qty || 1}</span>
+                    <span style="width:64px;text-align:right;font-weight:600;">₹${Number(it.lineTotal || (it.price * it.qty) || 0).toFixed(2)}</span>
+                </div>
+                ${r.showItemSku !== false && it.sku ? `<div style="font-size:10px;color:#333;margin-top:1px;">SKU: ${String(it.sku).replace(/^KS-?/i, '')}</div>` : ''}
+            </div>
+        `).join('');
+
+        return `
+            <div style="width:${width};max-width:100%;margin:0 auto;background:#fff;color:#111;font-family:'Courier New',monospace;font-size:11.5px;line-height:1.4;padding:10px 8px;">
+                <div style="text-align:center;margin-bottom:6px;">
+                    <div style="font-family:Georgia,serif;font-size:21px;letter-spacing:0.24em;font-weight:700;text-transform:uppercase;">${storeName}</div>
+                    ${gstLine}${addrLine}${phoneHeaderLine}
+                </div>
+                ${r.showOrderMeta !== false ? `
+                    <div style="font-size:11px;margin-top:6px;">
+                        <div style="display:flex;justify-content:space-between;"><span>Order:</span><span style="font-weight:700;">${o.orderId || '#0001'}</span></div>
+                        <div style="display:flex;justify-content:space-between;"><span>Date:</span><span>${o.dateTime || ''}</span></div>
+                        ${o.customerPhone && o.customerPhone !== 'N/A' ? `<div style="display:flex;justify-content:space-between;"><span>Phone:</span><span>${o.customerPhone}</span></div>` : ''}
+                    </div>
+                ` : ''}
+                ${dashed}
+                <div style="display:flex;justify-content:space-between;font-weight:700;font-size:11px;margin-bottom:5px;">
+                    <span style="flex:1;">Item</span>
+                    <span style="width:58px;text-align:right;">Price</span>
+                    <span style="width:26px;text-align:center;">Qty</span>
+                    <span style="width:64px;text-align:right;">Total</span>
+                </div>
+                ${itemsHtml}
+                ${dashed}
+                <div style="font-size:11px;">
+                    <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span>₹${Number(o.subtotal || 0).toFixed(2)}</span></div>
+                    ${Number(o.discount || 0) > 0 ? `<div style="display:flex;justify-content:space-between;"><span>Discount</span><span>-₹${Number(o.discount).toFixed(2)}</span></div>` : ''}
+                    ${r.showTaxBreakup !== false ? `<div style="display:flex;justify-content:space-between;"><span>GST-5% (5%)</span><span>₹${Number(o.tax || 0).toFixed(2)}</span></div>` : ''}
+                    <div style="display:flex;justify-content:space-between;font-weight:800;font-size:13px;margin-top:5px;padding-top:3px;">
+                        <span>TOTAL - (${itemCountVal} items)</span>
+                        <span>₹${Number(o.total || 0).toFixed(2)}</span>
+                    </div>
+                </div>
+
+                ${r.showPaymentSplit !== false ? `
+                    <div style="margin-top:8px;font-size:11px;display:flex;justify-content:space-between;">
+                        <span style="font-weight:700;">Mode:</span>
+                        <span style="font-weight:700;">${o.paymentMode || 'Cash'}</span>
+                    </div>
+                    ${customNoteText ? `
+                        <div style="margin-top:6px;font-size:11px;">
+                            <div style="font-weight:700;">Note</div>
+                            <div>${customNoteText}</div>
+                        </div>
+                    ` : ''}
+                ` : ''}
+
+                ${r.showTransactions !== false ? `
+                    <div style="margin-top:8px;font-size:11px;border-top:1px dashed #333;padding-top:6px;">
+                        <div style="font-weight:700;text-transform:uppercase;letter-spacing:0.05em;">Transactions</div>
+                        <div style="margin-top:3px;border:1px solid #333;border-radius:6px;padding:6px 8px;">
+                            <div style="font-weight:700;font-size:11px;border-bottom:1px dashed #666;padding-bottom:3px;margin-bottom:4px;">Overview Summary</div>
+                            <div style="display:flex;justify-content:space-between;font-size:10.5px;">
+                                <div>
+                                    <div style="font-size:9.5px;text-transform:uppercase;color:#333;">Total Item Counts</div>
+                                    <div style="font-weight:700;">${itemCountVal} ${itemCountVal === 1 ? 'Item' : 'Items'}</div>
+                                </div>
+                                <div style="text-align:right;">
+                                    <div style="font-size:9.5px;text-transform:uppercase;color:#333;">Total Amount</div>
+                                    <div style="font-weight:800;">₹${Number(o.total || 0).toFixed(2)}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                ` : ''}
+
+                ${r.showOrderBarcode !== false ? `
+                    <div style="text-align:center;margin:10px 0 6px;">
+                        <div style="display:inline-block;height:30px;width:140px;background:repeating-linear-gradient(90deg,#111 0px,#111 2px,#fff 2px,#fff 4px,#111 4px,#111 5px,#fff 5px,#fff 8px,#111 8px,#111 11px,#fff 11px,#fff 13px);"></div>
+                        <div style="font-size:9px;letter-spacing:0.15em;">${cleanOrderCode}</div>
+                    </div>
+                ` : ''}
+                ${(r.footerNote || '').trim() ? `<div style="text-align:center;font-weight:700;font-size:11.5px;margin-top:6px;">${r.footerNote.trim()}</div>` : ''}
+                ${r.showPoweredByKS !== false ? `<div style="text-align:center;font-size:10px;color:#444;margin-top:5px;">Powered by © KS POS</div>` : ''}
+            </div>
+        `;
+    };
+})();
     </script>
 </body>
 </html>
