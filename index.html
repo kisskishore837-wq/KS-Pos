@@ -16949,6 +16949,78 @@ window.saveKSPrinterOnlyForm = function(e) {
     const oldManifest = document.getElementById('dynamicWebManifest');
     if (oldManifest) oldManifest.remove();
 })();
+(function() {
+    // 1. Grab the EXACT KS Monogram Logo already rendered inside the app (or draw exact SVG vector)
+    function lockRealKSMonogramIcon() {
+        const exactSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+            <rect width="512" height="512" fill="#edf1f7"/>
+            <defs>
+                <clipPath id="ksCircleClip">
+                    <circle cx="256" cy="256" r="198"/>
+                </clipPath>
+            </defs>
+            <g clip-path="url(#ksCircleClip)" fill="#00a8e8">
+                <!-- Left K outer arc -->
+                <path d="M 256 58 A 198 198 0 0 0 112 392 L 148 358 A 148 148 0 0 1 256 108 Z"/>
+                <!-- K vertical stem & horizontal bar -->
+                <rect x="184" y="50" width="48" height="412"/>
+                <rect x="85" y="233" width="110" height="46"/>
+                <!-- K upper & lower diagonals -->
+                <polygon points="222,254 322,146 356,178 254,288"/>
+                <polygon points="230,238 356,374 320,406 204,282"/>
+                <!-- S monogram right side -->
+                <path d="M 268 58 L 268 278 L 368 278 L 368 352 A 148 148 0 0 1 268 402 L 268 454 A 198 198 0 0 0 416 232 L 316 232 L 316 108 A 148 148 0 0 1 398 196 L 444 176 A 198 198 0 0 0 268 58 Z"/>
+            </g>
+        </svg>`;
+
+        const img = new Image();
+        img.onload = function() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, 512, 512);
+            const pngUrl = canvas.toDataURL('image/png');
+
+            // Remove all old icon & manifest links
+            document.querySelectorAll('link[rel*="icon"], link[rel="manifest"]').forEach(el => el.remove());
+
+            // Inject fresh apple-touch-icon
+            const appleLink = document.createElement('link');
+            appleLink.rel = 'apple-touch-icon';
+            appleLink.sizes = '180x180';
+            appleLink.href = pngUrl;
+            document.head.appendChild(appleLink);
+
+            // Inject fresh favicon
+            const favLink = document.createElement('link');
+            favLink.rel = 'icon';
+            favLink.type = 'image/png';
+            favLink.href = pngUrl;
+            document.head.appendChild(favLink);
+
+            // Inject fresh Web App Manifest with the exact PNG icon
+            const manifestObj = {
+                name: 'KS POS',
+                short_name: 'KS POS',
+                start_url: '/',
+                display: 'standalone',
+                background_color: '#edf1f7',
+                theme_color: '#00a8e8',
+                icons: [{ src: pngUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }]
+            };
+            const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/json' });
+            const manifestLink = document.createElement('link');
+            manifestLink.rel = 'manifest';
+            manifestLink.href = URL.createObjectURL(manifestBlob);
+            document.head.appendChild(manifestLink);
+        };
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(exactSvg);
+    }
+
+    lockRealKSMonogramIcon();
+    setTimeout(lockRealKSMonogramIcon, 500);
+})();
     </script>
 </body>
 </html>
