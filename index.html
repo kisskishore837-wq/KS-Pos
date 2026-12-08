@@ -15052,6 +15052,235 @@ window.saveKSPrinterOnlyForm = function(e) {
         if (window.lucide) lucide.createIcons();
     };
 })();
+(function() {
+    // 1. Calculate exact After-Discount Net Item Value for Refunds (e.g., MRP 1995 - Discount 195 = 1800, NOT net cash paid 630)
+    function computeExactItemAfterDiscountValue(item, parentOrder) {
+        const qty = Number(item.qty || 1);
+        const unitMrp = Number(item.price || 0);
+        const grossLine = unitMrp * qty;
+        if (Number(item.netLineTotal) > 0) return Number(item.netLineTotal);
+        if (Number(item.itemDiscount) > 0) return Math.max(0, grossLine - Number(item.itemDiscount));
+
+        if (parentOrder) {
+            const ordSub = Number(parentOrder.subtotal || 0);
+            const ordDisc = Number(parentOrder.discount || 0);
+            if (ordSub > 0 && ordDisc > 0) {
+                const proportionalDisc = (grossLine / ordSub) * ordDisc;
+                return Math.max(0, Number((grossLine - proportionalDisc).toFixed(2)));
+            }
+        }
+        return grossLine;
+    }
+
+    // Patch Sell Screen Refund Summary so Total Refund Value ALWAYS shows exact After-Discount Item Value (e.g., 1800.00)
+    if (typeof renderPOSCart === 'function' && !window._ksRefundAfterDiscHooked) {
+        window._ksRefundAfterDiscHooked = true;
+        const _origRenderCart = renderPOSCart;
+        renderPOSCart = function() {
+            _origRenderCart();
+            if (typeof isRefundExchangeActive !== 'undefined' && isRefundExchangeActive && Array.isArray(refundCartItems)) {
+                let exactRefundSum = 0;
+                let checkedCount = 0;
+                refundCartItems.forEach(it => {
+                    if (it.selected !== false && Number(it.qty || 0) > 0) {
+                        checkedCount += Number(it.qty || 1);
+                        exactRefundSum += computeExactItemAfterDiscountValue(it, activeRefundOrderReference);
+                    }
+                });
+                const refAmtEl = document.getElementById('cartSummaryRefundAmountText');
+                const refLblEl = document.getElementById('cartSummaryRefundLabel');
+                if (refAmtEl && exactRefundSum > 0) {
+                    refAmtEl.textContent = `₹${formatCurrencyWithCommas(exactRefundSum)}`;
+                }
+                if (refLblEl && checkedCount > 0) {
+                    refLblEl.textContent = `Total Refund Value (${checkedCount})`;
+                }
+                // Update Grand Total accordingly if purely refunding (no exchange items)
+                const exTotal = Array.isArray(exchangeCartItems) ? exchangeCartItems.reduce((s, x) => s + (Number(x.price || 0) * Number(x.qty || 1)), 0) : 0;
+                const grandEl = document.getElementById('cartGrandTotalText');
+                if (grandEl && exactRefundSum > 0) {
+                    const netDiff = exTotal - exactRefundSum;
+                    grandEl.textContent = `₹${formatCurrencyWithCommas(netDiff)}`;
+                    if (typeof currentPayableAmount !== 'undefined') currentPayableAmount = netDiff;
+                }
+            }
+        };
+    }
+
+    // Helper to get shift orders safely
+    function getShiftOrdersWindowed() {
+        const sh = (typeof viewedShiftRecord !== 'undefined' && viewedShiftRecord) ? viewedShiftRecord : activeShiftState;
+        if (!sh || !Array.isArray(allCompletedOrders)) return [];
+        return allCompletedOrders.filter(o => {
+            if (sh.shiftId && o.shiftId) return o.shiftId === sh.shiftId;
+            return true;
+        });
+    }
+
+    // Helper to render rows with Full-Row Light Greenish Shade for Sales/Exchange Value & Full-Row Light Reddish Shade for Refunds
+    function buildColorCodedShiftOrderRows(orders, modeType) {
+        const rowsHtml = [];
+        orders.forEach(o => {
+            const statusLower = String(o.fulfillmentStatus || 'Fulfilled').toLowerCase();
+            const pmLower = String(o.paymentMode || '').toLowerCase();
+            const isExchanged = statusLower === 'exchanged';
+            const isRefunded = statusLower === 'refunded' || pmLower.includes('refund');
+
+            if (isExchanged) {
+                const refVal = Number(o.refundTotalValue || o.refundValue || o.refundAmount || 0);
+                const exVal = Number(o.exchangeTotalValue || o.exchangeValue || Math.max(0, Number(o.subtotal || 0) - Number(o.discount || 0) + Number(o.tax || 0)));
+
+                // Row 1 (TOP): Refund Value row in Light Reddish Shade
+                if (refVal > 0) {
+                    if (modeType === 'salesCash') {
+                        rowsHtml.push(`
+                            <tr onclick="closeSalesCashListModal(); openSavedOrderDetails('${o.orderId}')" class="bg-red-50/85 hover:bg-red-100/80 border-b border-red-200/70 cursor-pointer">
+                                <td class="py-3 px-4 font-bold text-red-700">${o.orderId} <span class="text-[10px] font-semibold">(Refund Value)</span></td>
+                                <td class="py-3 px-4 text-red-900">${o.dateStr || ''}</td>
+                                <td class="py-3 px-4 text-red-900">${o.timeStr || ''}</td>
+                                <td class="py-3 px-4 text-right font-extrabold text-red-700">-₹${formatCurrencyWithCommas(refVal)}</td>
+                                <td class="py-3 px-4 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800 border border-red-200">Refund Value</span></td>
+                                <td class="py-3 px-4 font-medium text-red-900">${o.userEmail || 'owner@kspos.com'}</td>
+                            </tr>
+                        `);
+                    } else if (modeType === 'totalSales') {
+                        rowsHtml.push(`
+                            <tr onclick="closeTotalSalesListModal(); openSavedOrderDetails('${o.orderId}')" class="bg-red-50/85 hover:bg-red-100/80 border-b border-red-200/70 cursor-pointer">
+                                <td class="py-3 px-4 font-bold text-red-700">${o.orderId}</td>
+                                <td class="py-3 px-4 text-red-900">${o.dateStr || ''}</td>
+                                <td class="py-3 px-4 text-red-900">${o.timeStr || ''}</td>
+                                <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800">Refund Value</span></td>
+                                <td class="py-3 px-4 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800">${o.paymentMode || 'Cash Refund'}</span></td>
+                                <td class="py-3 px-4 text-right font-extrabold text-red-700">-₹${formatCurrencyWithCommas(refVal)}</td>
+                                <td class="py-3 px-4 font-medium text-red-900">${o.userEmail || 'owner@kspos.com'}</td>
+                            </tr>
+                        `);
+                    }
+                }
+
+                // Row 2 (BELOW): Total Exchange Value row in Light Greenish Shade (so Exchange - Refund is immediately clear)
+                if (exVal > 0) {
+                    if (modeType === 'salesCash') {
+                        rowsHtml.push(`
+                            <tr onclick="closeSalesCashListModal(); openSavedOrderDetails('${o.orderId}')" class="bg-emerald-50/85 hover:bg-emerald-100/80 border-b border-emerald-200/70 cursor-pointer">
+                                <td class="py-3 px-4 font-bold text-emerald-800">${o.orderId} <span class="text-[10px] font-semibold">(Total Exchange Value)</span></td>
+                                <td class="py-3 px-4 text-emerald-950">${o.dateStr || ''}</td>
+                                <td class="py-3 px-4 text-emerald-950">${o.timeStr || ''}</td>
+                                <td class="py-3 px-4 text-right font-extrabold text-emerald-700">₹${formatCurrencyWithCommas(exVal)}</td>
+                                <td class="py-3 px-4 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Exchange Value</span></td>
+                                <td class="py-3 px-4 font-medium text-emerald-950">${o.userEmail || 'owner@kspos.com'}</td>
+                            </tr>
+                        `);
+                    } else if (modeType === 'totalSales') {
+                        rowsHtml.push(`
+                            <tr onclick="closeTotalSalesListModal(); openSavedOrderDetails('${o.orderId}')" class="bg-emerald-50/85 hover:bg-emerald-100/80 border-b border-emerald-200/70 cursor-pointer">
+                                <td class="py-3 px-4 font-bold text-emerald-800">${o.orderId}</td>
+                                <td class="py-3 px-4 text-emerald-950">${o.dateStr || ''}</td>
+                                <td class="py-3 px-4 text-emerald-950">${o.timeStr || ''}</td>
+                                <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Total Exchange Value</span></td>
+                                <td class="py-3 px-4 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">${o.paymentMode || 'Cash'}</span></td>
+                                <td class="py-3 px-4 text-right font-extrabold text-emerald-700">₹${formatCurrencyWithCommas(exVal)}</td>
+                                <td class="py-3 px-4 font-medium text-emerald-950">${o.userEmail || 'owner@kspos.com'}</td>
+                            </tr>
+                        `);
+                    }
+                }
+                return;
+            }
+
+            // Standard Sale (Full Row Light Greenish) vs Refund (Full Row Light Reddish)
+            const rowBg = isRefunded
+                ? 'bg-red-50/85 hover:bg-red-100/80 border-b border-red-200/70'
+                : 'bg-emerald-50/80 hover:bg-emerald-100/75 border-b border-emerald-200/60';
+            const textColor = isRefunded ? 'text-red-800' : 'text-emerald-900';
+            const amtColor = isRefunded ? 'text-red-700' : 'text-emerald-700';
+            const amtVal = Math.abs(Number(o.total || 0));
+
+            if (modeType === 'salesCash') {
+                rowsHtml.push(`
+                    <tr onclick="closeSalesCashListModal(); openSavedOrderDetails('${o.orderId}')" class="${rowBg} cursor-pointer">
+                        <td class="py-3 px-4 font-bold ${textColor}">${o.orderId}</td>
+                        <td class="py-3 px-4 ${textColor}">${o.dateStr || ''}</td>
+                        <td class="py-3 px-4 ${textColor}">${o.timeStr || ''}</td>
+                        <td class="py-3 px-4 text-right font-extrabold ${amtColor}">${isRefunded ? '-' : ''}₹${formatCurrencyWithCommas(amtVal)}</td>
+                        <td class="py-3 px-4 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isRefunded ? 'bg-red-100 text-red-800' : 'bg-emerald-100 text-emerald-800'}">${o.paymentMode || 'Cash'}</span></td>
+                        <td class="py-3 px-4 font-medium ${textColor}">${o.userEmail || 'owner@kspos.com'}</td>
+                    </tr>
+                `);
+            } else if (modeType === 'storeCredit') {
+                const isGiven = Number(o.storeCreditGiven || 0) > 0 || isRefunded;
+                const scRowBg = isGiven ? 'bg-red-50/85 hover:bg-red-100/80 border-b border-red-200/70' : 'bg-emerald-50/80 hover:bg-emerald-100/75 border-b border-emerald-200/60';
+                const scText = isGiven ? 'text-red-800' : 'text-emerald-900';
+                const scAmt = isGiven ? Number(o.storeCreditGiven || amtVal) : Number(o.storeCreditUsed || amtVal);
+                rowsHtml.push(`
+                    <tr onclick="closeStoreCreditDetailModal(); openSavedOrderDetails('${o.orderId}')" class="${scRowBg} cursor-pointer">
+                        <td class="py-3 px-4 ${scText}">${o.dateStr || ''}</td>
+                        <td class="py-3 px-4 ${scText}">${o.timeStr || ''}</td>
+                        <td class="py-3 px-4 font-bold ${scText}">${o.orderId}</td>
+                        <td class="py-3 px-4 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isGiven ? 'bg-red-100 text-red-800' : 'bg-emerald-100 text-emerald-800'}">${isGiven ? 'Refund to Credit' : 'Store Credit Used'}</span></td>
+                        <td class="py-3 px-4 text-right font-extrabold ${isGiven ? 'text-red-700' : 'text-emerald-700'}">${isGiven ? '-' : ''}₹${formatCurrencyWithCommas(Math.abs(scAmt))}</td>
+                        <td class="py-3 px-4 font-medium ${scText}">${o.userEmail || 'owner@kspos.com'}</td>
+                    </tr>
+                `);
+            } else if (modeType === 'totalSales') {
+                rowsHtml.push(`
+                    <tr onclick="closeTotalSalesListModal(); openSavedOrderDetails('${o.orderId}')" class="${rowBg} cursor-pointer">
+                        <td class="py-3 px-4 font-bold ${textColor}">${o.orderId}</td>
+                        <td class="py-3 px-4 ${textColor}">${o.dateStr || ''}</td>
+                        <td class="py-3 px-4 ${textColor}">${o.timeStr || ''}</td>
+                        <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isRefunded ? 'bg-red-100 text-red-800' : 'bg-emerald-100 text-emerald-800'}">${o.fulfillmentStatus || 'Fulfilled'}</span></td>
+                        <td class="py-3 px-4 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isRefunded ? 'bg-red-100 text-red-800' : 'bg-emerald-100 text-emerald-800'}">${o.paymentMode || 'Cash'}</span></td>
+                        <td class="py-3 px-4 text-right font-extrabold ${amtColor}">${isRefunded ? '-' : ''}₹${formatCurrencyWithCommas(amtVal)}</td>
+                        <td class="py-3 px-4 font-medium ${textColor}">${o.userEmail || 'owner@kspos.com'}</td>
+                    </tr>
+                `);
+            }
+        });
+        return rowsHtml.join('');
+    }
+
+    window.openSalesCashListModal = function() {
+        const tbody = document.getElementById('salesCashListTableBody');
+        const modal = document.getElementById('salesCashListModalOverlay');
+        if (!tbody || !modal) return;
+        const orders = getShiftOrdersWindowed().filter(o => {
+            const pm = String(o.paymentMode || '').toLowerCase();
+            return pm.includes('cash') || Number(o.cashAmount || 0) > 0 || String(o.fulfillmentStatus || '').toLowerCase() === 'exchanged';
+        });
+        tbody.innerHTML = orders.length === 0
+            ? `<tr><td colspan="6" class="py-8 text-center text-slate-500">No cash transactions found in this shift.</td></tr>`
+            : buildColorCodedShiftOrderRows(orders, 'salesCash');
+        modal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+    };
+
+    window.openStoreCreditDetailModal = function() {
+        const tbody = document.getElementById('storeCreditDetailTableBody');
+        const modal = document.getElementById('storeCreditDetailModalOverlay');
+        if (!tbody || !modal) return;
+        const orders = getShiftOrdersWindowed().filter(o => {
+            const pm = String(o.paymentMode || '').toLowerCase();
+            return pm.includes('store credit') || Number(o.storeCreditUsed || 0) > 0 || Number(o.storeCreditGiven || 0) > 0;
+        });
+        tbody.innerHTML = orders.length === 0
+            ? `<tr><td colspan="6" class="py-8 text-center text-slate-500">No store credit transactions found in this shift.</td></tr>`
+            : buildColorCodedShiftOrderRows(orders, 'storeCredit');
+        modal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+    };
+
+    window.openTotalSalesListModal = function() {
+        const tbody = document.getElementById('totalSalesListTableBody');
+        const modal = document.getElementById('totalSalesListModalOverlay');
+        if (!tbody || !modal) return;
+        const orders = getShiftOrdersWindowed();
+        tbody.innerHTML = orders.length === 0
+            ? `<tr><td colspan="7" class="py-8 text-center text-slate-500">No orders found in this shift.</td></tr>`
+            : buildColorCodedShiftOrderRows(orders, 'totalSales');
+        modal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+    };
+})();
     </script>
 </body>
 </html>
