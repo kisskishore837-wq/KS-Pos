@@ -15949,6 +15949,39 @@ window.saveKSPrinterOnlyForm = function(e) {
         if (window.lucide) lucide.createIcons();
     };
 })();
+(function() {
+    if (typeof submitCashAdjustment === 'function' && !window._ksAdjustCashSpinHooked) {
+        window._ksAdjustCashSpinHooked = true;
+        const _origSubmitAdj = submitCashAdjustment;
+
+        submitCashAdjustment = function() {
+            const amtVal = parseFloat(document.getElementById('adjustCashAmountInput')?.value || '0');
+            if (!amtVal || amtVal <= 0) {
+                if (typeof showNotification === 'function') showNotification('Please enter a valid amount', 'warning');
+                return;
+            }
+
+            const btn = document.querySelector('#adjustCashModalOverlay button[onclick="submitCashAdjustment()"]');
+            if (!btn || btn.disabled) return;
+
+            btn.disabled = true;
+            btn.classList.add('flex', 'items-center', 'justify-center', 'gap-2');
+            btn.innerHTML = `<div class="w-4 h-4 rounded-full border-2 border-sky-600/30 border-t-sky-700 animate-spin"></div><span>Saving...</span>`;
+
+            // Spin fast for 3 seconds, show "Saved", then close modal cleanly
+            setTimeout(() => {
+                btn.innerHTML = `<i data-lucide="check" class="w-4 h-4 text-emerald-700"></i><span class="text-emerald-800">Saved</span>`;
+                if (window.lucide) lucide.createIcons();
+
+                setTimeout(() => {
+                    _origSubmitAdj();
+                    btn.disabled = false;
+                    btn.innerHTML = `<span>Save Adjustment</span>`;
+                }, 450);
+            }, 3000);
+        };
+    }
+})();
     </script>
 </body>
 </html>
