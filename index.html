@@ -15982,6 +15982,56 @@ window.saveKSPrinterOnlyForm = function(e) {
         };
     }
 })();
+(function() {
+    // 1. Change "REASON / NOTE" label to "REASON" in Adjust Cash Modal & Adjustment History Table Header
+    window.addEventListener('DOMContentLoaded', function() {
+        const adjModal = document.getElementById('adjustCashModalOverlay');
+        if (adjModal) {
+            adjModal.querySelectorAll('label').forEach(lbl => {
+                if (lbl.textContent.toUpperCase().includes('REASON')) {
+                    lbl.textContent = 'REASON';
+                }
+            });
+        }
+        const histModal = document.getElementById('adjustmentHistoryModalOverlay');
+        if (histModal) {
+            histModal.querySelectorAll('th').forEach(th => {
+                if (th.textContent.toUpperCase().includes('REASON')) {
+                    th.textContent = 'REASON';
+                }
+            });
+        }
+    });
+
+    // 2. Render the EXACT typed reason from #adjustCashNoteInput (adj.note / adj.reason) with zero fallback text
+    window.openAdjustmentHistoryModal = function() {
+        const tbody = document.getElementById('adjustmentHistoryTableBody');
+        const modal = document.getElementById('adjustmentHistoryModalOverlay');
+        if (!tbody || !modal) return;
+        const sh = (typeof viewedShiftRecord !== 'undefined' && viewedShiftRecord) ? viewedShiftRecord : activeShiftState;
+        const list = Array.isArray(sh?.adjustments) ? [...sh.adjustments] : [];
+        tbody.innerHTML = list.length === 0
+            ? `<tr><td colspan="6" class="py-8 text-center text-slate-500 text-xs">No cash adjustments recorded in this shift.</td></tr>`
+            : list.map(adj => {
+                const isDebit = adj.type === 'out';
+                const bg = isDebit ? 'bg-red-50/90 hover:bg-red-100/80 border-b border-red-200/60' : 'bg-emerald-50/85 hover:bg-emerald-100/75 border-b border-emerald-200/60';
+                const txt = isDebit ? 'text-red-800' : 'text-emerald-900';
+                const exactTypedReason = String(adj.note ?? adj.reason ?? '').trim();
+                return `
+                    <tr class="${bg} whitespace-nowrap">
+                        <td class="py-2.5 px-3.5 ${txt} text-xs">${adj.dateStr || ''}</td>
+                        <td class="py-2.5 px-3.5 ${txt} text-xs">${adj.timeStr || ''}</td>
+                        <td class="py-2.5 px-3.5 font-semibold ${txt} text-xs">${exactTypedReason}</td>
+                        <td class="py-2.5 px-3.5 text-center"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isDebit ? 'bg-red-100 text-red-800' : 'bg-emerald-100 text-emerald-800'}">${isDebit ? 'Debit' : 'Credit'}</span></td>
+                        <td class="py-2.5 px-3.5 text-right font-extrabold ${isDebit ? 'text-red-700' : 'text-emerald-700'} text-xs">${isDebit ? '-' : '+'}₹${formatCurrencyWithCommas(Math.abs(Number(adj.amount || 0)))}</td>
+                        <td class="py-2.5 px-3.5 font-medium ${txt} text-xs">${adj.userEmail || 'owner@kspos.com'}</td>
+                    </tr>
+                `;
+            }).join('');
+        modal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+    };
+})();
     </script>
 </body>
 </html>
