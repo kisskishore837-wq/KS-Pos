@@ -12764,7 +12764,7 @@ function navigateToSellScreenFromSettings() {
 
 function renderKSSettingsScreen(bodyEl) {
     if (!bodyEl) return;
-    window.ksSettingsActiveSection = window.ksSettingsActiveSection || 'Printer Settings';
+  /*  window.ksSettingsActiveSection = window.ksSettingsActiveSection || 'Printer Settings';
     window.ksSettingsConfig = window.ksSettingsConfig || JSON.parse(localStorage.getItem('ks_pos_printer_cfg') || '{"printer":{}}');
     const pCfg = window.ksSettingsConfig.printer || {};
 
@@ -12839,7 +12839,7 @@ function renderKSSettingsScreen(bodyEl) {
         </div>
     `;
     if (window.lucide) lucide.createIcons();
-    return;
+    return;*/
     loadKSSettingsConfig();
 
     const menuItems = [
