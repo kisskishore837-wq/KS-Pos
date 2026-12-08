@@ -13020,7 +13020,51 @@ function renderKSSettingsScreen(bodyEl) {
             </div>
         `;
     }
-
+    if (ksSettingsActiveSection === 'Printer Settings') {
+        const pCfg = (typeof ksSettingsConfig !== 'undefined' && ksSettingsConfig.printer) ? ksSettingsConfig.printer : {};
+        sectionBodyHtml = `
+            <form onsubmit="saveKSSettingsSectionForm(event, 'printer')" class="space-y-4">
+                <div class="rounded-2xl border border-sky-200 bg-sky-50/60 p-4 flex items-center justify-between gap-3">
+                    <div>
+                        <h4 class="text-xs sm:text-sm font-extrabold text-slate-900">Auto-Print Receipt on Payment</h4>
+                        <p class="text-[11px] text-slate-600 mt-0.5">Automatically trigger print dialog after order payment (Default: OFF)</p>
+                    </div>
+                    <input type="checkbox" id="ksSetPrinterAutoPrint" ${pCfg.autoPrintReceipt === true ? 'checked' : ''} class="w-5 h-5 accent-sky-600 cursor-pointer flex-shrink-0">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Paper Width</label>
+                        <select id="ksSetPrinterPaper" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm font-bold">
+                            <option value="80mm" ${(pCfg.paperWidth || '80mm') === '80mm' ? 'selected' : ''}>80mm Thermal Roll</option>
+                            <option value="58mm" ${pCfg.paperWidth === '58mm' ? 'selected' : ''}>58mm Mini Thermal</option>
+                            <option value="A4" ${pCfg.paperWidth === 'A4' ? 'selected' : ''}>A4 Standard Invoice</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Printer Connection</label>
+                        <select id="ksSetPrinterConn" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm font-bold">
+                            <option value="Browser / AirPrint" ${(pCfg.connection || 'Browser / AirPrint') === 'Browser / AirPrint' ? 'selected' : ''}>Browser / AirPrint / USB</option>
+                            <option value="Bluetooth Thermal" ${pCfg.connection === 'Bluetooth Thermal' ? 'selected' : ''}>Bluetooth Thermal Printer</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Receipt Header Title</label>
+                        <input type="text" id="ksSetPrinterHeader" value="${pCfg.headerTitle || 'KS POS RETAIL'}" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Footer Thank-You Note</label>
+                        <input type="text" id="ksSetPrinterFooter" value="${pCfg.footerNote || 'Thank you for shopping with us!'}" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm">
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 pt-2">
+                    <button type="submit" class="btn-glass-primary flex-1 py-3 px-5 rounded-xl font-bold text-xs uppercase tracking-wider cursor-pointer">Save Printer Settings</button>
+                    <button type="button" onclick="window.print()" class="py-3 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs uppercase cursor-pointer">Test Print</button>
+                </div>
+            </form>
+        `;
+    }
     const activeItemObj = menuItems.find(m => m.key === ksSettingsActiveSection) || menuItems[0];
     const isOpenNow = Boolean(ksSettingsDrawerOpen);
 
@@ -13057,7 +13101,7 @@ function renderKSSettingsScreen(bodyEl) {
 
                         <nav class="p-3 space-y-1.5">
                             ${menuItems.map(item => {
-                                const isSelected = !item.isSellScreen && ksSettingsActiveSection === item.key;
+                                // const isSelected = !item.isSellScreen && ksSettingsActiveSection === item.key;
                                 const clickHandler = item.isSellScreen
                                     ? 'navigateToSellScreenFromSettings()'
                                     : `selectKSSettingsCategory('${item.key}')`;
