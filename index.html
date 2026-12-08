@@ -17021,6 +17021,73 @@ window.saveKSPrinterOnlyForm = function(e) {
     lockRealKSMonogramIcon();
     setTimeout(lockRealKSMonogramIcon, 500);
 })();
+(function() {
+    function lockRealKSMonogramIcon() {
+        const exactSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+            <rect width="512" height="512" fill="#edf1f7"/>
+            <defs>
+                <clipPath id="ksExactClip">
+                    <circle cx="256" cy="256" r="196"/>
+                </clipPath>
+            </defs>
+            <g clip-path="url(#ksExactClip)" fill="#00adef">
+                <!-- Left K outer crescent arc -->
+                <path d="M 118 118 A 196 196 0 0 0 118 394 L 154 358 A 145 145 0 0 1 154 154 Z"/>
+                <!-- K Horizontal crossbar connecting left arc to K spine -->
+                <rect x="86" y="233" width="102" height="46"/>
+                <!-- K Upper stem & upper-right diagonal -->
+                <polygon points="184,54 234,54 234,218 176,274 144,242 184,202"/>
+                <!-- K Lower-right diagonal & lower vertical stem -->
+                <polygon points="164,256 234,324 234,458 184,458 184,344 132,292"/>
+                <!-- Right S Monogram (clean vertical gap at x=268) -->
+                <path d="M 268 54 L 268 278 L 392 278 L 392 344 A 145 145 0 0 1 316 392 L 316 334 L 268 334 L 268 458 A 196 196 0 0 0 452 232 L 318 232 L 318 118 A 145 145 0 0 1 398 196 L 444 176 A 196 196 0 0 0 268 54 Z"/>
+            </g>
+        </svg>`;
+
+        const img = new Image();
+        img.onload = function() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, 512, 512);
+            const pngUrl = canvas.toDataURL('image/png');
+
+            document.querySelectorAll('link[rel*="icon"], link[rel="manifest"]').forEach(el => el.remove());
+
+            const appleLink = document.createElement('link');
+            appleLink.rel = 'apple-touch-icon';
+            appleLink.sizes = '180x180';
+            appleLink.href = pngUrl;
+            document.head.appendChild(appleLink);
+
+            const favLink = document.createElement('link');
+            favLink.rel = 'icon';
+            favLink.type = 'image/png';
+            favLink.href = pngUrl;
+            document.head.appendChild(favLink);
+
+            const manifestObj = {
+                name: 'KS POS',
+                short_name: 'KS POS',
+                start_url: '/',
+                display: 'standalone',
+                background_color: '#edf1f7',
+                theme_color: '#00adef',
+                icons: [{ src: pngUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }]
+            };
+            const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/json' });
+            const manifestLink = document.createElement('link');
+            manifestLink.rel = 'manifest';
+            manifestLink.href = URL.createObjectURL(manifestBlob);
+            document.head.appendChild(manifestLink);
+        };
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(exactSvg);
+    }
+
+    lockRealKSMonogramIcon();
+    setTimeout(lockRealKSMonogramIcon, 500);
+})();
     </script>
 </body>
 </html>
