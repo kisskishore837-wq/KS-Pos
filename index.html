@@ -16032,6 +16032,173 @@ window.saveKSPrinterOnlyForm = function(e) {
         if (window.lucide) lucide.createIcons();
     };
 })();
+(function() {
+    window.buildKSThermalShiftReportHTML = function(includeAdjustments, includeAllOrders) {
+        const sh = (typeof viewedShiftRecord !== 'undefined' && viewedShiftRecord) ? viewedShiftRecord : activeShiftState;
+        const p = (window.ksSettingsConfig && window.ksSettingsConfig.printer) ? window.ksSettingsConfig.printer : {};
+        const r = (window.ksSettingsConfig && window.ksSettingsConfig.receipt) ? window.ksSettingsConfig.receipt : {};
+        const width = p.paperWidth || '80mm';
+
+        const storeHeader = (r.storeTitle || '').trim()
+            || (typeof currentSessionUser !== 'undefined' && currentSessionUser.storeName && currentSessionUser.role === 'store' ? currentSessionUser.storeName : '')
+            || (document.getElementById('dashboardLocationText')?.textContent || 'KS POS').split(',')[0].trim();
+
+        const openedAt = sh?.openedAt || document.getElementById('sdHeaderOpenedAtText')?.textContent || '';
+        const closedAt = sh?.closedAt || document.getElementById('sdHeaderDateTimeText')?.textContent || '';
+
+        // Read exact Shift Details Table labels & numbers so printed slip matches Shift Details screen 100%
+        const cashLabelTxt = (document.getElementById('sdCashModeLabel')?.textContent || `Sales Cash - ${sh?.cashRefundCount || 0} + ${sh?.cashSaleCount || 0}`).trim();
+        const cashSaleStr = (document.getElementById('sdCashSaleText')?.textContent || Number(sh?.cashSales || 0).toFixed(2)).trim();
+        const cashRefStr = (document.getElementById('sdCashRefundText')?.textContent || Number(sh?.cashRefunds || 0).toFixed(2)).trim();
+        const cashNetStr = (document.getElementById('sdCashNetText')?.textContent || (Number(sh?.cashSales || 0) - Number(sh?.cashRefunds || 0)).toFixed(2)).trim();
+
+        const scLabelTxt = (document.getElementById('sdStoreCreditModeLabel')?.textContent || `Store Credit - ${sh?.storeCreditRefundCount || 0} + ${sh?.storeCreditSaleCount || 0}`).trim();
+        const scSaleStr = (document.getElementById('sdStoreCreditSaleText')?.textContent || Number(sh?.storeCreditSales || 0).toFixed(2)).trim();
+        const scRefStr = (document.getElementById('sdStoreCreditRefundText')?.textContent || Number(sh?.storeCreditRefunds || 0).toFixed(2)).trim();
+        const scNetStr = (document.getElementById('sdStoreCreditNetText')?.textContent || (Number(sh?.storeCreditSales || 0) - Number(sh?.storeCreditRefunds || 0)).toFixed(2)).trim();
+
+        const totLabelTxt = (document.getElementById('sdTotalModeLabel')?.textContent || `Total Sales - ${(sh?.cashRefundCount || 0) + (sh?.storeCreditRefundCount || 0)} + ${(sh?.cashSaleCount || 0) + (sh?.storeCreditSaleCount || 0)}`).trim();
+        const totSaleStr = (document.getElementById('sdTotalSaleText')?.textContent || (Number(sh?.cashSales || 0) + Number(sh?.storeCreditSales || 0)).toFixed(2)).trim();
+        const totRefStr = (document.getElementById('sdTotalRefundText')?.textContent || (Number(sh?.cashRefunds || 0) + Number(sh?.storeCreditRefunds || 0)).toFixed(2)).trim();
+        const totNetStr = (document.getElementById('sdTotalNetText')?.textContent || (Number(sh?.netSales || 0)).toFixed(2)).trim();
+
+        const netSalesTopStr = (document.getElementById('sdNetSalesAmountText')?.textContent || totNetStr).trim();
+
+        const cashNetNum = Number(sh?.cashSales || 0) - Number(sh?.cashRefunds || 0);
+        const openingCash = Number(sh?.openingFloat || 0);
+        const adjustments = Array.isArray(sh?.adjustments) ? sh.adjustments : [];
+        let totalCr = 0, totalDr = 0;
+        adjustments.forEach(a => {
+            const amt = Math.abs(Number(a.amount || 0));
+            if (a.type === 'in') totalCr += amt;
+            else totalDr += amt;
+        });
+        const netAdj = totalCr - totalDr;
+        const expectedCash = Number(sh?.expectedCash ?? (openingCash + cashNetNum + netAdj));
+        const countedCash = Number(sh?.closingCash ?? expectedCash);
+        const diffCash = Number((countedCash - expectedCash).toFixed(2));
+
+        const dashed = `<div style="border-top:1.5px dashed #111;margin:7px 0;"></div>`;
+        const solidLine = `<div style="border-top:1px solid #111;margin:5px 0;"></div>`;
+
+        let adjustmentsHtml = '';
+        if (includeAdjustments) {
+            const adjRows = adjustments.length === 0
+                ? `<div style="font-size:10.5px;color:#444;padding:4px 0;">No adjustments recorded</div>`
+                : adjustments.map(a => {
+                    const amt = Math.abs(Number(a.amount || 0)).toFixed(2);
+                    const timeShort = String(a.timeStr || '').replace(/\s*sec/i, '').slice(0, 5);
+                    const reasonTxt = String(a.note ?? a.reason ?? '').trim() || '-';
+                    const crStr = a.type === 'in' ? amt : '';
+                    const drStr = a.type !== 'in' ? amt : '';
+                    return `
+                        <div style="display:flex;justify-content:space-between;align-items:flex-start;font-size:10.5px;margin-bottom:4px;">
+                            <span style="width:38px;flex-shrink:0;">${timeShort}</span>
+                            <span style="flex:1;padding-right:4px;word-break:break-word;">${reasonTxt}</span>
+                            <span style="width:52px;text-align:right;">${crStr}</span>
+                            <span style="width:56px;text-align:right;">${drStr}</span>
+                        </div>
+                    `;
+                }).join('');
+
+            adjustmentsHtml = `
+                ${dashed}
+                <div style="font-weight:800;font-size:11.5px;text-transform:uppercase;margin-bottom:4px;">ADJUSTMENTS</div>
+                <div style="display:flex;justify-content:space-between;font-weight:700;font-size:10.5px;border-bottom:1px solid #111;padding-bottom:3px;margin-bottom:5px;">
+                    <span style="width:38px;">Time</span>
+                    <span style="flex:1;">Reason</span>
+                    <span style="width:52px;text-align:right;">Cr.</span>
+                    <span style="width:56px;text-align:right;">Dr.</span>
+                </div>
+                ${adjRows}
+                ${solidLine}
+                <div style="display:flex;justify-content:space-between;font-weight:800;font-size:11px;">
+                    <span style="flex:1;text-align:right;padding-right:8px;">Total:</span>
+                    <span style="width:52px;text-align:right;">${totalCr.toFixed(2)}</span>
+                    <span style="width:56px;text-align:right;">${totalDr.toFixed(2)}</span>
+                </div>
+            `;
+        }
+
+        let ordersListHtml = '';
+        if (includeAllOrders && Array.isArray(allCompletedOrders)) {
+            const shiftOrders = allCompletedOrders.filter(o => (!sh?.shiftId || !o.shiftId || o.shiftId === sh.shiftId));
+            if (shiftOrders.length > 0) {
+                ordersListHtml = `
+                    ${dashed}
+                    <div style="font-weight:800;font-size:11px;text-transform:uppercase;margin-bottom:4px;">ORDER IDs (${shiftOrders.length})</div>
+                    ${shiftOrders.map(o => `
+                        <div style="display:flex;justify-content:space-between;font-size:10.5px;margin-bottom:2px;">
+                            <span>${o.orderId} (${o.paymentMode || 'Cash'})</span>
+                            <span style="font-weight:700;">₹${Number(o.total || 0).toFixed(2)}</span>
+                        </div>
+                    `).join('')}
+                `;
+            }
+        }
+
+        return `
+            <div style="width:${width};max-width:100%;margin:0 auto;background:#fff;color:#111;font-family:'Courier New',monospace;font-size:11.5px;line-height:1.4;padding:10px 8px;">
+                <div style="text-align:center;margin-bottom:6px;">
+                    <div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:800;letter-spacing:0.06em;">SHIFT REPORT</div>
+                    <div style="font-family:Arial,Helvetica,sans-serif;font-size:17px;font-weight:800;margin-top:2px;">${storeHeader}</div>
+                </div>
+                ${dashed}
+                <div style="font-size:11px;">
+                    <div style="display:flex;justify-content:space-between;"><span>Opened at:</span><span style="font-weight:700;">${openedAt}</span></div>
+                    ${closedAt ? `<div style="display:flex;justify-content:space-between;"><span>Closed at:</span><span style="font-weight:700;">${closedAt}</span></div>` : ''}
+                </div>
+
+                <div style="border:1.5px solid #111;border-left:none;border-right:none;margin:9px 0;padding:8px 4px;text-align:center;">
+                    <div style="font-family:Arial,Helvetica,sans-serif;font-size:10.5px;font-weight:700;letter-spacing:0.05em;">NET SALES</div>
+                    <div style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:900;margin-top:2px;">${netSalesTopStr}</div>
+                </div>
+
+                <div style="font-weight:800;font-size:11.5px;text-transform:uppercase;margin-bottom:4px;">SHIFT SUMMARY</div>
+                <div style="display:flex;justify-content:space-between;font-weight:700;font-size:10px;border-bottom:1px solid #111;padding-bottom:3px;margin-bottom:4px;">
+                    <span style="flex:1;padding-right:4px;">PAYMENT MODE</span>
+                    <span style="width:54px;text-align:right;">SALE</span>
+                    <span style="width:52px;text-align:right;">REFUND</span>
+                    <span style="width:56px;text-align:right;">NET</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:3.5px;">
+                    <span style="flex:1;padding-right:4px;font-weight:600;">${cashLabelTxt}</span>
+                    <span style="width:54px;text-align:right;">${cashSaleStr}</span>
+                    <span style="width:52px;text-align:right;">${cashRefStr}</span>
+                    <span style="width:56px;text-align:right;font-weight:700;">${cashNetStr}</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:3.5px;">
+                    <span style="flex:1;padding-right:4px;font-weight:600;">${scLabelTxt}</span>
+                    <span style="width:54px;text-align:right;">${scSaleStr}</span>
+                    <span style="width:52px;text-align:right;">${scRefStr}</span>
+                    <span style="width:56px;text-align:right;font-weight:700;">${scNetStr}</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-weight:800;font-size:10.5px;border-top:1px dashed #666;padding-top:3.5px;">
+                    <span style="flex:1;padding-right:4px;">${totLabelTxt}</span>
+                    <span style="width:54px;text-align:right;">${totSaleStr}</span>
+                    <span style="width:52px;text-align:right;">${totRefStr}</span>
+                    <span style="width:56px;text-align:right;">${totNetStr}</span>
+                </div>
+
+                ${dashed}
+                <div style="font-size:11px;">
+                    <div style="display:flex;justify-content:space-between;"><span>Opening Cash</span><span>${openingCash.toFixed(2)}</span></div>
+                    <div style="display:flex;justify-content:space-between;"><span>Cash Sales (Net)</span><span>${cashNetNum.toFixed(2)}</span></div>
+                    <div style="display:flex;justify-content:space-between;"><span>Adjustments (Net)</span><span>${netAdj.toFixed(2)}</span></div>
+                    <div style="display:flex;justify-content:space-between;font-weight:800;font-size:12px;margin-top:5px;"><span>EXPECTED Cash</span><span>${expectedCash.toFixed(2)}</span></div>
+                    <div style="display:flex;justify-content:space-between;font-weight:800;font-size:12px;margin-top:2px;"><span>COUNTED Cash</span><span>${countedCash.toFixed(2)}</span></div>
+                    <div style="display:flex;justify-content:space-between;font-weight:800;font-size:12px;margin-top:2px;"><span>DIFFERENCE</span><span>${diffCash.toFixed(2)}</span></div>
+                </div>
+
+                ${adjustmentsHtml}
+                ${ordersListHtml}
+
+                ${dashed}
+                <div style="text-align:center;font-size:10.5px;color:#333;margin-top:6px;">-- End of Report --</div>
+            </div>
+        `;
+    };
+})();
     </script>
 </body>
 </html>
