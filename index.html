@@ -14687,6 +14687,218 @@ window.saveKSPrinterOnlyForm = function(e) {
         };
     }
 })();
+(function() {
+    // Load lightweight client-side PDF & Canvas renderers dynamically only when needed
+    function ensureScriptLoaded(src) {
+        return new Promise((resolve) => {
+            if (document.querySelector(`script[src="${src}"]`)) { resolve(true); return; }
+            const s = document.createElement('script');
+            s.src = src;
+            s.onload = () => resolve(true);
+            s.onerror = () => resolve(false);
+            document.head.appendChild(s);
+        });
+    }
+
+    // 1. Intercept the "Print" button on Order Details screen to open the 3-option Print/Share Popup
+    window.addEventListener('DOMContentLoaded', function() {
+        const odPrintBtn = document.querySelector('#orderDetailsScreen button[onclick="window.print()"]');
+        if (odPrintBtn) {
+            odPrintBtn.setAttribute('onclick', 'openKSOrderPrintShareModal()');
+        }
+    });
+
+    window.openKSOrderPrintShareModal = function() {
+        let modal = document.getElementById('ksOrderPrintShareModalOverlay');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'ksOrderPrintShareModalOverlay';
+            modal.onclick = closeKSOrderPrintShareModal;
+            modal.className = 'fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm hidden p-4';
+            modal.innerHTML = `
+                <div onclick="event.stopPropagation()" class="w-full max-w-sm glass-panel bg-white/95 rounded-3xl p-5 shadow-2xl border border-sky-200 space-y-4">
+                    <div class="flex items-center justify-between pb-2.5 border-b border-sky-100">
+                        <div>
+                            <h3 class="luxury-heading text-base font-bold text-slate-900">Receipt Print &amp; Share</h3>
+                            <p id="ksPrintModalOrderSubtitle" class="text-[11px] font-semibold text-sky-700 mt-0.5"></p>
+                        </div>
+                        <button type="button" onclick="closeKSOrderPrintShareModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-sky-50 cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+                    </div>
+                    <div class="space-y-3 pt-1">
+                        <button type="button" onclick="executeKSOrderThermalPrint()" class="w-full py-3.5 px-4 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs uppercase tracking-wider shadow-md flex items-center justify-center gap-2.5 cursor-pointer">
+                            <i data-lucide="printer" class="w-4 h-4"></i>
+                            <span>Print Receipt</span>
+                        </button>
+                        <button type="button" id="ksShareWhatsAppBtn" onclick="executeKSOrderWhatsAppShare()" class="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider shadow-md flex items-center justify-center gap-2.5 cursor-pointer">
+                            <i data-lucide="message-circle" class="w-4 h-4"></i>
+                            <span id="ksShareWhatsAppBtnText">Share WhatsApp</span>
+                        </button>
+                        <button type="button" id="ksSharePdfBtn" onclick="executeKSOrderPdfShare()" class="w-full py-3.5 px-4 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs uppercase tracking-wider shadow-md flex items-center justify-center gap-2.5 cursor-pointer">
+                            <div id="ksSharePdfSpinner" class="hidden w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin"></div>
+                            <i id="ksSharePdfIcon" data-lucide="file-text" class="w-4 h-4"></i>
+                            <span id="ksSharePdfBtnText">Share PDF File</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+        const o = (typeof currentViewedOrder !== 'undefined' && currentViewedOrder) ? currentViewedOrder : {};
+        const sub = document.getElementById('ksPrintModalOrderSubtitle');
+        if (sub) sub.textContent = `${o.orderId || '#0001'} • ${o.customerName || 'Walk-in Customer'}`;
+        modal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+    };
+
+    window.closeKSOrderPrintShareModal = function() {
+        document.getElementById('ksOrderPrintShareModalOverlay')?.classList.add('hidden');
+    };
+
+    // Option 1: Print Exact 80mm Thermal Receipt configured in Receipt Settings
+    window.executeKSOrderThermalPrint = function() {
+        closeKSOrderPrintShareModal();
+        const o = (typeof currentViewedOrder !== 'undefined' && currentViewedOrder) ? currentViewedOrder : null;
+        if (typeof triggerKSThermalTestPrint === 'function') {
+            triggerKSThermalTestPrint(o);
+        } else {
+            window.print();
+        }
+    };
+
+    // Helper: Build exact plain-text thermal receipt mirroring Receipt Settings layout for WhatsApp
+    function buildKSWhatsAppReceiptText(o) {
+        const r = (window.ksSettingsConfig && window.ksSettingsConfig.receipt) ? window.ksSettingsConfig.receipt : {};
+        const storeName = ((r.storeTitle || '').trim() || 'KS POS').toUpperCase();
+        const lines = [];
+        lines.push(`*${storeName}*`);
+        if ((r.gstin || '').trim()) lines.push(`GSTIN: ${r.gstin.trim()}`);
+        if ((r.storeAddress || '').trim()) lines.push(r.storeAddress.trim());
+        if ((r.storePhone || '').trim()) lines.push(`Ph: ${r.storePhone.trim()}`);
+        lines.push(`--------------------------------`);
+        if (r.showOrderMeta !== false) {
+            lines.push(`*Order:* ${o.orderId || '#0001'}`);
+            lines.push(`*Date:* ${o.dateTime || ''}`);
+            if (r.showCustomerName !== false && o.customerName) lines.push(`*Customer:* ${o.customerName}`);
+            if (o.customerPhone && o.customerPhone !== 'N/A') lines.push(`*Phone:* ${o.customerPhone}`);
+        }
+        lines.push(`--------------------------------`);
+        (o.items || []).forEach(it => {
+            const lt = Number(it.lineTotal || (it.price * it.qty) || 0).toFixed(2);
+            lines.push(`• *${it.name}*`);
+            lines.push(`  ₹${Number(it.price || 0).toFixed(2)} x ${it.qty || 1} = *₹${lt}*`);
+            if (r.showItemSku !== false && it.sku) lines.push(`  SKU: ${String(it.sku).replace(/^KS-?/i, '')}`);
+        });
+        lines.push(`--------------------------------`);
+        lines.push(`Subtotal: ₹${Number(o.subtotal || 0).toFixed(2)}`);
+        if (Number(o.discount || 0) > 0) lines.push(`Discount: -₹${Number(o.discount).toFixed(2)}`);
+        if (r.showTaxBreakup !== false) lines.push(`Tax: ₹${Number(o.tax || 0).toFixed(2)}`);
+
+        const exLabel = (document.getElementById('odSummaryExchangeLabel')?.textContent || '').trim();
+        const exAmt = (document.getElementById('odSummaryExchangeAmountText')?.textContent || '').trim();
+        const refLabel = (document.getElementById('odSummaryRefundLabel')?.textContent || '').trim();
+        const refAmt = (document.getElementById('odSummaryRefundAmountText')?.textContent || '').trim();
+        if (exLabel && exAmt && !document.getElementById('odSummaryExchangeRow')?.classList.contains('hidden')) {
+            lines.push(`*${exLabel}:* ${exAmt}`);
+        }
+        if (refLabel && refAmt && !document.getElementById('odSummaryRefundRow')?.classList.contains('hidden')) {
+            lines.push(`*${refLabel}:* ${refAmt}`);
+        }
+
+        const itemCnt = Number(o.itemCount || 1);
+        lines.push(`*TOTAL - (${itemCnt} items): ₹${Number(o.total || 0).toFixed(2)}*`);
+        if (r.showPaymentSplit !== false) {
+            lines.push(`*Mode:* ${o.paymentMode || 'Cash'}`);
+            if ((o.orderNote || '').trim()) lines.push(`*Note:* ${o.orderNote.trim()}`);
+        }
+        if (r.showTransactions !== false) {
+            lines.push(`--------------------------------`);
+            lines.push(`*TRANSACTIONS — Overview Summary*`);
+            lines.push(`Total Item Counts: ${itemCnt} ${itemCnt === 1 ? 'Item' : 'Items'} | Total Amount: ₹${Number(o.total || 0).toFixed(2)}`);
+        }
+        const footers = [r.footerNote, r.footerNote2, r.footerNote3, r.footerNote4].map(x => String(x || '').trim()).filter(Boolean);
+        if (footers.length > 0) {
+            lines.push(`--------------------------------`);
+            footers.forEach(f => lines.push(`_${f}_`));
+        }
+        if (r.showPoweredByKS !== false) lines.push(`Powered by © KS POS`);
+        return lines.join('\n');
+    }
+
+    // Option 2: Real-time WhatsApp Share (direct to customer's WhatsApp number if present, or WhatsApp contact picker)
+    window.executeKSOrderWhatsAppShare = function() {
+        const o = (typeof currentViewedOrder !== 'undefined' && currentViewedOrder) ? currentViewedOrder : {};
+        const receiptText = buildKSWhatsAppReceiptText(o);
+        const encodedText = encodeURIComponent(receiptText);
+        const rawPhone = String(o.customerPhone || '').replace(/\D/g, '');
+        let waUrl = `https://api.whatsapp.com/send?text=${encodedText}`;
+        if (rawPhone.length >= 10) {
+            const fullPhone = rawPhone.length === 10 ? `91${rawPhone}` : rawPhone;
+            waUrl = `https://api.whatsapp.com/send?phone=${fullPhone}&text=${encodedText}`;
+        }
+        closeKSOrderPrintShareModal();
+        window.open(waUrl, '_blank');
+    };
+
+    // Option 3: Generate exact 80mm Thermal Receipt PDF File & open native Share Sheet / Download
+    window.executeKSOrderPdfShare = async function() {
+        const btn = document.getElementById('ksSharePdfBtn');
+        const spinner = document.getElementById('ksSharePdfSpinner');
+        const icon = document.getElementById('ksSharePdfIcon');
+        const txt = document.getElementById('ksSharePdfBtnText');
+        if (btn) btn.disabled = true;
+        if (spinner) spinner.classList.remove('hidden');
+        if (icon) icon.classList.add('hidden');
+        if (txt) txt.textContent = 'Generating PDF...';
+
+        try {
+            await ensureScriptLoaded('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+            await ensureScriptLoaded('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+
+            const o = (typeof currentViewedOrder !== 'undefined' && currentViewedOrder) ? currentViewedOrder : { orderId: '#0001' };
+            const receiptHtml = (typeof buildKSThermalReceiptHTML === 'function') ? buildKSThermalReceiptHTML(o) : '<div>Receipt</div>';
+
+            const renderHost = document.createElement('div');
+            renderHost.style.cssText = 'position:fixed;left:-9999px;top:0;width:320px;background:#ffffff;z-index:-1;';
+            renderHost.innerHTML = receiptHtml;
+            document.body.appendChild(renderHost);
+
+            const canvas = await window.html2canvas(renderHost, { scale: 2.5, backgroundColor: '#ffffff', useCORS: true });
+            renderHost.remove();
+
+            const imgData = canvas.toDataURL('image/png');
+            const { jsPDF } = window.jspdf;
+            const pdfWidthMm = 80;
+            const pdfHeightMm = Math.max(90, (canvas.height * pdfWidthMm) / canvas.width);
+            const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [pdfWidthMm, pdfHeightMm] });
+            pdf.addImage(imgData, 'PNG', 0, 0, pdfWidthMm, pdfHeightMm);
+
+            const cleanId = String(o.orderId || '0001').replace(/[^A-Za-z0-9_-]/g, '');
+            const fileName = `KS_Receipt_${cleanId || '0001'}.pdf`;
+            const pdfBlob = pdf.output('blob');
+            const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+
+            closeKSOrderPrintShareModal();
+
+            if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+                await navigator.share({
+                    title: `Receipt ${o.orderId || ''}`,
+                    text: `Thermal Receipt ${o.orderId || ''}`,
+                    files: [pdfFile]
+                });
+            } else {
+                pdf.save(fileName);
+                if (typeof showNotification === 'function') showNotification(`Saved ${fileName}`, 'success');
+            }
+        } catch (err) {
+            if (typeof showNotification === 'function') showNotification('Could not share PDF, try again', 'warning');
+        } finally {
+            if (btn) btn.disabled = false;
+            if (spinner) spinner.classList.add('hidden');
+            if (icon) icon.classList.remove('hidden');
+            if (txt) txt.textContent = 'Share PDF File';
+        }
+    };
+})();
     </script>
 </body>
 </html>
