@@ -9,9 +9,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="KS POS">
     <title>KS POS - Smart Retail Management</title>
-    <link rel="apple-touch-icon" href="IMG_8948.jpeg">
-<link rel="icon" type="image/jpeg" href="IMG_8948.jpeg">
-    <link id="dynamicWebManifest" rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22KS%20POS%22%2C%22short_name%22%3A%22KS%20POS%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230284c7%22%2C%22theme_color%22%3A%22%230284c7%22%7D">
+    <link rel="apple-touch-icon" href="/IMG_8948.jpeg?v=9">
+<link rel="icon" type="image/jpeg" href="/IMG_8948.jpeg?v=9">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -16945,6 +16944,10 @@ window.saveKSPrinterOnlyForm = function(e) {
     if (dynApple) dynApple.href = exactLogoUrl;
     const dynFav = document.getElementById('dynamicFavicon');
     if (dynFav) dynFav.href = exactLogoUrl;
+})();
+(function() {
+    const oldManifest = document.getElementById('dynamicWebManifest');
+    if (oldManifest) oldManifest.remove();
 })();
     </script>
 </body>
