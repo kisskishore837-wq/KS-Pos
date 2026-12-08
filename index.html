@@ -14899,6 +14899,159 @@ window.saveKSPrinterOnlyForm = function(e) {
         }
     };
 })();
+(function() {
+    // Parse exact timestamp (ms) from "DD/MM/YYYY hh:mm:ss AM/PM" or "DD MMM YYYY, hh:mm:ss AM/PM"
+    function parseKSTimestampMs(dtStr) {
+        if (!dtStr) return 0;
+        const s = String(dtStr).trim();
+        // Format 1: DD/MM/YYYY hh:mm:ss AM/PM
+        let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?/i);
+        if (m) {
+            let day = parseInt(m[1], 10), mon = parseInt(m[2], 10) - 1, yr = parseInt(m[3], 10);
+            let hr = parseInt(m[4], 10), min = parseInt(m[5], 10), sec = parseInt(m[6] || '0', 10);
+            const ap = (m[7] || '').toUpperCase();
+            if (ap === 'PM' && hr < 12) hr += 12;
+            if (ap === 'AM' && hr === 12) hr = 0;
+            return new Date(yr, mon, day, hr, min, sec).getTime();
+        }
+        // Format 2: DD MMM YYYY, hh:mm:ss AM/PM
+        const months = { jan:0, feb:1, mar:2, apr:3, may:4, jun:5, jul:6, aug:7, sep:8, oct:9, nov:10, dec:11 };
+        m = s.match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?/i);
+        if (m) {
+            let day = parseInt(m[1], 10), mon = months[m[2].toLowerCase()] ?? 0, yr = parseInt(m[3], 10);
+            let hr = parseInt(m[4], 10), min = parseInt(m[5], 10), sec = parseInt(m[6] || '0', 10);
+            const ap = (m[7] || '').toUpperCase();
+            if (ap === 'PM' && hr < 12) hr += 12;
+            if (ap === 'AM' && hr === 12) hr = 0;
+            return new Date(yr, mon, day, hr, min, sec).getTime();
+        }
+        const fallback = Date.parse(s);
+        return isNaN(fallback) ? 0 : fallback;
+    }
+
+    // Get ALL real orders from Shift Opened Time until Shift Closed Time (or Live Now)
+    function getExactOrdersForViewedShift() {
+        const sh = (typeof viewedShiftRecord !== 'undefined' && viewedShiftRecord) ? viewedShiftRecord : activeShiftState;
+        if (!sh || !Array.isArray(allCompletedOrders)) return [];
+        const startMs = parseKSTimestampMs(sh.openedAt);
+        const endMs = sh.isOpen ? (Date.now() + 60000) : (parseKSTimestampMs(sh.closedAt) || (Date.now() + 60000));
+
+        return allCompletedOrders.filter(o => {
+            if (sh.shiftId && o.shiftId && o.shiftId === sh.shiftId) return true;
+            const orderMs = parseKSTimestampMs(o.dateTime || `${o.dateStr || ''} ${o.timeStr || ''}`);
+            if (startMs > 0 && orderMs > 0) {
+                return orderMs >= (startMs - 5000) && orderMs <= (endMs + 5000);
+            }
+            return sh.isOpen ? true : false;
+        });
+    }
+
+    // Stamp active shiftId onto every new order automatically
+    if (typeof populateOrderDetailsScreen === 'function' && !window._ksShiftIdStampHooked) {
+        window._ksShiftIdStampHooked = true;
+        const _origPopForShift = populateOrderDetailsScreen;
+        populateOrderDetailsScreen = function(order) {
+            if (order && !order.shiftId && typeof activeShiftState !== 'undefined' && activeShiftState.isOpen) {
+                order.shiftId = activeShiftState.shiftId;
+            }
+            _origPopForShift(order);
+        };
+    }
+
+    // 1. Sales Cash Modal: All Cash Sales, Cash Refunds & Cash Exchanges in that Shift
+    window.openSalesCashListModal = function() {
+        const tbody = document.getElementById('salesCashListTableBody');
+        const modal = document.getElementById('salesCashListModalOverlay');
+        if (!tbody || !modal) return;
+        const shiftOrders = getExactOrdersForViewedShift();
+        const cashOrders = shiftOrders.filter(o => {
+            const pm = String(o.paymentMode || '').toLowerCase();
+            return pm.includes('cash') || Number(o.cashAmount || 0) > 0;
+        });
+
+        tbody.innerHTML = cashOrders.length === 0
+            ? `<tr><td colspan="6" class="py-8 text-center text-slate-500">No cash transactions found in this shift.</td></tr>`
+            : cashOrders.map(o => {
+                const isRef = String(o.fulfillmentStatus || '').toLowerCase() === 'refunded' || String(o.paymentMode || '').toLowerCase().includes('refund');
+                const amt = Number(o.cashAmount || o.total || 0);
+                return `
+                    <tr onclick="closeSalesCashListModal(); openSavedOrderDetails('${o.orderId}')" class="hover:bg-sky-50 cursor-pointer">
+                        <td class="py-3 px-4 font-bold text-sky-700">${o.orderId}</td>
+                        <td class="py-3 px-4">${o.dateStr || ''}</td>
+                        <td class="py-3 px-4">${o.timeStr || ''}</td>
+                        <td class="py-3 px-4 text-right font-bold ${isRef ? 'text-red-600' : 'text-emerald-700'}">${isRef ? '-' : ''}₹${formatCurrencyWithCommas(Math.abs(amt))}</td>
+                        <td class="py-3 px-4 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isRef ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}">${o.paymentMode || 'Cash'}</span></td>
+                        <td class="py-3 px-4 font-medium">${o.userEmail || 'owner@kspos.com'}</td>
+                    </tr>
+                `;
+            }).join('');
+        modal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+    };
+
+    // 2. Store Credit Modal: All Store Credit Issued (Refunded) & Used (Sale) in that Shift
+    window.openStoreCreditDetailModal = function() {
+        const tbody = document.getElementById('storeCreditDetailTableBody');
+        const modal = document.getElementById('storeCreditDetailModalOverlay');
+        if (!tbody || !modal) return;
+        const shiftOrders = getExactOrdersForViewedShift();
+        const scOrders = shiftOrders.filter(o => {
+            const pm = String(o.paymentMode || '').toLowerCase();
+            return pm.includes('store credit') || Number(o.storeCreditUsed || 0) > 0 || Number(o.storeCreditGiven || 0) > 0;
+        });
+
+        tbody.innerHTML = scOrders.length === 0
+            ? `<tr><td colspan="6" class="py-8 text-center text-slate-500">No store credit transactions found in this shift.</td></tr>`
+            : scOrders.map(o => {
+                const pm = String(o.paymentMode || '').toLowerCase();
+                const isGiven = Number(o.storeCreditGiven || 0) > 0 || (pm.includes('store credit') && String(o.fulfillmentStatus || '').toLowerCase() === 'refunded');
+                const amt = isGiven ? Number(o.storeCreditGiven || o.total || 0) : Number(o.storeCreditUsed || o.total || 0);
+                return `
+                    <tr onclick="closeStoreCreditDetailModal(); openSavedOrderDetails('${o.orderId}')" class="hover:bg-sky-50 cursor-pointer">
+                        <td class="py-3 px-4">${o.dateStr || ''}</td>
+                        <td class="py-3 px-4">${o.timeStr || ''}</td>
+                        <td class="py-3 px-4 font-bold text-sky-700">${o.orderId}</td>
+                        <td class="py-3 px-4 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isGiven ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'}">${isGiven ? 'Refund to Credit' : 'Store Credit Used'}</span></td>
+                        <td class="py-3 px-4 text-right font-bold ${isGiven ? 'text-red-600' : 'text-emerald-700'}">${isGiven ? '-' : ''}₹${formatCurrencyWithCommas(Math.abs(amt))}</td>
+                        <td class="py-3 px-4 font-medium">${o.userEmail || 'owner@kspos.com'}</td>
+                    </tr>
+                `;
+            }).join('');
+        modal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+    };
+
+    // 3. Total Sales Modal: EVERY single bill (Sales, Refunds, Exchanges, Cash, UPI, Card, Store Credit) from Shift Open to Shift Close
+    window.openTotalSalesListModal = function() {
+        const tbody = document.getElementById('totalSalesListTableBody');
+        const modal = document.getElementById('totalSalesListModalOverlay');
+        if (!tbody || !modal) return;
+        const shiftOrders = getExactOrdersForViewedShift();
+
+        tbody.innerHTML = shiftOrders.length === 0
+            ? `<tr><td colspan="7" class="py-8 text-center text-slate-500">No orders found in this shift.</td></tr>`
+            : shiftOrders.map(o => {
+                const status = o.fulfillmentStatus || 'Fulfilled';
+                const isRef = status.toLowerCase() === 'refunded' || String(o.paymentMode || '').toLowerCase().includes('refund');
+                const catBadge = status.toLowerCase() === 'exchanged'
+                    ? 'bg-amber-100 text-amber-800'
+                    : (isRef ? 'bg-red-100 text-red-700' : 'bg-sky-100 text-sky-800');
+                return `
+                    <tr onclick="closeTotalSalesListModal(); openSavedOrderDetails('${o.orderId}')" class="hover:bg-sky-50 cursor-pointer">
+                        <td class="py-3 px-4 font-bold text-sky-700">${o.orderId}</td>
+                        <td class="py-3 px-4">${o.dateStr || ''}</td>
+                        <td class="py-3 px-4">${o.timeStr || ''}</td>
+                        <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${catBadge}">${status}</span></td>
+                        <td class="py-3 px-4 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-800">${o.paymentMode || 'Cash'}</span></td>
+                        <td class="py-3 px-4 text-right font-bold ${isRef ? 'text-red-600' : 'text-slate-900'}">${isRef ? '-' : ''}₹${formatCurrencyWithCommas(Math.abs(Number(o.total || 0)))}</td>
+                        <td class="py-3 px-4 font-medium">${o.userEmail || 'owner@kspos.com'}</td>
+                    </tr>
+                `;
+            }).join('');
+        modal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+    };
+})();
     </script>
 </body>
 </html>
