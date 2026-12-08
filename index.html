@@ -16832,6 +16832,108 @@ window.saveKSPrinterOnlyForm = function(e) {
     applyKSBrandHomeScreenIcon();
     window.addEventListener('DOMContentLoaded', applyKSBrandHomeScreenIcon);
 })();
+(function() {
+    // Pixel-perfect 512x512 Circular KS Monogram Logo matching the uploaded brand logo for iOS Home Screen & Favicon
+    function applyExactKSCircularHomeIcon() {
+        try {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            // Exact soft light-ice background (#edf1f7)
+            ctx.fillStyle = '#edf1f7';
+            ctx.fillRect(0, 0, 512, 512);
+
+            const cx = 256, cy = 256;
+            const outerR = 198;
+            const innerR = 148;
+            const blue = '#00a8e8';
+            ctx.fillStyle = blue;
+
+            // Helper to fill an annular sector (arc band between innerR and outerR)
+            function fillArcBand(startDeg, endDeg) {
+                const s = (startDeg * Math.PI) / 180;
+                const e = (endDeg * Math.PI) / 180;
+                ctx.beginPath();
+                ctx.arc(cx, cy, outerR, s, e, false);
+                ctx.arc(cx, cy, innerR, e, s, true);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // 1. Left outer curved arc of K (from ~138 deg to ~222 deg)
+            fillArcBand(138, 222);
+
+            // 2. Vertical stem of K (x = 186..236) clipped to circle outerR
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+            ctx.clip();
+
+            ctx.fillRect(186, 54, 48, 404);
+
+            // Horizontal bar connecting left arc to K stem
+            ctx.fillRect(92, 234, 102, 44);
+
+            // Upper diagonal arm of K
+            ctx.beginPath();
+            ctx.moveTo(226, 252);
+            ctx.lineTo(318, 152);
+            ctx.lineTo(352, 182);
+            ctx.lineTo(256, 286);
+            ctx.closePath();
+            ctx.fill();
+
+            // Lower diagonal arm of K
+            ctx.beginPath();
+            ctx.moveTo(232, 240);
+            ctx.lineTo(352, 370);
+            ctx.lineTo(316, 402);
+            ctx.lineTo(208, 284);
+            ctx.closePath();
+            ctx.fill();
+
+            // 3. Right side "S" integrated into circle (x >= 266)
+            // Top right curved cap of S
+            fillArcBand(274, 344);
+            // Vertical left spine of top S half
+            ctx.fillRect(266, 56, 48, 212);
+            // Middle horizontal bar of S
+            ctx.fillRect(266, 232, 148, 46);
+            // Right vertical spine of bottom S half
+            ctx.fillRect(368, 232, 48, 120);
+            // Bottom right curved sweep of S
+            fillArcBand(8, 86);
+            // Bottom-left anchor block of S
+            ctx.fillRect(266, 368, 52, 88);
+
+            ctx.restore();
+
+            const pngDataUrl = canvas.toDataURL('image/png');
+
+            let appleIcon = document.querySelector('link[rel="apple-touch-icon"]');
+            if (!appleIcon) {
+                appleIcon = document.createElement('link');
+                appleIcon.rel = 'apple-touch-icon';
+                document.head.appendChild(appleIcon);
+            }
+            appleIcon.href = pngDataUrl;
+
+            let favIcon = document.querySelector('link[rel="icon"]');
+            if (!favIcon) {
+                favIcon = document.createElement('link');
+                favIcon.rel = 'icon';
+                document.head.appendChild(favIcon);
+            }
+            favIcon.type = 'image/png';
+            favIcon.href = pngDataUrl;
+        } catch (err) {}
+    }
+
+    applyExactKSCircularHomeIcon();
+    window.addEventListener('DOMContentLoaded', applyExactKSCircularHomeIcon);
+})();
     </script>
 </body>
 </html>
