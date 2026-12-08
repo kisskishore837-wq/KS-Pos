@@ -13613,6 +13613,107 @@ window.saveKSPrinterOnlyForm = function(e) {
         if (window.lucide) lucide.createIcons();
     };
 })();
+(function() {
+    window.saveKSPrinterSixSettings = function(e) {
+        if (e) e.preventDefault();
+        const btn = document.getElementById('ksSavePrinterBtn');
+        const spinner = document.getElementById('ksSavePrinterSpinner');
+        const btnText = document.getElementById('ksSavePrinterBtnText');
+        if (btn) btn.disabled = true;
+        if (spinner) spinner.classList.remove('hidden');
+        if (btnText) btnText.textContent = 'Saving...';
+
+        setTimeout(() => {
+            const p = window.ksSettingsConfig.printer;
+            p.connection = document.getElementById('ksSetPrinterConn')?.value || 'Browser / AirPrint / USB';
+            p.printerAddress = (document.getElementById('ksSetPrinterAddr')?.value || '').trim();
+            p.paperWidth = document.getElementById('ksSetPrinterPaper')?.value || '80mm';
+            p.printDensity = document.getElementById('ksSetPrinterDensity')?.value || 'Dark';
+            p.copies = document.getElementById('ksSetPrinterCopies')?.value || '1';
+            localStorage.setItem('ks_pos_settings_v2', JSON.stringify(window.ksSettingsConfig));
+
+            if (spinner) spinner.classList.add('hidden');
+            if (btnText) btnText.textContent = 'Saved';
+            if (typeof showNotification === 'function') showNotification('Printer settings saved!', 'success');
+
+            setTimeout(() => {
+                if (btn) btn.disabled = false;
+                if (btnText) btnText.textContent = 'Save Printer Settings';
+            }, 1500);
+        }, 3000);
+    };
+
+    window.triggerKSThermalTestPrint = function() {
+        const p = (window.ksSettingsConfig && window.ksSettingsConfig.printer) ? window.ksSettingsConfig.printer : {};
+        const width = p.paperWidth || '80mm';
+        const nowStr = new Date().toLocaleString('en-IN');
+        const oldBox = document.getElementById('ksThermalPrintArea');
+        if (oldBox) oldBox.remove();
+
+        const printDiv = document.createElement('div');
+        printDiv.id = 'ksThermalPrintArea';
+        printDiv.innerHTML = `
+            <style>
+                @media print {
+                    body > *:not(#ksThermalPrintArea) { display: none !important; }
+                    #ksThermalPrintArea { display: block !important; width: ${width}; margin: 0 auto; font-family: monospace; color: #000; padding: 8px; }
+                }
+            </style>
+            <div style="width:${width};margin:0 auto;font-family:monospace;font-size:12px;line-height:1.45;color:#000;">
+                <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:6px;margin-bottom:6px;">
+                    <strong style="font-size:15px;">KS POS RETAIL</strong><br>
+                    <span>${width} Thermal Receipt Test</span><br>
+                    <span style="font-size:10px;">${nowStr}</span>
+                </div>
+                <div style="border-bottom:1px dashed #000;padding-bottom:6px;margin-bottom:6px;">
+                    <div style="display:flex;justify-content:space-between;"><span>1x Sample Item A</span><span>₹100.00</span></div>
+                    <div style="display:flex;justify-content:space-between;"><span>1x Sample Item B</span><span>₹250.00</span></div>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-weight:bold;font-size:13px;border-bottom:1px dashed #000;padding-bottom:6px;margin-bottom:6px;">
+                    <span>TOTAL PAID</span><span>₹350.00</span>
+                </div>
+                <div style="text-align:center;font-size:11px;">
+                    Mode: ${p.connection || 'Browser / AirPrint / USB'}<br>
+                    Density: ${p.printDensity || 'Dark'} • Copies: ${p.copies || '1'}<br>
+                    *** PRINTER TEST SUCCESSFUL ***
+                </div>
+            </div>
+        `;
+        printDiv.style.display = 'none';
+        document.body.appendChild(printDiv);
+        window.print();
+        setTimeout(() => printDiv.remove(), 1000);
+    };
+
+    const _prevRenderSettings = window.renderKSSettingsScreen;
+    window.renderKSSettingsScreen = function(bodyEl) {
+        if (typeof _prevRenderSettings === 'function') _prevRenderSettings(bodyEl);
+        if (!bodyEl) return;
+
+        // 1. Remove extra helper sentence below heading
+        bodyEl.querySelectorAll('p').forEach(pTag => {
+            if (pTag.textContent.includes('Tap the black') && pTag.textContent.includes('switch categories')) {
+                pTag.remove();
+            }
+            // 2. Remove "(Default: OFF)" from Auto-Print subtitle
+            if (pTag.textContent.includes('Automatically print receipt after order checkout')) {
+                pTag.textContent = 'Automatically print receipt after order checkout';
+            }
+        });
+
+        // 3. Upgrade Save button with 3-second fast spinner & Test Print button with 80mm thermal receipt
+        const saveBtn = bodyEl.querySelector('form button[type="submit"]');
+        if (saveBtn) {
+            saveBtn.id = 'ksSavePrinterBtn';
+            saveBtn.innerHTML = `<div id="ksSavePrinterSpinner" class="hidden w-4 h-4 rounded-full border-2 border-sky-600/30 border-t-sky-700 animate-spin"></div><span id="ksSavePrinterBtnText">Save Printer Settings</span>`;
+            saveBtn.classList.add('flex', 'items-center', 'justify-center', 'gap-2');
+        }
+        const testBtn = bodyEl.querySelector('button[onclick="window.print()"]');
+        if (testBtn) {
+            testBtn.setAttribute('onclick', 'triggerKSThermalTestPrint()');
+        }
+    };
+})();
     </script>
 </body>
 </html>
