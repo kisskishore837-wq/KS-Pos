@@ -16199,6 +16199,241 @@ window.saveKSPrinterOnlyForm = function(e) {
         `;
     };
 })();
+(function() {
+    function ensureLibLoaded(src) {
+        return new Promise((resolve) => {
+            if (document.querySelector(`script[src="${src}"]`)) { resolve(true); return; }
+            const s = document.createElement('script');
+            s.src = src;
+            s.onload = () => resolve(true);
+            s.onerror = () => resolve(false);
+            document.head.appendChild(s);
+        });
+    }
+
+    // 1. Intercept Shift Report "Print Report" button to open the 3-Option Print / WhatsApp / PDF Modal
+    window.confirmShiftReportPrint = function() {
+        const incAdj = !!document.getElementById('printShiftReportAdjCheckbox')?.checked;
+        const incOrders = !!document.getElementById('printIncludeAllOrderIdsCheckbox')?.checked;
+        if (!incAdj && !incOrders) {
+            if (typeof showNotification === 'function') showNotification('Please select at least one report option', 'warning');
+            return;
+        }
+        window._ksLastShiftPrintFlags = { incAdj, incOrders };
+        if (typeof closeShiftReportPrintModal === 'function') closeShiftReportPrintModal();
+        openKSShiftPrintShareModal();
+    };
+
+    window.openKSShiftPrintShareModal = function() {
+        let modal = document.getElementById('ksShiftPrintShareModalOverlay');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'ksShiftPrintShareModalOverlay';
+            modal.onclick = closeKSShiftPrintShareModal;
+            modal.className = 'fixed inset-0 z-[85] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm hidden p-4';
+            modal.innerHTML = `
+                <div onclick="event.stopPropagation()" class="w-full max-w-sm glass-panel bg-white/95 rounded-3xl p-5 shadow-2xl border border-sky-200 space-y-4">
+                    <div class="flex items-center justify-between pb-2.5 border-b border-sky-100">
+                        <div>
+                            <h3 class="luxury-heading text-base font-bold text-slate-900">Shift Report Print &amp; Share</h3>
+                            <p id="ksShiftModalSub" class="text-[11px] font-semibold text-sky-700 mt-0.5"></p>
+                        </div>
+                        <button type="button" onclick="closeKSShiftPrintShareModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-sky-50 cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+                    </div>
+                    <div class="space-y-3 pt-1">
+                        <button type="button" onclick="executeKSShiftThermalPrint()" class="w-full py-3.5 px-4 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs uppercase tracking-wider shadow-md flex items-center justify-center gap-2.5 cursor-pointer">
+                            <i data-lucide="printer" class="w-4 h-4"></i>
+                            <span>Print Receipt</span>
+                        </button>
+                        <button type="button" onclick="executeKSShiftWhatsAppShare()" class="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider shadow-md flex items-center justify-center gap-2.5 cursor-pointer">
+                            <i data-lucide="message-circle" class="w-4 h-4"></i>
+                            <span>Share WhatsApp</span>
+                        </button>
+                        <button type="button" id="ksShiftSharePdfBtn" onclick="executeKSShiftPdfShare()" class="w-full py-3.5 px-4 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs uppercase tracking-wider shadow-md flex items-center justify-center gap-2.5 cursor-pointer">
+                            <div id="ksShiftSharePdfSpinner" class="hidden w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin"></div>
+                            <i id="ksShiftSharePdfIcon" data-lucide="file-text" class="w-4 h-4"></i>
+                            <span id="ksShiftSharePdfBtnText">Share PDF File</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+        const sh = (typeof viewedShiftRecord !== 'undefined' && viewedShiftRecord) ? viewedShiftRecord : activeShiftState;
+        const sub = document.getElementById('ksShiftModalSub');
+        if (sub) sub.textContent = sh?.openedAt ? `Opened: ${sh.openedAt}` : 'Closed Shift Summary';
+        modal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+    };
+
+    window.closeKSShiftPrintShareModal = function() {
+        document.getElementById('ksShiftPrintShareModalOverlay')?.classList.add('hidden');
+    };
+
+    // Option 1: Exact 80mm Thermal Shift Report Print on Mobile/Desktop
+    window.executeKSShiftThermalPrint = function() {
+        closeKSShiftPrintShareModal();
+        const flags = window._ksLastShiftPrintFlags || { incAdj: true, incOrders: false };
+        const html = (typeof buildKSThermalShiftReportHTML === 'function')
+            ? buildKSThermalShiftReportHTML(flags.incAdj, flags.incOrders) : '<div>Shift Report</div>';
+
+        const oldBox = document.getElementById('ksThermalPrintArea');
+        if (oldBox) oldBox.remove();
+        const printDiv = document.createElement('div');
+        printDiv.id = 'ksThermalPrintArea';
+        printDiv.innerHTML = `<style>@media print { @page { margin: 2mm; } html, body { background: #fff !important; } body > *:not(#ksThermalPrintArea) { display: none !important; } #ksThermalPrintArea { display: block !important; width: 100% !important; } }</style>${html}`;
+        document.body.appendChild(printDiv);
+        setTimeout(() => {
+            window.print();
+            setTimeout(() => printDiv.remove(), 1200);
+        }, 150);
+    };
+
+    // Option 2: Real-Time WhatsApp Share of Exact Shift Report
+    window.executeKSShiftWhatsAppShare = function() {
+        const flags = window._ksLastShiftPrintFlags || { incAdj: true, incOrders: false };
+        const sh = (typeof viewedShiftRecord !== 'undefined' && viewedShiftRecord) ? viewedShiftRecord : activeShiftState;
+        const r = (window.ksSettingsConfig && window.ksSettingsConfig.receipt) ? window.ksSettingsConfig.receipt : {};
+        const storeName = ((r.storeTitle || '').trim() || 'KS POS').toUpperCase();
+        const lines = [];
+        lines.push(`*SHIFT REPORT — ${storeName}*`);
+        lines.push(`--------------------------------`);
+        if (sh?.openedAt) lines.push(`*Opened at:* ${sh.openedAt}`);
+        if (sh?.closedAt) lines.push(`*Closed at:* ${sh.closedAt}`);
+        const netTop = (document.getElementById('sdNetSalesAmountText')?.textContent || Number(sh?.netSales || 0).toFixed(2)).trim();
+        lines.push(`*NET SALES:* ₹${netTop}`);
+        lines.push(`--------------------------------`);
+        lines.push(`*SHIFT SUMMARY*`);
+        const cLbl = (document.getElementById('sdCashModeLabel')?.textContent || 'Sales Cash').trim();
+        const cNet = (document.getElementById('sdCashNetText')?.textContent || '0.00').trim();
+        const sLbl = (document.getElementById('sdStoreCreditModeLabel')?.textContent || 'Store Credit').trim();
+        const sNet = (document.getElementById('sdStoreCreditNetText')?.textContent || '0.00').trim();
+        const tLbl = (document.getElementById('sdTotalModeLabel')?.textContent || 'Total Sales').trim();
+        const tNet = (document.getElementById('sdTotalNetText')?.textContent || netTop).trim();
+        lines.push(`• ${cLbl}: *₹${cNet}*`);
+        lines.push(`• ${sLbl}: *₹${sNet}*`);
+        lines.push(`• *${tLbl}: ₹${tNet}*`);
+        lines.push(`--------------------------------`);
+        const openC = Number(sh?.openingFloat || 0).toFixed(2);
+        const expC = Number(sh?.expectedCash || 0).toFixed(2);
+        const cntC = Number(sh?.closingCash ?? sh?.expectedCash ?? 0).toFixed(2);
+        const diffC = (Number(cntC) - Number(expC)).toFixed(2);
+        lines.push(`Opening Cash: ₹${openC}`);
+        lines.push(`*EXPECTED Cash:* ₹${expC}`);
+        lines.push(`*COUNTED Cash:* ₹${cntC}`);
+        lines.push(`*DIFFERENCE:* ₹${diffC}`);
+
+        if (flags.incAdj && Array.isArray(sh?.adjustments) && sh.adjustments.length > 0) {
+            lines.push(`--------------------------------`);
+            lines.push(`*ADJUSTMENTS (${sh.adjustments.length})*`);
+            sh.adjustments.forEach(a => {
+                const sign = a.type === 'in' ? '+Cr' : '-Dr';
+                const rsn = String(a.note ?? a.reason ?? '').trim() || '-';
+                lines.push(`• ${rsn}: ${sign} ₹${Math.abs(Number(a.amount || 0)).toFixed(2)}`);
+            });
+        }
+        if (flags.incOrders && Array.isArray(allCompletedOrders)) {
+            const sOrds = allCompletedOrders.filter(o => (!sh?.shiftId || !o.shiftId || o.shiftId === sh.shiftId));
+            if (sOrds.length > 0) {
+                lines.push(`--------------------------------`);
+                lines.push(`*ORDER IDs (${sOrds.length})*`);
+                sOrds.forEach(o => lines.push(`• ${o.orderId} (${o.paymentMode || 'Cash'}): ₹${Number(o.total || 0).toFixed(2)}`));
+            }
+        }
+        lines.push(`--------------------------------`);
+        lines.push(`_-- End of Report --_`);
+
+        closeKSShiftPrintShareModal();
+        window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(lines.join('\n'))}`, '_blank');
+    };
+
+    // Option 3: Generate Exact 80mm Thermal Shift Report PDF & Open Share Sheet
+    window.executeKSShiftPdfShare = async function() {
+        const btn = document.getElementById('ksShiftSharePdfBtn');
+        const spinner = document.getElementById('ksShiftSharePdfSpinner');
+        const icon = document.getElementById('ksShiftSharePdfIcon');
+        const txt = document.getElementById('ksShiftSharePdfBtnText');
+        if (btn) btn.disabled = true;
+        if (spinner) spinner.classList.remove('hidden');
+        if (icon) icon.classList.add('hidden');
+        if (txt) txt.textContent = 'Generating PDF...';
+
+        try {
+            await ensureLibLoaded('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+            await ensureLibLoaded('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+
+            const flags = window._ksLastShiftPrintFlags || { incAdj: true, incOrders: false };
+            const html = (typeof buildKSThermalShiftReportHTML === 'function')
+                ? buildKSThermalShiftReportHTML(flags.incAdj, flags.incOrders) : '<div>Shift Report</div>';
+
+            const host = document.createElement('div');
+            host.style.cssText = 'position:fixed;left:-9999px;top:0;width:320px;background:#ffffff;z-index:-1;';
+            host.innerHTML = html;
+            document.body.appendChild(host);
+
+            const canvas = await window.html2canvas(host, { scale: 2.5, backgroundColor: '#ffffff', useCORS: true });
+            host.remove();
+
+            const imgData = canvas.toDataURL('image/png');
+            const { jsPDF } = window.jspdf;
+            const pdfW = 80;
+            const pdfH = Math.max(100, (canvas.height * pdfW) / canvas.width);
+            const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [pdfW, pdfH] });
+            pdf.addImage(imgData, 'PNG', 0, 0, pdfW, pdfH);
+
+            const fileName = `KS_Shift_Report.pdf`;
+            const pdfFile = new File([pdf.output('blob')], fileName, { type: 'application/pdf' });
+            closeKSShiftPrintShareModal();
+
+            if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+                await navigator.share({ title: 'KS POS Shift Report', text: '80mm Thermal Shift Report', files: [pdfFile] });
+            } else {
+                pdf.save(fileName);
+                if (typeof showNotification === 'function') showNotification(`Saved ${fileName}`, 'success');
+            }
+        } catch (e) {
+            if (typeof showNotification === 'function') showNotification('Could not share Shift PDF', 'warning');
+        } finally {
+            if (btn) btn.disabled = false;
+            if (spinner) spinner.classList.add('hidden');
+            if (icon) icon.classList.remove('hidden');
+            if (txt) txt.textContent = 'Share PDF File';
+        }
+    };
+
+    // 2. Also add "Customer Receipt | Shift Report" switcher in Settings -> Receipt Settings Live Preview
+    window.switchKSReceiptPreviewTab = function(tab) {
+        const box = document.getElementById('ksLiveReceiptPreviewBox');
+        const b1 = document.getElementById('ksPrevTabCustomer');
+        const b2 = document.getElementById('ksPrevTabShift');
+        if (!box) return;
+        if (tab === 'shift') {
+            if (b2) b2.className = 'px-3 py-1 rounded-lg text-[10px] font-bold bg-sky-600 text-white cursor-pointer';
+            if (b1) b1.className = 'px-3 py-1 rounded-lg text-[10px] font-bold bg-white text-slate-600 border border-sky-200 cursor-pointer';
+            box.innerHTML = (typeof buildKSThermalShiftReportHTML === 'function') ? buildKSThermalShiftReportHTML(true, false) : '';
+        } else {
+            if (b1) b1.className = 'px-3 py-1 rounded-lg text-[10px] font-bold bg-sky-600 text-white cursor-pointer';
+            if (b2) b2.className = 'px-3 py-1 rounded-lg text-[10px] font-bold bg-white text-slate-600 border border-sky-200 cursor-pointer';
+            box.innerHTML = (typeof buildKSThermalReceiptHTML === 'function') ? buildKSThermalReceiptHTML(null) : '';
+        }
+    };
+
+    const _prevSettingsV4 = window.renderKSSettingsScreen;
+    window.renderKSSettingsScreen = function(bodyEl) {
+        if (typeof _prevSettingsV4 === 'function') _prevSettingsV4(bodyEl);
+        if (!bodyEl || window.ksSettingsActiveSection !== 'Receipt Settings') return;
+        const previewBox = document.getElementById('ksLiveReceiptPreviewBox');
+        if (previewBox && !document.getElementById('ksPrevTabCustomer')) {
+            const tabBar = document.createElement('div');
+            tabBar.className = 'flex items-center justify-center gap-2 pb-1';
+            tabBar.innerHTML = `
+                <button type="button" id="ksPrevTabCustomer" onclick="switchKSReceiptPreviewTab('customer')" class="px-3 py-1 rounded-lg text-[10px] font-bold bg-sky-600 text-white cursor-pointer">Customer Receipt</button>
+                <button type="button" id="ksPrevTabShift" onclick="switchKSReceiptPreviewTab('shift')" class="px-3 py-1 rounded-lg text-[10px] font-bold bg-white text-slate-600 border border-sky-200 cursor-pointer">Shift Report (80mm)</button>
+            `;
+            previewBox.insertAdjacentElement('beforebegin', tabBar);
+        }
+    };
+})();
     </script>
 </body>
 </html>
