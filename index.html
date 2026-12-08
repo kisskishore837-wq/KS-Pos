@@ -13291,7 +13291,7 @@ window.saveKSPrinterOnlyForm = function(e) {
     if (typeof showNotification === 'function') showNotification('Printer settings saved!', 'success');
 };
 
-window.renderKSSettingsScreen = function(bodyEl) {
+/*window.renderKSSettingsScreen = function(bodyEl) {
     if (!bodyEl) return;
     const menuItems = [
         { key: 'Sell Screen', icon: 'monitor' },
@@ -13395,7 +13395,224 @@ window.renderKSSettingsScreen = function(bodyEl) {
         </div>
     `;
     if (window.lucide) lucide.createIcons();
-}; 
+}; */
+(function() {
+    window.ksSettingsActiveSection = 'Printer Settings';
+    window.ksSettingsConfig = JSON.parse(localStorage.getItem('ks_pos_settings_v2') || '{}');
+    if (!window.ksSettingsConfig.printer) {
+        window.ksSettingsConfig.printer = {
+            autoPrintReceipt: false,
+            connection: 'Browser / AirPrint / USB',
+            printerAddress: '',
+            paperWidth: '80mm',
+            printDensity: 'Dark',
+            copies: '1',
+            openCashDrawer: false
+        };
+    }
+
+    window.openKSSettingsDrawer = function() {
+        const bd = document.getElementById('ksSettingsDrawerBackdrop');
+        const pn = document.getElementById('ksSettingsDrawerPanel');
+        if (bd && pn) {
+            bd.classList.remove('hidden');
+            setTimeout(() => { bd.classList.remove('opacity-0'); pn.classList.remove('-translate-x-full'); }, 10);
+        }
+    };
+
+    window.closeKSSettingsDrawer = function() {
+        const bd = document.getElementById('ksSettingsDrawerBackdrop');
+        const pn = document.getElementById('ksSettingsDrawerPanel');
+        if (bd && pn) {
+            bd.classList.add('opacity-0');
+            pn.classList.add('-translate-x-full');
+            setTimeout(() => bd.classList.add('hidden'), 180);
+        }
+    };
+
+    window.selectKSSettingsSection = function(key) {
+        window.closeKSSettingsDrawer();
+        if (key === 'Sell Screen') {
+            if (typeof navigateTo === 'function') navigateTo('sellScreen');
+            if (typeof switchMobilePOSTab === 'function') switchMobilePOSTab('products');
+            return;
+        }
+        window.ksSettingsActiveSection = key;
+        const bodyEl = document.getElementById('sidebarModuleBodyContainer');
+        if (bodyEl) renderKSSettingsScreen(bodyEl);
+    };
+
+    window.toggleKSAutoPrintSlide = function() {
+        window.ksSettingsConfig.printer.autoPrintReceipt = !window.ksSettingsConfig.printer.autoPrintReceipt;
+        localStorage.setItem('ks_pos_settings_v2', JSON.stringify(window.ksSettingsConfig));
+        const bodyEl = document.getElementById('sidebarModuleBodyContainer');
+        if (bodyEl) renderKSSettingsScreen(bodyEl);
+    };
+
+    window.toggleKSPrinterSubSwitch = function(field) {
+        window.ksSettingsConfig.printer[field] = !window.ksSettingsConfig.printer[field];
+        localStorage.setItem('ks_pos_settings_v2', JSON.stringify(window.ksSettingsConfig));
+        const bodyEl = document.getElementById('sidebarModuleBodyContainer');
+        if (bodyEl) renderKSSettingsScreen(bodyEl);
+    };
+
+    window.saveKSPrinterSixSettings = function(e) {
+        if (e) e.preventDefault();
+        const p = window.ksSettingsConfig.printer;
+        p.connection = document.getElementById('ksSetPrinterConn')?.value || 'Browser / AirPrint / USB';
+        p.printerAddress = (document.getElementById('ksSetPrinterAddr')?.value || '').trim();
+        p.paperWidth = document.getElementById('ksSetPrinterPaper')?.value || '80mm';
+        p.printDensity = document.getElementById('ksSetPrinterDensity')?.value || 'Dark';
+        p.copies = document.getElementById('ksSetPrinterCopies')?.value || '1';
+        localStorage.setItem('ks_pos_settings_v2', JSON.stringify(window.ksSettingsConfig));
+        if (typeof showNotification === 'function') showNotification('Printer settings saved!', 'success');
+    };
+
+    if (typeof populateOrderDetailsScreen === 'function' && !window._ksAutoPrintWired) {
+        window._ksAutoPrintWired = true;
+        const _origPop = populateOrderDetailsScreen;
+        populateOrderDetailsScreen = function(order) {
+            _origPop(order);
+            if (window.ksSettingsConfig?.printer?.autoPrintReceipt === true && document.getElementById('paymentsScreen')?.classList.contains('page-visible')) {
+                setTimeout(() => window.print(), 500);
+            }
+        };
+    }
+
+    window.renderKSSettingsScreen = function(bodyEl) {
+        if (!bodyEl) return;
+        const menuItems = [
+            { key: 'Sell Screen', icon: 'monitor' },
+            { key: 'Printer Settings', icon: 'printer' },
+            { key: 'Receipt Settings', icon: 'receipt' },
+            { key: 'Sales Attributed Staff Settings', icon: 'users' },
+            { key: 'Group Settings', icon: 'layers' },
+            { key: 'Sync Settings', icon: 'refresh-cw' },
+            { key: 'Account Settings', icon: 'user-cog' }
+        ];
+        const p = window.ksSettingsConfig.printer;
+        let sectionHtml = '';
+
+        if (window.ksSettingsActiveSection === 'Printer Settings') {
+            sectionHtml = `
+                <form onsubmit="saveKSPrinterSixSettings(event)" class="space-y-3.5 pt-1">
+                    <div class="rounded-2xl border border-sky-200 bg-sky-50/70 p-4 flex items-center justify-between gap-3">
+                        <div>
+                            <h4 class="text-xs sm:text-sm font-extrabold text-slate-900">1. Auto-Print Receipt on Payment</h4>
+                            <p class="text-[11px] text-slate-600 mt-0.5">Automatically print receipt after order checkout (Default: OFF)</p>
+                        </div>
+                        <button type="button" onclick="toggleKSAutoPrintSlide()" class="toggle-track w-12 h-6 rounded-full ${p.autoPrintReceipt ? 'bg-sky-600' : 'bg-slate-300'} p-0.5 flex items-center flex-shrink-0 cursor-pointer">
+                            <span class="toggle-thumb w-5 h-5 rounded-full bg-white shadow-sm transform ${p.autoPrintReceipt ? 'translate-x-6' : 'translate-x-0'}"></span>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">2. Printer Connection Mode</label>
+                            <select id="ksSetPrinterConn" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm font-bold">
+                                <option value="Browser / AirPrint / USB" ${p.connection === 'Browser / AirPrint / USB' ? 'selected' : ''}>Browser / AirPrint / USB</option>
+                                <option value="Bluetooth Thermal (ESC/POS)" ${p.connection === 'Bluetooth Thermal (ESC/POS)' ? 'selected' : ''}>Bluetooth Thermal (ESC/POS)</option>
+                                <option value="Network LAN / Wi-Fi IP" ${p.connection === 'Network LAN / Wi-Fi IP' ? 'selected' : ''}>Network LAN / Wi-Fi IP</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Device Name / IP Address</label>
+                            <input type="text" id="ksSetPrinterAddr" value="${p.printerAddress || ''}" placeholder="e.g. Epson TM-T82 or 192.168.1.100" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">3. Paper Roll Width</label>
+                            <select id="ksSetPrinterPaper" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm font-bold">
+                                <option value="80mm" ${(p.paperWidth || '80mm') === '80mm' ? 'selected' : ''}>80mm Thermal Roll (Standard)</option>
+                                <option value="58mm" ${p.paperWidth === '58mm' ? 'selected' : ''}>58mm Mini Thermal Roll</option>
+                                <option value="A4" ${p.paperWidth === 'A4' ? 'selected' : ''}>A4 Full Page Invoice</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">4. Print Darkness / Density</label>
+                            <select id="ksSetPrinterDensity" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm font-bold">
+                                <option value="Dark" ${(p.printDensity || 'Dark') === 'Dark' ? 'selected' : ''}>High Contrast (Dark)</option>
+                                <option value="Normal" ${p.printDensity === 'Normal' ? 'selected' : ''}>Normal Thermal</option>
+                                <option value="Light" ${p.printDensity === 'Light' ? 'selected' : ''}>Eco / Light</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">5. Receipt Print Copies</label>
+                            <select id="ksSetPrinterCopies" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm font-bold">
+                                <option value="1" ${(p.copies || '1') === '1' ? 'selected' : ''}>1 Copy (Customer Only)</option>
+                                <option value="2" ${p.copies === '2' ? 'selected' : ''}>2 Copies (Customer + Merchant)</option>
+                            </select>
+                        </div>
+                        <div class="rounded-2xl border border-sky-200 bg-sky-50/40 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                            <div>
+                                <span class="text-xs font-extrabold text-slate-800 block">6. Cash Drawer Kick-Open</span>
+                                <span class="text-[10px] text-slate-500">Auto-open drawer on Cash sale</span>
+                            </div>
+                            <button type="button" onclick="toggleKSPrinterSubSwitch('openCashDrawer')" class="toggle-track w-11 h-6 rounded-full ${p.openCashDrawer ? 'bg-sky-600' : 'bg-slate-300'} p-0.5 flex items-center flex-shrink-0 cursor-pointer">
+                                <span class="toggle-thumb w-5 h-5 rounded-full bg-white shadow-sm transform ${p.openCashDrawer ? 'translate-x-5' : 'translate-x-0'}"></span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 pt-2">
+                        <button type="submit" class="btn-glass-primary flex-1 py-3 px-5 rounded-xl font-bold text-xs uppercase tracking-wider cursor-pointer">Save Printer Settings</button>
+                        <button type="button" onclick="window.print()" class="py-3 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs uppercase flex items-center gap-1.5 cursor-pointer"><i data-lucide="printer" class="w-4 h-4"></i><span>Test Print</span></button>
+                    </div>
+                </form>
+            `;
+        } else {
+            sectionHtml = `
+                <div class="rounded-2xl border border-sky-200 bg-sky-50/50 p-6 text-center space-y-2">
+                    <h4 class="text-sm font-extrabold text-slate-900">${window.ksSettingsActiveSection}</h4>
+                    <p class="text-xs text-slate-600">Tell me what controls you want inside <b>${window.ksSettingsActiveSection}</b> — I will update only this section!</p>
+                </div>
+            `;
+        }
+
+        bodyEl.innerHTML = `
+            <div class="w-full space-y-4">
+                <div class="w-full flex items-center justify-between gap-3 pt-1">
+                    <button type="button" onclick="openKSSettingsDrawer()" class="px-4 py-2.5 rounded-2xl bg-neutral-950 hover:bg-neutral-900 text-white border border-slate-700 shadow-lg flex items-center gap-2.5 text-xs sm:text-sm font-bold cursor-pointer">
+                        <i data-lucide="settings" class="w-4 h-4 text-sky-400"></i>
+                        <span>Settings</span>
+                        <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+                    </button>
+                    <span class="text-xs font-bold text-sky-700 bg-sky-50 border border-sky-200 px-3 py-1.5 rounded-xl">${window.ksSettingsActiveSection}</span>
+                </div>
+                <div id="ksSettingsDrawerBackdrop" onclick="closeKSSettingsDrawer()" class="fixed inset-0 bg-slate-950/50 backdrop-blur-[2px] z-50 hidden opacity-0 transition-opacity duration-200">
+                    <aside id="ksSettingsDrawerPanel" onclick="event.stopPropagation()" class="fixed top-0 left-0 h-full w-72 bg-neutral-950 border-r border-slate-800 shadow-2xl z-50 transform -translate-x-full transition-transform duration-200 flex flex-col justify-between overflow-y-auto">
+                        <div>
+                            <div class="p-4 bg-slate-900/95 border-b border-slate-800 flex items-center justify-between">
+                                <div class="flex items-center gap-2"><i data-lucide="sliders-horizontal" class="w-4 h-4 text-sky-400"></i><span class="text-xs font-extrabold uppercase tracking-wider text-white">Settings Menu</span></div>
+                                <button type="button" onclick="closeKSSettingsDrawer()" class="p-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+                            </div>
+                            <nav class="p-3 space-y-1.5">
+                                ${menuItems.map(item => `
+                                    <button type="button" onclick="selectKSSettingsSection('${item.key}')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-left cursor-pointer ${window.ksSettingsActiveSection === item.key && item.key !== 'Sell Screen' ? 'bg-sky-600 text-white shadow-md' : 'text-slate-200 hover:bg-slate-800/90 hover:text-sky-400'}">
+                                        <i data-lucide="${item.icon}" class="w-4 h-4 ${window.ksSettingsActiveSection === item.key && item.key !== 'Sell Screen' ? 'text-white' : 'text-sky-400'}"></i>
+                                        <span class="truncate">${item.key}</span>
+                                    </button>
+                                `).join('')}
+                            </nav>
+                        </div>
+                    </aside>
+                </div>
+                <div class="w-full rounded-2xl border border-sky-200 bg-white p-4 sm:p-6 shadow-sm space-y-4">
+                    <div class="pb-3 border-b border-sky-100 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${window.ksSettingsActiveSection}</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">Tap the black <b>Settings ></b> button above anytime to switch categories</p>
+                        </div>
+                        ${window.ksSettingsActiveSection === 'Printer Settings' ? '<span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Ready</span>' : ''}
+                    </div>
+                    ${sectionHtml}
+                </div>
+            </div>
+        `;
+        if (window.lucide) lucide.createIcons();
+    };
+})();
     </script>
 </body>
 </html>
