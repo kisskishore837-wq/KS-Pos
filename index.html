@@ -16758,6 +16758,80 @@ window.saveKSPrinterOnlyForm = function(e) {
         }
     };
 })();
+(function() {
+    // Generate crisp 512x512 High-Res PNG of the exact KS Blue Logo for iPhone Home Screen ("apple-touch-icon") & Favicon
+    function applyKSBrandHomeScreenIcon() {
+        try {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            // Sky-blue glossy background
+            const bgGrad = ctx.createLinearGradient(0, 0, 512, 512);
+            bgGrad.addColorStop(0, '#f0f9ff');
+            bgGrad.addColorStop(1, '#bae6fd');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, 512, 512);
+
+            // Outer glowing ring
+            ctx.strokeStyle = '#0284c7';
+            ctx.lineWidth = 22;
+            ctx.beginPath();
+            ctx.arc(256, 256, 200, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Inner white circle
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(256, 256, 182, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Bold Royal-Sky Blue "KS" Monogram
+            const txtGrad = ctx.createLinearGradient(120, 150, 390, 370);
+            txtGrad.addColorStop(0, '#0284c7');
+            txtGrad.addColorStop(1, '#0369a1');
+            ctx.fillStyle = txtGrad;
+            ctx.font = '900 185px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('KS', 256, 268);
+
+            const pngUrl = canvas.toDataURL('image/png');
+
+            // Update or create apple-touch-icon (iPhone Home Screen Icon)
+            let appleIcon = document.querySelector('link[rel="apple-touch-icon"]');
+            if (!appleIcon) {
+                appleIcon = document.createElement('link');
+                appleIcon.rel = 'apple-touch-icon';
+                document.head.appendChild(appleIcon);
+            }
+            appleIcon.href = pngUrl;
+
+            // Update or create standard browser favicon
+            let favIcon = document.querySelector('link[rel="icon"]');
+            if (!favIcon) {
+                favIcon = document.createElement('link');
+                favIcon.rel = 'icon';
+                document.head.appendChild(favIcon);
+            }
+            favIcon.type = 'image/png';
+            favIcon.href = pngUrl;
+
+            // Ensure clean iPhone Home Screen App Title
+            let metaTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+            if (!metaTitle) {
+                metaTitle = document.createElement('meta');
+                metaTitle.name = 'apple-mobile-web-app-title';
+                document.head.appendChild(metaTitle);
+            }
+            metaTitle.content = 'KS POS';
+        } catch (e) {}
+    }
+
+    applyKSBrandHomeScreenIcon();
+    window.addEventListener('DOMContentLoaded', applyKSBrandHomeScreenIcon);
+})();
     </script>
 </body>
 </html>
