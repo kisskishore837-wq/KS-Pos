@@ -16937,6 +16937,17 @@ window.saveKSPrinterOnlyForm = function(e) {
     window.addEventListener('DOMContentLoaded', applyExactKSCircularHomeIcon);
 })();
 */
+(function() {
+    // Force ALL apple-touch-icon & icon links to your exact uploaded IMG_8948.jpeg logo (with cache-buster)
+    const exactLogoUrl = 'IMG_8948.jpeg?v=' + Date.now();
+    document.querySelectorAll('link[rel*="icon"]').forEach(el => {
+        el.href = exactLogoUrl;
+    });
+    const dynApple = document.getElementById('dynamicAppleIcon');
+    if (dynApple) dynApple.href = exactLogoUrl;
+    const dynFav = document.getElementById('dynamicFavicon');
+    if (dynFav) dynFav.href = exactLogoUrl;
+})();
     </script>
 </body>
 </html>
