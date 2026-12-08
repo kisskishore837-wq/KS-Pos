@@ -14113,6 +14113,250 @@ window.saveKSPrinterOnlyForm = function(e) {
         `;
     };
 })();
+(function() {
+    window.ksSettingsConfig = window.ksSettingsConfig || JSON.parse(localStorage.getItem('ks_pos_settings_v2') || '{}');
+    if (!window.ksSettingsConfig.receipt) window.ksSettingsConfig.receipt = {};
+    const rDefaults = {
+        showCustomerName: true,
+        footerNote: '',
+        footerNote2: '',
+        footerNote3: '',
+        footerNote4: ''
+    };
+    Object.keys(rDefaults).forEach(k => {
+        if (window.ksSettingsConfig.receipt[k] === undefined) window.ksSettingsConfig.receipt[k] = rDefaults[k];
+    });
+
+    // Real scannable Code-128B SVG generator (encodes exact Order ID like #0003 with NO text below)
+    window.generateScannableOrderBarcodeSVG = function(rawText) {
+        const str = String(rawText || '#0001').trim() || '#0001';
+        const CODE128B = [
+            "11011001100","11001101100","11001100110","10010011000","10010001100","10001001100","10011001000","10011000100","10001100100","11001001000",
+            "11001000100","11000100100","10110011100","10011011100","10011001110","10111001100","10011101100","10011100110","11001110010","11001011100",
+            "11001001110","11011100100","11001110100","11101101110","11101001100","11100101100","11100100110","11101100100","11100110100","11100110010",
+            "11011011000","11011000110","11000110110","10100011000","10001011000","10001000110","10110001000","10001101000","10001100010","11010001000",
+            "11000101000","11000100010","10110111000","10110001110","10001101110","10111011000","10111000110","10001110110","11101110110","11010001110",
+            "11000101110","11011101000","11011100010","11011101110","11101011000","11101000110","11100010110","11101101000","11101100010","11100011010",
+            "11101111010","11001000010","11110001010","10100110000","10100001100","10010110000","10010000110","10000101100","10000100110","10110010000",
+            "10110000100","10011010000","10011000010","10000110100","10000110010","11000010010","11001010000","11110111010","11000010100","10001111010",
+            "10100111100","10010111100","10010011110","10111100100","10011110100","10011110010","11110100100","11110010100","11110010010","11011011110",
+            "11011110110","11110110110","10101111000","10100011110","10001011110","10111101000","10111100010","11110101000","11110100010","10111011110",
+            "10111101110","11101011110","11110101110","11010000100","11010010000","11010011100","1100011101011"
+        ];
+        let bits = CODE128B[104]; // Start B
+        let checksum = 104;
+        for (let i = 0; i < str.length; i++) {
+            const code = str.charCodeAt(i) - 32;
+            const val = (code >= 0 && code <= 94) ? code : 0;
+            bits += CODE128B[val];
+            checksum += val * (i + 1);
+        }
+        bits += CODE128B[checksum % 103];
+        bits += CODE128B[106]; // Stop
+        let rects = '';
+        for (let b = 0; b < bits.length; b++) {
+            if (bits[b] === '1') rects += `<rect x="${b * 2}" y="0" width="2" height="36" fill="#111"/>`;
+        }
+        return `<svg viewBox="0 0 ${bits.length * 2} 36" style="width:170px;height:36px;display:inline-block;" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
+    };
+
+    // Auto-open Order Details immediately when an Order ID barcode (#0003 or 0003) is scanned in Order History or Sell Screen
+    if (typeof filterOrderHistorySearch === 'function' && !window._ksOrderBarcodeScanWired) {
+        window._ksOrderBarcodeScanWired = true;
+        const _origHistSearch = filterOrderHistorySearch;
+        filterOrderHistorySearch = function(val) {
+            _origHistSearch(val);
+            const clean = String(val || '').trim();
+            if (/^#?\d{3,}$/.test(clean) && Array.isArray(allCompletedOrders)) {
+                const targetId = clean.startsWith('#') ? clean : `#${clean}`;
+                const exactOrder = allCompletedOrders.find(o => String(o.orderId).toLowerCase() === targetId.toLowerCase());
+                if (exactOrder && typeof openSavedOrderDetails === 'function') {
+                    openSavedOrderDetails(exactOrder.orderId);
+                }
+            }
+        };
+    }
+
+    window.updateKSReceiptLivePreview = function() {
+        const r = window.ksSettingsConfig.receipt;
+        r.storeTitle = document.getElementById('ksRecStoreTitle')?.value || '';
+        r.gstin = document.getElementById('ksRecGstin')?.value || '';
+        r.storePhone = document.getElementById('ksRecStorePhone')?.value || '';
+        r.storeAddress = document.getElementById('ksRecStoreAddress')?.value || '';
+        r.footerNote = document.getElementById('ksRecFooterNote')?.value || '';
+        r.footerNote2 = document.getElementById('ksRecFooterNote2')?.value || '';
+        r.footerNote3 = document.getElementById('ksRecFooterNote3')?.value || '';
+        r.footerNote4 = document.getElementById('ksRecFooterNote4')?.value || '';
+        const box = document.getElementById('ksLiveReceiptPreviewBox');
+        if (box) box.innerHTML = buildKSThermalReceiptHTML(null);
+    };
+
+    window.buildKSThermalReceiptHTML = function(orderObj) {
+        const r = (window.ksSettingsConfig && window.ksSettingsConfig.receipt) ? window.ksSettingsConfig.receipt : {};
+        const p = (window.ksSettingsConfig && window.ksSettingsConfig.printer) ? window.ksSettingsConfig.printer : {};
+        const width = p.paperWidth || '80mm';
+        const o = orderObj || (typeof currentViewedOrder !== 'undefined' && currentViewedOrder) || {
+            orderId: '#0001',
+            dateTime: new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit', hour12: true }),
+            customerName: 'Rahul Sharma',
+            customerPhone: '+91 98765 43210',
+            items: [{ name: 'Sample Item', sku: '00000001', price: 0, qty: 1, lineTotal: 0 }],
+            itemCount: 1,
+            subtotal: 0,
+            discount: 0,
+            tax: 0,
+            total: 0,
+            paymentMode: 'Cash',
+            orderNote: ''
+        };
+
+        const storeName = (r.storeTitle || '').trim() || (typeof currentSessionUser !== 'undefined' && currentSessionUser.storeName && currentSessionUser.role === 'store' ? currentSessionUser.storeName : 'KS POS');
+        const gstLine = (r.gstin || '').trim() ? `<div style="font-size:11px;margin-top:2px;">GSTIN: ${r.gstin.trim()}</div>` : '';
+        const addrLine = (r.storeAddress || '').trim() ? `<div style="font-size:10px;margin-top:2px;">${r.storeAddress.trim()}</div>` : '';
+        const phoneHeaderLine = (r.storePhone || '').trim() ? `<div style="font-size:10px;">Ph: ${r.storePhone.trim()}</div>` : '';
+        const dashed = `<div style="border-top:1.5px dashed #111;margin:7px 0;"></div>`;
+        const customNoteText = (o.orderNote || '').trim();
+        const itemCountVal = Number(o.itemCount || (o.items ? o.items.reduce((s, x) => s + (x.qty || 1), 0) : 1));
+        const footerLines = [r.footerNote, r.footerNote2, r.footerNote3, r.footerNote4].map(x => String(x || '').trim()).filter(Boolean);
+
+        const itemsHtml = (o.items || []).map(it => `
+            <div style="margin-bottom:6px;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                    <span style="flex:1;font-weight:600;word-break:break-word;padding-right:6px;">${it.name}</span>
+                    <span style="width:64px;text-align:right;padding-right:10px;">₹${Number(it.price || 0).toFixed(2)}</span>
+                    <span style="width:32px;text-align:center;">${it.qty || 1}</span>
+                    <span style="width:66px;text-align:right;font-weight:600;">₹${Number(it.lineTotal || (it.price * it.qty) || 0).toFixed(2)}</span>
+                </div>
+                ${r.showItemSku !== false && it.sku ? `<div style="font-size:10px;color:#333;margin-top:1px;">SKU: ${String(it.sku).replace(/^KS-?/i, '')}</div>` : ''}
+            </div>
+        `).join('');
+
+        return `
+            <div style="width:${width};max-width:100%;margin:0 auto;background:#fff;color:#111;font-family:'Courier New',monospace;font-size:11.5px;line-height:1.4;padding:10px 8px;">
+                <div style="text-align:center;margin-bottom:6px;">
+                    <div style="font-family:Georgia,serif;font-size:21px;letter-spacing:0.24em;font-weight:700;text-transform:uppercase;">${storeName}</div>
+                    ${gstLine}${addrLine}${phoneHeaderLine}
+                </div>
+                ${r.showOrderMeta !== false ? `
+                    <div style="font-size:11px;margin-top:6px;">
+                        <div style="display:flex;justify-content:space-between;"><span>Order:</span><span style="font-weight:700;">${o.orderId || '#0001'}</span></div>
+                        <div style="display:flex;justify-content:space-between;"><span>Date:</span><span>${o.dateTime || ''}</span></div>
+                        ${r.showCustomerName !== false && o.customerName ? `<div style="display:flex;justify-content:space-between;"><span>Customer:</span><span>${o.customerName}</span></div>` : ''}
+                        ${o.customerPhone && o.customerPhone !== 'N/A' ? `<div style="display:flex;justify-content:space-between;"><span>Phone:</span><span>${o.customerPhone}</span></div>` : ''}
+                    </div>
+                ` : ''}
+                ${dashed}
+                <div style="display:flex;justify-content:space-between;font-weight:700;font-size:11px;margin-bottom:5px;">
+                    <span style="flex:1;padding-right:6px;">Item</span>
+                    <span style="width:64px;text-align:right;padding-right:10px;">Price</span>
+                    <span style="width:32px;text-align:center;">Qty</span>
+                    <span style="width:66px;text-align:right;">Total</span>
+                </div>
+                ${itemsHtml}
+                ${dashed}
+                <div style="font-size:11px;">
+                    <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span>₹${Number(o.subtotal || 0).toFixed(2)}</span></div>
+                    ${Number(o.discount || 0) > 0 ? `<div style="display:flex;justify-content:space-between;"><span>Discount</span><span>-₹${Number(o.discount).toFixed(2)}</span></div>` : ''}
+                    ${r.showTaxBreakup !== false ? `<div style="display:flex;justify-content:space-between;"><span>GST-5% (5%)</span><span>₹${Number(o.tax || 0).toFixed(2)}</span></div>` : ''}
+                    <div style="display:flex;justify-content:space-between;font-weight:800;font-size:13px;margin-top:5px;padding-top:3px;">
+                        <span>TOTAL - (${itemCountVal} items)</span>
+                        <span>₹${Number(o.total || 0).toFixed(2)}</span>
+                    </div>
+                </div>
+                ${r.showPaymentSplit !== false ? `
+                    <div style="margin-top:8px;font-size:11px;display:flex;justify-content:space-between;">
+                        <span style="font-weight:700;">Mode:</span>
+                        <span style="font-weight:700;">${o.paymentMode || 'Cash'}</span>
+                    </div>
+                    ${customNoteText ? `
+                        <div style="margin-top:6px;font-size:11px;">
+                            <div style="font-weight:700;">Note</div>
+                            <div>${customNoteText}</div>
+                        </div>
+                    ` : ''}
+                ` : ''}
+                ${r.showTransactions !== false ? `
+                    <div style="margin-top:8px;font-size:11px;border-top:1px dashed #333;padding-top:6px;">
+                        <div style="font-weight:700;text-transform:uppercase;letter-spacing:0.05em;">Transactions</div>
+                        <div style="margin-top:3px;border:1px solid #333;border-radius:6px;padding:6px 8px;">
+                            <div style="font-weight:700;font-size:11px;border-bottom:1px dashed #666;padding-bottom:3px;margin-bottom:4px;">Overview Summary</div>
+                            <div style="display:flex;justify-content:space-between;font-size:10.5px;">
+                                <div>
+                                    <div style="font-size:9.5px;text-transform:uppercase;color:#333;">Total Item Counts</div>
+                                    <div style="font-weight:700;">${itemCountVal} ${itemCountVal === 1 ? 'Item' : 'Items'}</div>
+                                </div>
+                                <div style="text-align:right;">
+                                    <div style="font-size:9.5px;text-transform:uppercase;color:#333;">Total Amount</div>
+                                    <div style="font-weight:800;">₹${Number(o.total || 0).toFixed(2)}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                ` : ''}
+                ${r.showOrderBarcode !== false ? `
+                    <div style="text-align:center;margin:11px 0 6px;">
+                        ${generateScannableOrderBarcodeSVG(o.orderId || '#0001')}
+                    </div>
+                ` : ''}
+                ${footerLines.length > 0 ? `<div style="text-align:center;font-weight:700;font-size:11px;margin-top:6px;space-y:2px;">${footerLines.map(ln => `<div>${ln}</div>`).join('')}</div>` : ''}
+                ${r.showPoweredByKS !== false ? `<div style="text-align:center;font-size:10px;color:#444;margin-top:5px;">Powered by © KS POS</div>` : ''}
+            </div>
+        `;
+    };
+
+    const _prevSettingsBeforeReceiptV3 = window.renderKSSettingsScreen;
+    window.renderKSSettingsScreen = function(bodyEl) {
+        if (typeof _prevSettingsBeforeReceiptV3 === 'function') _prevSettingsBeforeReceiptV3(bodyEl);
+        if (!bodyEl || window.ksSettingsActiveSection !== 'Receipt Settings') return;
+
+        const r = window.ksSettingsConfig.receipt;
+        const form = bodyEl.querySelector('form');
+        if (!form) return;
+
+        // 1. Add Customer Name Toggle right after Order ID/Phone toggle
+        const toggleCards = form.querySelectorAll('.space-y-2\\.5 > div');
+        if (toggleCards.length > 0 && !document.getElementById('ksCustNameToggleCard')) {
+            const custCard = document.createElement('div');
+            custCard.id = 'ksCustNameToggleCard';
+            custCard.className = 'rounded-2xl border border-sky-200 bg-sky-50/50 p-3.5 flex items-center justify-between gap-3';
+            custCard.innerHTML = `
+                <div>
+                    <h4 class="text-xs font-extrabold text-slate-900">Show Customer Name</h4>
+                    <p class="text-[11px] text-slate-600 mt-0.5">Display customer name on the receipt header</p>
+                </div>
+                <button type="button" onclick="toggleKSReceiptSwitch('showCustomerName')" class="toggle-track w-11 h-6 rounded-full ${r.showCustomerName !== false ? 'bg-sky-600' : 'bg-slate-300'} p-0.5 flex items-center flex-shrink-0 cursor-pointer">
+                    <span class="toggle-thumb w-5 h-5 rounded-full bg-white shadow-sm transform ${r.showCustomerName !== false ? 'translate-x-5' : 'translate-x-0'}"></span>
+                </button>
+            `;
+            toggleCards[0].insertAdjacentElement('afterend', custCard);
+        }
+
+        // 2. Add 3 more Custom Footer Note boxes (Total 4 footer lines)
+        const footer1Input = document.getElementById('ksRecFooterNote');
+        if (footer1Input && footer1Input.parentElement && !document.getElementById('ksRecFooterNote2')) {
+            const extraNotes = document.createElement('div');
+            extraNotes.className = 'space-y-2.5 pt-2';
+            extraNotes.innerHTML = `
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Custom Footer Note 2 (Optional)</label>
+                    <input type="text" id="ksRecFooterNote2" value="${r.footerNote2 || ''}" oninput="updateKSReceiptLivePreview()" placeholder="e.g. Please visit again!" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Custom Footer Note 3 (Optional)</label>
+                    <input type="text" id="ksRecFooterNote3" value="${r.footerNote3 || ''}" oninput="updateKSReceiptLivePreview()" placeholder="e.g. Exchange within 7 days with bill" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Custom Footer Note 4 (Optional)</label>
+                    <input type="text" id="ksRecFooterNote4" value="${r.footerNote4 || ''}" oninput="updateKSReceiptLivePreview()" placeholder="e.g. Follow us on Instagram @..." class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm">
+                </div>
+            `;
+            footer1Input.parentElement.insertAdjacentElement('afterend', extraNotes);
+        }
+
+        const previewBox = document.getElementById('ksLiveReceiptPreviewBox');
+        if (previewBox) previewBox.innerHTML = buildKSThermalReceiptHTML(null);
+    };
+})();
     </script>
 </body>
 </html>
