@@ -13714,6 +13714,252 @@ window.saveKSPrinterOnlyForm = function(e) {
         }
     };
 })();
+(function() {
+    window.ksSettingsConfig = window.ksSettingsConfig || JSON.parse(localStorage.getItem('ks_pos_settings_v2') || '{}');
+    if (!window.ksSettingsConfig.receipt) {
+        window.ksSettingsConfig.receipt = {
+            storeTitle: '',
+            gstin: '',
+            storePhone: '',
+            storeAddress: '',
+            showOrderMeta: true,
+            showItemSku: true,
+            showTaxBreakup: true,
+            showPaymentSplit: true,
+            showTransactions: true,
+            showOrderBarcode: true,
+            footerNote: '',
+            showPoweredByKS: true
+        };
+    }
+
+    window.toggleKSReceiptSwitch = function(field) {
+        window.ksSettingsConfig.receipt[field] = !window.ksSettingsConfig.receipt[field];
+        localStorage.setItem('ks_pos_settings_v2', JSON.stringify(window.ksSettingsConfig));
+        const bodyEl = document.getElementById('sidebarModuleBodyContainer');
+        if (bodyEl) renderKSSettingsScreen(bodyEl);
+    };
+
+    window.updateKSReceiptLivePreview = function() {
+        const r = window.ksSettingsConfig.receipt;
+        r.storeTitle = document.getElementById('ksRecStoreTitle')?.value || '';
+        r.gstin = document.getElementById('ksRecGstin')?.value || '';
+        r.storePhone = document.getElementById('ksRecStorePhone')?.value || '';
+        r.storeAddress = document.getElementById('ksRecStoreAddress')?.value || '';
+        r.footerNote = document.getElementById('ksRecFooterNote')?.value || '';
+        const box = document.getElementById('ksLiveReceiptPreviewBox');
+        if (box) box.innerHTML = buildKSThermalReceiptHTML(null);
+    };
+
+    window.saveKSReceiptSettingsForm = function(e) {
+        if (e) e.preventDefault();
+        const btn = document.getElementById('ksSaveReceiptBtn');
+        const spinner = document.getElementById('ksSaveReceiptSpinner');
+        const txt = document.getElementById('ksSaveReceiptBtnText');
+        if (btn) btn.disabled = true;
+        if (spinner) spinner.classList.remove('hidden');
+        if (txt) txt.textContent = 'Saving...';
+
+        setTimeout(() => {
+            window.updateKSReceiptLivePreview();
+            localStorage.setItem('ks_pos_settings_v2', JSON.stringify(window.ksSettingsConfig));
+            if (spinner) spinner.classList.add('hidden');
+            if (txt) txt.textContent = 'Saved';
+            if (typeof showNotification === 'function') showNotification('Receipt settings saved!', 'success');
+            setTimeout(() => {
+                if (btn) btn.disabled = false;
+                if (txt) txt.textContent = 'Save Receipt Settings';
+            }, 1500);
+        }, 3000);
+    };
+
+    window.buildKSThermalReceiptHTML = function(orderObj) {
+        const r = (window.ksSettingsConfig && window.ksSettingsConfig.receipt) ? window.ksSettingsConfig.receipt : {};
+        const p = (window.ksSettingsConfig && window.ksSettingsConfig.printer) ? window.ksSettingsConfig.printer : {};
+        const width = p.paperWidth || '80mm';
+        const o = orderObj || (typeof currentViewedOrder !== 'undefined' && currentViewedOrder) || {
+            orderId: '#0001',
+            dateTime: new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit', hour12: true }),
+            customerPhone: '',
+            items: [{ name: 'Sample Item', sku: '00000001', price: 0, qty: 1, lineTotal: 0 }],
+            itemCount: 1,
+            subtotal: 0,
+            discount: 0,
+            tax: 0,
+            total: 0,
+            paymentMode: 'Cash'
+        };
+
+        const storeName = (r.storeTitle || '').trim() || (typeof currentSessionUser !== 'undefined' && currentSessionUser.storeName && currentSessionUser.role === 'store' ? currentSessionUser.storeName : 'KS POS');
+        const gstLine = (r.gstin || '').trim() ? `<div style="font-size:11px;margin-top:2px;">GSTIN: ${r.gstin.trim()}</div>` : '';
+        const addrLine = (r.storeAddress || '').trim() ? `<div style="font-size:10px;margin-top:2px;">${r.storeAddress.trim()}</div>` : '';
+        const phoneHeaderLine = (r.storePhone || '').trim() ? `<div style="font-size:10px;">Ph: ${r.storePhone.trim()}</div>` : '';
+        const dashed = `<div style="border-top:1.5px dashed #111;margin:7px 0;"></div>`;
+        const cleanOrderCode = String(o.orderId || '#0001').replace(/[^A-Za-z0-9]/g, '') || '0001';
+
+        const itemsHtml = (o.items || []).map(it => `
+            <div style="margin-bottom:6px;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:4px;">
+                    <span style="flex:1;font-weight:600;word-break:break-word;">${it.name}</span>
+                    <span style="width:58px;text-align:right;">₹${Number(it.price || 0).toFixed(2)}</span>
+                    <span style="width:26px;text-align:center;">${it.qty || 1}</span>
+                    <span style="width:64px;text-align:right;font-weight:600;">₹${Number(it.lineTotal || (it.price * it.qty) || 0).toFixed(2)}</span>
+                </div>
+                ${r.showItemSku !== false && it.sku ? `<div style="font-size:10px;color:#333;margin-top:1px;">SKU: ${String(it.sku).replace(/^KS-?/i, '')}</div>` : ''}
+            </div>
+        `).join('');
+
+        return `
+            <div style="width:${width};max-width:100%;margin:0 auto;background:#fff;color:#111;font-family:'Courier New',monospace;font-size:11.5px;line-height:1.4;padding:10px 8px;">
+                <div style="text-align:center;margin-bottom:6px;">
+                    <div style="font-family:Georgia,serif;font-size:21px;letter-spacing:0.24em;font-weight:700;text-transform:uppercase;">${storeName}</div>
+                    ${gstLine}${addrLine}${phoneHeaderLine}
+                </div>
+                ${r.showOrderMeta !== false ? `
+                    <div style="font-size:11px;margin-top:6px;">
+                        <div style="display:flex;justify-content:space-between;"><span>Order:</span><span style="font-weight:700;">${o.orderId || '#0001'}</span></div>
+                        <div style="display:flex;justify-content:space-between;"><span>Date:</span><span>${o.dateTime || ''}</span></div>
+                        ${o.customerPhone && o.customerPhone !== 'N/A' ? `<div style="display:flex;justify-content:space-between;"><span>Phone:</span><span>${o.customerPhone}</span></div>` : ''}
+                    </div>
+                ` : ''}
+                ${dashed}
+                <div style="display:flex;justify-content:space-between;font-weight:700;font-size:11px;margin-bottom:5px;">
+                    <span style="flex:1;">Item</span>
+                    <span style="width:58px;text-align:right;">Price</span>
+                    <span style="width:26px;text-align:center;">Qty</span>
+                    <span style="width:64px;text-align:right;">Total</span>
+                </div>
+                ${itemsHtml}
+                ${dashed}
+                <div style="font-size:11px;space-y:2px;">
+                    <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span>₹${Number(o.subtotal || 0).toFixed(2)}</span></div>
+                    ${Number(o.discount || 0) > 0 ? `<div style="display:flex;justify-content:space-between;"><span>Discount</span><span>-₹${Number(o.discount).toFixed(2)}</span></div>` : ''}
+                    ${r.showTaxBreakup !== false ? `<div style="display:flex;justify-content:space-between;"><span>GST-5% (5%)</span><span>₹${Number(o.tax || 0).toFixed(2)}</span></div>` : ''}
+                    <div style="display:flex;justify-content:space-between;font-weight:800;font-size:13px;margin-top:5px;padding-top:3px;">
+                        <span>TOTAL - (${o.itemCount || 1} items)</span>
+                        <span>₹${Number(o.total || 0).toFixed(2)}</span>
+                    </div>
+                </div>
+                ${r.showPaymentSplit !== false ? `
+                    <div style="margin-top:8px;font-size:11px;">
+                        <div style="font-weight:700;">Note</div>
+                        <div>${o.paymentMode || 'Cash'}: ${Number(o.total || 0).toFixed(2)} || Store-Credit: ${Number(o.storeCreditUsed || 0).toFixed(2)}</div>
+                    </div>
+                ` : ''}
+                ${r.showTransactions !== false ? `
+                    <div style="margin-top:8px;font-size:10.5px;">
+                        <div style="font-weight:700;margin-bottom:2px;">Transactions</div>
+                        <div style="display:flex;justify-content:space-between;gap:4px;">
+                            <span>${o.dateStr || ''}</span>
+                            <span>${String(o.paymentMode || 'cash').toLowerCase()}</span>
+                            <span>SALE</span>
+                            <span style="font-weight:700;">₹${Number(o.total || 0).toFixed(2)}</span>
+                        </div>
+                    </div>
+                ` : ''}
+                ${r.showOrderBarcode !== false ? `
+                    <div style="text-align:center;margin:10px 0 6px;">
+                        <div style="display:inline-block;height:30px;width:140px;background:repeating-linear-gradient(90deg,#111 0px,#111 2px,#fff 2px,#fff 4px,#111 4px,#111 5px,#fff 5px,#fff 8px,#111 8px,#111 11px,#fff 11px,#fff 13px);"></div>
+                        <div style="font-size:9px;letter-spacing:0.15em;">${cleanOrderCode}</div>
+                    </div>
+                ` : ''}
+                ${(r.footerNote || '').trim() ? `<div style="text-align:center;font-weight:700;font-size:11.5px;margin-top:6px;">${r.footerNote.trim()}</div>` : ''}
+                ${r.showPoweredByKS !== false ? `<div style="text-align:center;font-size:10px;color:#444;margin-top:5px;">Powered by © KS POS</div>` : ''}
+            </div>
+        `;
+    };
+
+    window.triggerKSThermalTestPrint = function(orderObj) {
+        const oldBox = document.getElementById('ksThermalPrintArea');
+        if (oldBox) oldBox.remove();
+        const printDiv = document.createElement('div');
+        printDiv.id = 'ksThermalPrintArea';
+        printDiv.innerHTML = `<style>@media print { body > *:not(#ksThermalPrintArea) { display: none !important; } #ksThermalPrintArea { display: block !important; } }</style>${buildKSThermalReceiptHTML(orderObj || null)}`;
+        printDiv.style.display = 'none';
+        document.body.appendChild(printDiv);
+        window.print();
+        setTimeout(() => printDiv.remove(), 1000);
+    };
+
+    const _prevSettingsFnForReceipt = window.renderKSSettingsScreen;
+    window.renderKSSettingsScreen = function(bodyEl) {
+        if (typeof _prevSettingsFnForReceipt === 'function') _prevSettingsFnForReceipt(bodyEl);
+        if (!bodyEl || window.ksSettingsActiveSection !== 'Receipt Settings') return;
+
+        const r = window.ksSettingsConfig.receipt;
+        const cardContainer = bodyEl.querySelector('.rounded-2xl.border.border-sky-200.bg-white');
+        if (!cardContainer) return;
+
+        const toggleRow = (key, title, sub) => `
+            <div class="rounded-2xl border border-sky-200 bg-sky-50/50 p-3.5 flex items-center justify-between gap-3">
+                <div>
+                    <h4 class="text-xs font-extrabold text-slate-900">${title}</h4>
+                    <p class="text-[11px] text-slate-600 mt-0.5">${sub}</p>
+                </div>
+                <button type="button" onclick="toggleKSReceiptSwitch('${key}')" class="toggle-track w-11 h-6 rounded-full ${r[key] !== false ? 'bg-sky-600' : 'bg-slate-300'} p-0.5 flex items-center flex-shrink-0 cursor-pointer">
+                    <span class="toggle-thumb w-5 h-5 rounded-full bg-white shadow-sm transform ${r[key] !== false ? 'translate-x-5' : 'translate-x-0'}"></span>
+                </button>
+            </div>
+        `;
+
+        cardContainer.innerHTML = `
+            <div class="pb-3 border-b border-sky-100">
+                <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Receipt Settings</h3>
+            </div>
+            <form onsubmit="saveKSReceiptSettingsForm(event)" class="space-y-4 pt-1">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Store Header Name</label>
+                        <input type="text" id="ksRecStoreTitle" value="${r.storeTitle || ''}" oninput="updateKSReceiptLivePreview()" placeholder="Enter your store title" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">GSTIN Number</label>
+                        <input type="text" id="ksRecGstin" value="${r.gstin || ''}" oninput="updateKSReceiptLivePreview()" placeholder="Enter GSTIN (Optional)" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Store Phone</label>
+                        <input type="text" id="ksRecStorePhone" value="${r.storePhone || ''}" oninput="updateKSReceiptLivePreview()" placeholder="Enter store phone (Optional)" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Store Address</label>
+                        <input type="text" id="ksRecStoreAddress" value="${r.storeAddress || ''}" oninput="updateKSReceiptLivePreview()" placeholder="Enter store address (Optional)" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm">
+                    </div>
+                </div>
+
+                <div class="space-y-2.5">
+                    ${toggleRow('showOrderMeta', 'Order ID, Date & Customer Phone', 'Display order number, timestamp & customer phone on top')}
+                    ${toggleRow('showItemSku', 'Show SKU Below Items', 'Display item SKU line underneath product title')}
+                    ${toggleRow('showTaxBreakup', 'Show GST / Tax Summary', 'Display tax line above grand total')}
+                    ${toggleRow('showPaymentSplit', 'Payment & Store Credit Note', 'Show Cash / UPI & Store-Credit split note')}
+                    ${toggleRow('showTransactions', 'Transactions History Block', 'Display transaction mode, SALE status & amount')}
+                    ${toggleRow('showOrderBarcode', 'Order Barcode at Bottom', 'Print scannable order barcode above footer')}
+                    ${toggleRow('showPoweredByKS', 'Powered by © KS POS', 'Show KS POS branding at bottom of receipt')}
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Custom Footer Note</label>
+                    <input type="text" id="ksRecFooterNote" value="${r.footerNote || ''}" oninput="updateKSReceiptLivePreview()" placeholder="Enter thank-you note (Optional)" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm">
+                </div>
+
+                <div class="rounded-2xl border border-sky-200 bg-slate-100/80 p-3.5 space-y-2">
+                    <span class="text-[11px] font-bold uppercase text-slate-600 block text-center">Live Thermal Receipt Layout Preview</span>
+                    <div id="ksLiveReceiptPreviewBox" class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-x-auto">${buildKSThermalReceiptHTML(null)}</div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3 pt-1">
+                    <button type="submit" id="ksSaveReceiptBtn" class="btn-glass-primary flex-1 py-3 px-5 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer">
+                        <div id="ksSaveReceiptSpinner" class="hidden w-4 h-4 rounded-full border-2 border-sky-600/30 border-t-sky-700 animate-spin"></div>
+                        <span id="ksSaveReceiptBtnText">Save Receipt Settings</span>
+                    </button>
+                    <button type="button" onclick="triggerKSThermalTestPrint()" class="py-3 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs uppercase flex items-center gap-1.5 cursor-pointer"><i data-lucide="printer" class="w-4 h-4"></i><span>Test Print</span></button>
+                </div>
+            </form>
+        `;
+        if (window.lucide) lucide.createIcons();
+    };
+})();
     </script>
 </body>
 </html>
