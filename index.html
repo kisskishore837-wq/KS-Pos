@@ -14654,6 +14654,39 @@ window.saveKSPrinterOnlyForm = function(e) {
         `;
     };
 })();
+(function() {
+    // 1. Reorder Order Details Summary rows so "Total Exchange Value" appears ABOVE "Total Refund Value"
+    if (typeof populateOrderDetailsScreen === 'function' && !window._ksExchangeFirstHooked) {
+        window._ksExchangeFirstHooked = true;
+        const _origPopDetails = populateOrderDetailsScreen;
+        populateOrderDetailsScreen = function(order) {
+            _origPopDetails(order);
+            const refRow = document.getElementById('odSummaryRefundRow');
+            const exRow = document.getElementById('odSummaryExchangeRow');
+            if (refRow && exRow && !refRow.classList.contains('hidden') && !exRow.classList.contains('hidden')) {
+                refRow.insertAdjacentElement('beforebegin', exRow);
+            }
+        };
+    }
+
+    // 2. Also ensure Thermal Receipt prints "Total Exchange Value" FIRST and "Total Refund Value" SECOND
+    if (typeof buildKSThermalReceiptHTML === 'function' && !window._ksReceiptExchangeOrderHooked) {
+        window._ksReceiptExchangeOrderHooked = true;
+        const _origBuildRec = buildKSThermalReceiptHTML;
+        buildKSThermalReceiptHTML = function(orderObj) {
+            const html = _origBuildRec(orderObj);
+            const tmp = document.createElement('div');
+            tmp.innerHTML = html;
+            const rows = Array.from(tmp.querySelectorAll('div'));
+            const refEl = rows.find(d => d.children.length === 2 && d.firstElementChild.textContent.trim().startsWith('Total Refund Value'));
+            const exEl = rows.find(d => d.children.length === 2 && d.firstElementChild.textContent.trim().startsWith('Total Exchange Value'));
+            if (refEl && exEl) {
+                refEl.insertAdjacentElement('beforebegin', exEl);
+            }
+            return tmp.innerHTML;
+        };
+    }
+})();
     </script>
 </body>
 </html>
