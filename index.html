@@ -16434,6 +16434,330 @@ window.saveKSPrinterOnlyForm = function(e) {
         }
     };
 })();
+(function() {
+    // 1. Update Receipt Settings Live Preview Tab label from "Shift Report (80mm)" -> "Shift Report Receipt"
+    window.switchKSReceiptPreviewTab = function(tab) {
+        const box = document.getElementById('ksLiveReceiptPreviewBox');
+        const b1 = document.getElementById('ksPrevTabCustomer');
+        const b2 = document.getElementById('ksPrevTabShift');
+        if (!box) return;
+        if (tab === 'shift') {
+            if (b2) b2.className = 'px-3 py-1 rounded-lg text-[10px] font-bold bg-sky-600 text-white cursor-pointer';
+            if (b1) b1.className = 'px-3 py-1 rounded-lg text-[10px] font-bold bg-white text-slate-600 border border-sky-200 cursor-pointer';
+            box.innerHTML = (typeof buildKSThermalShiftReportHTML === 'function') ? buildKSThermalShiftReportHTML(true, true) : '';
+        } else {
+            if (b1) b1.className = 'px-3 py-1 rounded-lg text-[10px] font-bold bg-sky-600 text-white cursor-pointer';
+            if (b2) b2.className = 'px-3 py-1 rounded-lg text-[10px] font-bold bg-white text-slate-600 border border-sky-200 cursor-pointer';
+            box.innerHTML = (typeof buildKSThermalReceiptHTML === 'function') ? buildKSThermalReceiptHTML(null) : '';
+        }
+    };
+
+    const _prevSettingsV5 = window.renderKSSettingsScreen;
+    window.renderKSSettingsScreen = function(bodyEl) {
+        if (typeof _prevSettingsV5 === 'function') _prevSettingsV5(bodyEl);
+        const b2 = document.getElementById('ksPrevTabShift');
+        if (b2) b2.textContent = 'Shift Report Receipt';
+    };
+
+    // 2. Build Updated 80mm Thermal Shift Report HTML with Rectangle NET SALES Box, ADJUSTMENT HISTORY & ORDER IDS Table
+    window.buildKSThermalShiftReportHTML = function(includeAdjustments, includeAllOrders) {
+        const sh = (typeof viewedShiftRecord !== 'undefined' && viewedShiftRecord) ? viewedShiftRecord : activeShiftState;
+        const p = (window.ksSettingsConfig && window.ksSettingsConfig.printer) ? window.ksSettingsConfig.printer : {};
+        const r = (window.ksSettingsConfig && window.ksSettingsConfig.receipt) ? window.ksSettingsConfig.receipt : {};
+        const width = p.paperWidth || '80mm';
+
+        const storeHeader = (r.storeTitle || '').trim()
+            || (typeof currentSessionUser !== 'undefined' && currentSessionUser.storeName && currentSessionUser.role === 'store' ? currentSessionUser.storeName : '')
+            || (document.getElementById('dashboardLocationText')?.textContent || 'KS POS').split(',')[0].trim();
+
+        const openedAt = sh?.openedAt || document.getElementById('sdHeaderOpenedAtText')?.textContent || '';
+        const closedAt = sh?.closedAt || document.getElementById('sdHeaderDateTimeText')?.textContent || '';
+
+        const cashLabelTxt = (document.getElementById('sdCashModeLabel')?.textContent || `Sales Cash - ${sh?.cashRefundCount || 0} + ${sh?.cashSaleCount || 0}`).trim();
+        const cashSaleStr = (document.getElementById('sdCashSaleText')?.textContent || Number(sh?.cashSales || 0).toFixed(2)).trim();
+        const cashRefStr = (document.getElementById('sdCashRefundText')?.textContent || Number(sh?.cashRefunds || 0).toFixed(2)).trim();
+        const cashNetStr = (document.getElementById('sdCashNetText')?.textContent || (Number(sh?.cashSales || 0) - Number(sh?.cashRefunds || 0)).toFixed(2)).trim();
+
+        const scLabelTxt = (document.getElementById('sdStoreCreditModeLabel')?.textContent || `Store Credit - ${sh?.storeCreditRefundCount || 0} + ${sh?.storeCreditSaleCount || 0}`).trim();
+        const scSaleStr = (document.getElementById('sdStoreCreditSaleText')?.textContent || Number(sh?.storeCreditSales || 0).toFixed(2)).trim();
+        const scRefStr = (document.getElementById('sdStoreCreditRefundText')?.textContent || Number(sh?.storeCreditRefunds || 0).toFixed(2)).trim();
+        const scNetStr = (document.getElementById('sdStoreCreditNetText')?.textContent || (Number(sh?.storeCreditSales || 0) - Number(sh?.storeCreditRefunds || 0)).toFixed(2)).trim();
+
+        const totLabelTxt = (document.getElementById('sdTotalModeLabel')?.textContent || `Total Sales - ${(sh?.cashRefundCount || 0) + (sh?.storeCreditRefundCount || 0)} + ${(sh?.cashSaleCount || 0) + (sh?.storeCreditSaleCount || 0)}`).trim();
+        const totSaleStr = (document.getElementById('sdTotalSaleText')?.textContent || (Number(sh?.cashSales || 0) + Number(sh?.storeCreditSales || 0)).toFixed(2)).trim();
+        const totRefStr = (document.getElementById('sdTotalRefundText')?.textContent || (Number(sh?.cashRefunds || 0) + Number(sh?.storeCreditRefunds || 0)).toFixed(2)).trim();
+        const totNetStr = (document.getElementById('sdTotalNetText')?.textContent || (Number(sh?.netSales || 0)).toFixed(2)).trim();
+        const netSalesTopStr = (document.getElementById('sdNetSalesAmountText')?.textContent || totNetStr).trim();
+
+        const cashNetNum = Number(sh?.cashSales || 0) - Number(sh?.cashRefunds || 0);
+        const openingCash = Number(sh?.openingFloat || 0);
+        const adjustments = Array.isArray(sh?.adjustments) ? sh.adjustments : [];
+        let totalCr = 0, totalDr = 0;
+        adjustments.forEach(a => {
+            const amt = Math.abs(Number(a.amount || 0));
+            if (a.type === 'in') totalCr += amt;
+            else totalDr += amt;
+        });
+        const netAdj = Number((totalCr - totalDr).toFixed(2));
+        const expectedCash = Number(sh?.expectedCash ?? (openingCash + cashNetNum + netAdj));
+        const countedCash = Number(sh?.closingCash ?? expectedCash);
+        const diffCash = Number((countedCash - expectedCash).toFixed(2));
+
+        const dashed = `<div style="border-top:1.5px dashed #111;margin:7px 0;"></div>`;
+        const solidLine = `<div style="border-top:1px solid #111;margin:5px 0;"></div>`;
+
+        // ADJUSTMENT HISTORY Section: Time | Reason | Type (Credit/Debit) | Amount + Total Net
+        let adjustmentsHtml = '';
+        if (includeAdjustments) {
+            const adjRows = adjustments.length === 0
+                ? `<div style="font-size:10.5px;color:#444;padding:4px 0;">No adjustments recorded</div>`
+                : adjustments.map(a => {
+                    const amt = Math.abs(Number(a.amount || 0)).toFixed(2);
+                    const timeShort = String(a.timeStr || '').replace(/\s*sec/i, '').slice(0, 5);
+                    const reasonTxt = String(a.note ?? a.reason ?? '').trim() || '-';
+                    const typeTxt = a.type === 'in' ? 'Credit' : 'Debit';
+                    return `
+                        <div style="display:flex;justify-content:space-between;align-items:flex-start;font-size:10px;margin-bottom:4px;">
+                            <span style="width:36px;flex-shrink:0;">${timeShort}</span>
+                            <span style="flex:1;padding-right:4px;word-break:break-word;">${reasonTxt}</span>
+                            <span style="width:44px;text-align:center;font-weight:700;">${typeTxt}</span>
+                            <span style="width:58px;text-align:right;font-weight:700;">${amt}</span>
+                        </div>
+                    `;
+                }).join('');
+
+            adjustmentsHtml = `
+                ${dashed}
+                <div style="font-weight:800;font-size:11.5px;text-transform:uppercase;margin-bottom:4px;">ADJUSTMENT HISTORY</div>
+                <div style="display:flex;justify-content:space-between;font-weight:700;font-size:10px;border-bottom:1px solid #111;padding-bottom:3px;margin-bottom:5px;">
+                    <span style="width:36px;">Time</span>
+                    <span style="flex:1;">Reason</span>
+                    <span style="width:44px;text-align:center;">Type</span>
+                    <span style="width:58px;text-align:right;">Amount</span>
+                </div>
+                ${adjRows}
+                ${solidLine}
+                <div style="display:flex;justify-content:space-between;font-weight:800;font-size:11px;">
+                    <span>Total Net:</span>
+                    <span>${netAdj >= 0 ? '+' : ''}${netAdj.toFixed(2)}</span>
+                </div>
+            `;
+        }
+
+        // ORDER IDS (Count) Table: Date | Order ID | Amount | Mode | Fulfillment
+        let ordersListHtml = '';
+        if (includeAllOrders && Array.isArray(allCompletedOrders)) {
+            const shiftOrders = allCompletedOrders.filter(o => (!sh?.shiftId || !o.shiftId || o.shiftId === sh.shiftId));
+            if (shiftOrders.length > 0) {
+                ordersListHtml = `
+                    ${dashed}
+                    <div style="font-weight:800;font-size:11px;text-transform:uppercase;margin-bottom:4px;">ORDER IDS (${shiftOrders.length})</div>
+                    <div style="display:flex;justify-content:space-between;font-weight:700;font-size:9px;border-bottom:1px solid #111;padding-bottom:3px;margin-bottom:4px;">
+                        <span style="width:52px;">Date</span>
+                        <span style="width:44px;">Order ID</span>
+                        <span style="width:54px;text-align:right;">Amount</span>
+                        <span style="width:44px;text-align:center;">Mode</span>
+                        <span style="width:56px;text-align:right;">Fulfill</span>
+                    </div>
+                    ${shiftOrders.map(o => {
+                        const shortDate = String(o.dateStr || '').replace(/\s+\d{4}$/, '');
+                        const pmShort = String(o.paymentMode || 'Cash').replace(/\s*Refund/i, '');
+                        const ffShort = String(o.fulfillmentStatus || 'Fulfilled');
+                        return `
+                            <div style="display:flex;justify-content:space-between;align-items:center;font-size:9.5px;margin-bottom:3px;">
+                                <span style="width:52px;white-space:nowrap;">${shortDate}</span>
+                                <span style="width:44px;font-weight:700;">${o.orderId}</span>
+                                <span style="width:54px;text-align:right;font-weight:700;">₹${Number(o.total || 0).toFixed(0)}</span>
+                                <span style="width:44px;text-align:center;">${pmShort}</span>
+                                <span style="width:56px;text-align:right;">${ffShort}</span>
+                            </div>
+                        `;
+                    }).join('')}
+                `;
+            }
+        }
+
+        return `
+            <div style="width:${width};max-width:100%;margin:0 auto;background:#fff;color:#111;font-family:'Courier New',monospace;font-size:11.5px;line-height:1.4;padding:10px 8px;">
+                <div style="text-align:center;margin-bottom:6px;">
+                    <div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:800;letter-spacing:0.06em;">SHIFT REPORT</div>
+                    <div style="font-family:Arial,Helvetica,sans-serif;font-size:17px;font-weight:800;margin-top:2px;">${storeHeader}</div>
+                </div>
+                ${dashed}
+                <div style="font-size:11px;">
+                    <div style="display:flex;justify-content:space-between;"><span>Opened at:</span><span style="font-weight:700;">${openedAt}</span></div>
+                    ${closedAt ? `<div style="display:flex;justify-content:space-between;"><span>Closed at:</span><span style="font-weight:700;">${closedAt}</span></div>` : ''}
+                </div>
+
+                <!-- Full Rectangle Box for NET SALES -->
+                <div style="border:1.5px solid #111;border-radius:4px;margin:9px 0;padding:8px 6px;text-align:center;">
+                    <div style="font-family:Arial,Helvetica,sans-serif;font-size:10px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;">NET SALES</div>
+                    <div style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:900;margin-top:2px;">${netSalesTopStr}</div>
+                </div>
+
+                <div style="font-weight:800;font-size:11.5px;text-transform:uppercase;margin-bottom:4px;">SHIFT SUMMARY</div>
+                <div style="display:flex;justify-content:space-between;font-weight:700;font-size:10px;border-bottom:1px solid #111;padding-bottom:3px;margin-bottom:4px;">
+                    <span style="flex:1;padding-right:4px;">PAYMENT MODE</span>
+                    <span style="width:54px;text-align:right;">SALE</span>
+                    <span style="width:52px;text-align:right;">REFUND</span>
+                    <span style="width:56px;text-align:right;">NET</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:3.5px;">
+                    <span style="flex:1;padding-right:4px;font-weight:600;">${cashLabelTxt}</span>
+                    <span style="width:54px;text-align:right;">${cashSaleStr}</span>
+                    <span style="width:52px;text-align:right;">${cashRefStr}</span>
+                    <span style="width:56px;text-align:right;font-weight:700;">${cashNetStr}</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:3.5px;">
+                    <span style="flex:1;padding-right:4px;font-weight:600;">${scLabelTxt}</span>
+                    <span style="width:54px;text-align:right;">${scSaleStr}</span>
+                    <span style="width:52px;text-align:right;">${scRefStr}</span>
+                    <span style="width:56px;text-align:right;font-weight:700;">${scNetStr}</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-weight:800;font-size:10.5px;border-top:1px dashed #666;padding-top:3.5px;">
+                    <span style="flex:1;padding-right:4px;">${totLabelTxt}</span>
+                    <span style="width:54px;text-align:right;">${totSaleStr}</span>
+                    <span style="width:52px;text-align:right;">${totRefStr}</span>
+                    <span style="width:56px;text-align:right;">${totNetStr}</span>
+                </div>
+
+                ${dashed}
+                <div style="font-size:11px;">
+                    <div style="display:flex;justify-content:space-between;"><span>Opening Cash</span><span>${openingCash.toFixed(2)}</span></div>
+                    <div style="display:flex;justify-content:space-between;"><span>Cash Sales (Net)</span><span>${cashNetNum.toFixed(2)}</span></div>
+                    <div style="display:flex;justify-content:space-between;"><span>Adjustments (Net)</span><span>${netAdj.toFixed(2)}</span></div>
+                    <div style="display:flex;justify-content:space-between;font-weight:800;font-size:12px;margin-top:5px;"><span>TOTAL EXPECTED Cash</span><span>${expectedCash.toFixed(2)}</span></div>
+                    <div style="display:flex;justify-content:space-between;font-weight:800;font-size:12px;margin-top:2px;"><span>COUNTED Cash</span><span>${countedCash.toFixed(2)}</span></div>
+                    <div style="display:flex;justify-content:space-between;font-weight:800;font-size:12px;margin-top:2px;"><span>DIFFERENCE</span><span>${diffCash.toFixed(2)}</span></div>
+                </div>
+
+                ${adjustmentsHtml}
+                ${ordersListHtml}
+
+                ${dashed}
+                <div style="text-align:center;font-size:10.5px;color:#333;margin-top:6px;">-- End of Report --</div>
+            </div>
+        `;
+    };
+
+    // 3. Clean "Shift Report Details" title for WhatsApp & PDF Share (NO "80mm" text)
+    window.executeKSShiftWhatsAppShare = function() {
+        const flags = window._ksLastShiftPrintFlags || { incAdj: true, incOrders: false };
+        const sh = (typeof viewedShiftRecord !== 'undefined' && viewedShiftRecord) ? viewedShiftRecord : activeShiftState;
+        const r = (window.ksSettingsConfig && window.ksSettingsConfig.receipt) ? window.ksSettingsConfig.receipt : {};
+        const storeName = ((r.storeTitle || '').trim() || 'KS POS').toUpperCase();
+        const lines = [];
+        lines.push(`*Shift Report Details — ${storeName}*`);
+        lines.push(`--------------------------------`);
+        if (sh?.openedAt) lines.push(`*Opened at:* ${sh.openedAt}`);
+        if (sh?.closedAt) lines.push(`*Closed at:* ${sh.closedAt}`);
+        const netTop = (document.getElementById('sdNetSalesAmountText')?.textContent || Number(sh?.netSales || 0).toFixed(2)).trim();
+        lines.push(`*NET SALES:* ₹${netTop}`);
+        lines.push(`--------------------------------`);
+        lines.push(`*SHIFT SUMMARY*`);
+        const cLbl = (document.getElementById('sdCashModeLabel')?.textContent || 'Sales Cash').trim();
+        const cNet = (document.getElementById('sdCashNetText')?.textContent || '0.00').trim();
+        const sLbl = (document.getElementById('sdStoreCreditModeLabel')?.textContent || 'Store Credit').trim();
+        const sNet = (document.getElementById('sdStoreCreditNetText')?.textContent || '0.00').trim();
+        const tLbl = (document.getElementById('sdTotalModeLabel')?.textContent || 'Total Sales').trim();
+        const tNet = (document.getElementById('sdTotalNetText')?.textContent || netTop).trim();
+        lines.push(`• ${cLbl}: *₹${cNet}*`);
+        lines.push(`• ${sLbl}: *₹${sNet}*`);
+        lines.push(`• *${tLbl}: ₹${tNet}*`);
+        lines.push(`--------------------------------`);
+        const openC = Number(sh?.openingFloat || 0).toFixed(2);
+        const expC = Number(sh?.expectedCash || 0).toFixed(2);
+        const cntC = Number(sh?.closingCash ?? sh?.expectedCash ?? 0).toFixed(2);
+        const diffC = (Number(cntC) - Number(expC)).toFixed(2);
+        lines.push(`Opening Cash: ₹${openC}`);
+        lines.push(`*TOTAL EXPECTED Cash:* ₹${expC}`);
+        lines.push(`*COUNTED Cash:* ₹${cntC}`);
+        lines.push(`*DIFFERENCE:* ₹${diffC}`);
+
+        if (flags.incAdj && Array.isArray(sh?.adjustments) && sh.adjustments.length > 0) {
+            let netA = 0;
+            lines.push(`--------------------------------`);
+            lines.push(`*ADJUSTMENT HISTORY (${sh.adjustments.length})*`);
+            sh.adjustments.forEach(a => {
+                const amt = Math.abs(Number(a.amount || 0));
+                netA += (a.type === 'in' ? amt : -amt);
+                const tLabel = a.type === 'in' ? 'Credit' : 'Debit';
+                const rsn = String(a.note ?? a.reason ?? '').trim() || '-';
+                lines.push(`• ${rsn} (${tLabel}): ₹${amt.toFixed(2)}`);
+            });
+            lines.push(`*Total Net:* ${netA >= 0 ? '+' : ''}₹${netA.toFixed(2)}`);
+        }
+        if (flags.incOrders && Array.isArray(allCompletedOrders)) {
+            const sOrds = allCompletedOrders.filter(o => (!sh?.shiftId || !o.shiftId || o.shiftId === sh.shiftId));
+            if (sOrds.length > 0) {
+                lines.push(`--------------------------------`);
+                lines.push(`*ORDER IDS (${sOrds.length})*`);
+                sOrds.forEach(o => lines.push(`• ${o.dateStr || ''} | ${o.orderId} | ₹${Number(o.total || 0).toFixed(0)} | ${o.paymentMode || 'Cash'} | ${o.fulfillmentStatus || 'Fulfilled'}`));
+            }
+        }
+        lines.push(`--------------------------------`);
+        lines.push(`_-- End of Report --_`);
+
+        closeKSShiftPrintShareModal();
+        window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(lines.join('\n'))}`, '_blank');
+    };
+
+    window.executeKSShiftPdfShare = async function() {
+        const btn = document.getElementById('ksShiftSharePdfBtn');
+        const spinner = document.getElementById('ksShiftSharePdfSpinner');
+        const icon = document.getElementById('ksShiftSharePdfIcon');
+        const txt = document.getElementById('ksShiftSharePdfBtnText');
+        if (btn) btn.disabled = true;
+        if (spinner) spinner.classList.remove('hidden');
+        if (icon) icon.classList.add('hidden');
+        if (txt) txt.textContent = 'Generating PDF...';
+
+        try {
+            if (!window.html2canvas) {
+                await new Promise(res => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'; s.onload = res; document.head.appendChild(s); });
+            }
+            if (!window.jspdf) {
+                await new Promise(res => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'; s.onload = res; document.head.appendChild(s); });
+            }
+
+            const flags = window._ksLastShiftPrintFlags || { incAdj: true, incOrders: false };
+            const html = buildKSThermalShiftReportHTML(flags.incAdj, flags.incOrders);
+
+            const host = document.createElement('div');
+            host.style.cssText = 'position:fixed;left:-9999px;top:0;width:320px;background:#ffffff;z-index:-1;';
+            host.innerHTML = html;
+            document.body.appendChild(host);
+
+            const canvas = await window.html2canvas(host, { scale: 2.5, backgroundColor: '#ffffff', useCORS: true });
+            host.remove();
+
+            const imgData = canvas.toDataURL('image/png');
+            const { jsPDF } = window.jspdf;
+            const pdfW = 80;
+            const pdfH = Math.max(100, (canvas.height * pdfW) / canvas.width);
+            const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [pdfW, pdfH] });
+            pdf.addImage(imgData, 'PNG', 0, 0, pdfW, pdfH);
+
+            const fileName = `Shift_Report_Details.pdf`;
+            const pdfFile = new File([pdf.output('blob')], fileName, { type: 'application/pdf' });
+            closeKSShiftPrintShareModal();
+
+            if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+                await navigator.share({ title: 'Shift Report Details', text: 'Shift Report Details', files: [pdfFile] });
+            } else {
+                pdf.save(fileName);
+                if (typeof showNotification === 'function') showNotification(`Saved ${fileName}`, 'success');
+            }
+        } catch (e) {
+            if (typeof showNotification === 'function') showNotification('Could not share Shift PDF', 'warning');
+        } finally {
+            if (btn) btn.disabled = false;
+            if (spinner) spinner.classList.add('hidden');
+            if (icon) icon.classList.remove('hidden');
+            if (txt) txt.textContent = 'Share PDF File';
+        }
+    };
+})();
     </script>
 </body>
 </html>
