@@ -19338,6 +19338,135 @@ window.saveKSPrinterOnlyForm = function(e) {
     applySafeRestore();
     new MutationObserver(applySafeRestore).observe(document.body, { childList: true, subtree: true });
 })();
+(function() {
+    // 1. Remove any leftover style tags & prevent infinite MutationObserver loops
+    ['ksAdminPanelExactRestoreStyle', 'ksAllowedFeaturesToggleStyle', 'ksExactOriginalControlsStyle',
+     'ksMasterAdminFixV3', 'ksFinalPermanentAdminFix', 'ksCleanNativeRestoreV4',
+     'ksFinalToggleAndArrowV5', 'ksExactFinalCleanStyle'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.remove();
+    });
+
+    if (!document.getElementById('ksZeroFreezeFinalStyle')) {
+        const st = document.createElement('style');
+        st.id = 'ksZeroFreezeFinalStyle';
+        st.textContent = `
+            .ks-acc-arrow, .ks-features-arrow { display: none !important; }
+            .ks-one-arrow {
+                display: inline-block !important;
+                margin-left: 8px !important;
+                font-size: 13px !important;
+                font-weight: 800 !important;
+                color: #334155 !important;
+                transition: transform 0.2s ease !important;
+                vertical-align: middle !important;
+            }
+            .ks-one-arrow.is-open { transform: rotate(90deg) !important; color: #0284c7 !important; }
+            .ks-lock-pin-safe {
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                gap: 5px !important;
+                padding: 6px 12px !important;
+                border-radius: 10px !important;
+                background-color: #fefce8 !important;
+                border: 1.5px solid #facc15 !important;
+                color: #854d0e !important;
+                font-weight: 700 !important;
+                font-size: 12px !important;
+                opacity: 1 !important;
+                visibility: visible !important;
+                cursor: pointer !important;
+            }
+        `;
+        document.head.appendChild(st);
+    }
+
+    const storeOpenMap = new Map();
+    let isRunning = false;
+
+    function safeAdminEnhanceOnce() {
+        if (isRunning) return;
+        isRunning = true;
+        try {
+            // A. Clean any leftover custom classes on checkboxes so all toggles slide smoothly like Grid View
+            document.querySelectorAll('.ks-pill-track, .ks-switch-pill, .ks-restored-switch, [data-ks-toggle-pill]').forEach(el => {
+                el.classList.remove('ks-pill-track', 'ks-switch-pill', 'ks-restored-switch', 'is-on', 'ks-on', 'ks-sw-on', 'is-red', 'ks-red', 'ks-sw-red');
+                el.removeAttribute('data-ks-toggle-pill');
+                el.style.removeProperty('background');
+                el.style.removeProperty('background-color');
+                el.style.removeProperty('border');
+                el.style.removeProperty('width');
+                el.style.removeProperty('height');
+            });
+
+            // B. Restore Lock PIN button once
+            document.querySelectorAll('div, section').forEach(card => {
+                if (card.dataset.ksPinChecked) return;
+                if (!card.textContent.includes('Super Admin Security & PIN Settings')) return;
+                card.dataset.ksPinChecked = 'true';
+                card.querySelectorAll('button, div').forEach(el => {
+                    const r = el.getBoundingClientRect();
+                    const txt = el.textContent.trim();
+                    if (r.width >= 50 && r.width <= 165 && r.height >= 24 && r.height <= 56 && !el.querySelector('input')) {
+                        if (txt === '' || txt.toLowerCase().includes('lock')) {
+                            el.classList.add('ks-lock-pin-safe');
+                            if (!el.innerHTML.includes('Lock PIN')) {
+                                el.innerHTML = '<span>🔒</span><span>Lock PIN</span>';
+                            }
+                        }
+                    }
+                });
+            });
+
+            // C. Single per-store arrow on ALLOWED APP FEATURES: (Zero-freeze!)
+            let storeIdx = 0;
+            document.querySelectorAll('div, p, span, h3, h4, label').forEach(el => {
+                const directText = Array.from(el.childNodes)
+                    .filter(n => n.nodeType === Node.TEXT_NODE)
+                    .map(n => n.textContent.trim())
+                    .join(' ')
+                    .toUpperCase();
+                if (!directText.startsWith('ALLOWED APP FEATURES')) return;
+
+                const idx = storeIdx++;
+                const listBox = el.nextElementSibling || (el.parentElement && el.parentElement.nextElementSibling);
+                if (!listBox) return;
+
+                if (!el.dataset.ksArrowReady) {
+                    el.dataset.ksArrowReady = 'true';
+                    el.querySelectorAll('.ks-simple-arrow, .ks-acc-arrow, .ks-features-arrow').forEach(a => a.remove());
+                    el.style.cssText = 'display:inline-flex;align-items:center;cursor:pointer;user-select:none;padding:4px 0;margin-bottom:8px;';
+
+                    const arrow = document.createElement('span');
+                    arrow.className = 'ks-one-arrow';
+                    arrow.textContent = '❯';
+                    el.appendChild(arrow);
+
+                    el.onclick = function(e) {
+                        e.stopPropagation();
+                        const next = !(storeOpenMap.get(idx) === true);
+                        storeOpenMap.set(idx, next);
+                        listBox.style.display = next ? '' : 'none';
+                        arrow.classList.toggle('is-open', next);
+                    };
+                }
+
+                const isOpen = storeOpenMap.get(idx) === true;
+                listBox.style.display = isOpen ? '' : 'none';
+                const ar = el.querySelector('.ks-one-arrow');
+                if (ar) ar.classList.toggle('is-open', isOpen);
+            });
+        } finally {
+            isRunning = false;
+        }
+    }
+
+    safeAdminEnhanceOnce();
+    // Run on clicks & lightweight interval instead of heavy MutationObserver so Admin Panel NEVER freezes!
+    document.addEventListener('click', () => setTimeout(safeAdminEnhanceOnce, 60), true);
+    setInterval(safeAdminEnhanceOnce, 800);
+})();
     </script>
 </body>
 </html>
