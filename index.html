@@ -17429,6 +17429,238 @@ window.saveKSPrinterOnlyForm = function(e) {
         restoreAndEnhanceNotifications();
     }
 })();
+(function() {
+    // 1. Clean Horizontal Card-Only Notification Styling (NO full-screen page overlay!)
+    if (!document.getElementById('ksCleanCardToastStyles')) {
+        const styleEl = document.createElement('style');
+        styleEl.id = 'ksCleanCardToastStyles';
+        styleEl.textContent = `
+            /* Keep outer toast wrapper/container completely transparent & pass-through */
+            #toastContainer, #toast-container, .toast-container, [id*="toastContainer" i], [class*="toast-container" i] {
+                background: transparent !important;
+                box-shadow: none !important;
+                backdrop-filter: none !important;
+                -webkit-backdrop-filter: none !important;
+                pointer-events: none !important;
+                display: flex !important;
+                flex-direction: column !important;
+                align-items: center !important;
+                gap: 8px !important;
+                width: auto !important;
+                max-width: 94vw !important;
+                height: auto !important;
+            }
+            /* Style ONLY individual horizontal notification cards */
+            .ks-notif-card {
+                pointer-events: auto !important;
+                border-radius: 14px !important;
+                box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.22), 0 4px 10px -2px rgba(15, 23, 42, 0.1) !important;
+                transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease !important;
+                user-select: none !important;
+                -webkit-user-select: none !important;
+                cursor: grab !important;
+                max-width: 420px !important;
+                width: fit-content !important;
+            }
+            .ks-notif-card:active {
+                cursor: grabbing !important;
+            }
+        `;
+        document.head.appendChild(styleEl);
+    }
+
+    // Remove old full-page style if present
+    const oldStyle = document.getElementById('ksProToastStyles');
+    if (oldStyle) oldStyle.remove();
+
+    // 2. Individual Card-by-Card Swipe (Mobile Touch + Desktop Mouse)
+    const dragState = new WeakMap();
+
+    function bindSingleCardSwipe(cardEl) {
+        if (!cardEl || cardEl.dataset.ksSingleCardBound) return;
+        // Never bind to full-screen containers
+        const r = cardEl.getBoundingClientRect();
+        if (r.height > 150 || r.width > window.innerWidth * 0.96) return;
+
+        cardEl.dataset.ksSingleCardBound = 'true';
+        cardEl.classList.add('ks-notif-card');
+        cardEl.style.touchAction = 'pan-y';
+
+        function onStart(clientX, clientY) {
+            dragState.set(cardEl, { startX: clientX, startY: clientY, deltaX: 0, dragging: false });
+            cardEl.style.transition = 'none';
+        }
+
+        function onMove(clientX, clientY) {
+            const st = dragState.get(cardEl);
+            if (!st) return;
+            const dx = clientX - st.startX;
+            const dy = clientY - st.startY;
+            if (!st.dragging && Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) {
+                st.dragging = true;
+            }
+            if (st.dragging) {
+                st.deltaX = dx;
+                cardEl.style.transform = `translateX(${dx}px)`;
+                cardEl.style.opacity = String(Math.max(0.1, 1 - Math.abs(dx) / 180));
+            }
+        }
+
+        function onEnd() {
+            const st = dragState.get(cardEl);
+            if (!st) return;
+            if (st.dragging && Math.abs(st.deltaX) > 55) {
+                const dir = st.deltaX > 0 ? '130%' : '-130%';
+                cardEl.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease';
+                cardEl.style.transform = `translateX(${dir})`;
+                cardEl.style.opacity = '0';
+                setTimeout(() => {
+                    if (cardEl.parentElement && cardEl.parentElement.children.length > 1) {
+                        cardEl.remove();
+                    } else {
+                        cardEl.style.visibility = 'hidden';
+                        setTimeout(() => {
+                            cardEl.style.transform = '';
+                            cardEl.style.opacity = '';
+                            cardEl.style.visibility = '';
+                        }, 200);
+                    }
+                }, 230);
+            } else if (st.dragging) {
+                cardEl.style.transition = 'transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease';
+                cardEl.style.transform = 'translateX(0)';
+                cardEl.style.opacity = '1';
+            }
+            dragState.delete(cardEl);
+        }
+
+        cardEl.addEventListener('touchstart', e => {
+            if (e.touches && e.touches.length) {
+                e.stopPropagation();
+                onStart(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: true });
+        cardEl.addEventListener('touchmove', e => {
+            if (e.touches && e.touches.length) {
+                e.stopPropagation();
+                onMove(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: true });
+        cardEl.addEventListener('touchend', e => { e.stopPropagation(); onEnd(); }, { passive: true });
+        cardEl.addEventListener('touchcancel', e => { e.stopPropagation(); onEnd(); }, { passive: true });
+
+        cardEl.addEventListener('mousedown', e => {
+            if (e.button !== 0) return;
+            e.stopPropagation();
+            onStart(e.clientX, e.clientY);
+            const mm = ev => onMove(ev.clientX, ev.clientY);
+            const mu = () => {
+                window.removeEventListener('mousemove', mm);
+                window.removeEventListener('mouseup', mu);
+                onEnd();
+            };
+            window.addEventListener('mousemove', mm);
+            window.addEventListener('mouseup', mu);
+        });
+    }
+
+    function scanNotificationCards() {
+        document.querySelectorAll('[id*="toast" i], [class*="toast" i], [role="alert"], [role="status"]').forEach(el => {
+            const r = el.getBoundingClientRect();
+            const style = window.getComputedStyle(el);
+            // If it's a container holding multiple cards, bind each child card individually
+            if (el.children.length > 0 && (el.id.toLowerCase().includes('container') || el.className.toString().toLowerCase().includes('container') || r.height > 140)) {
+                el.style.background = 'transparent';
+                el.style.boxShadow = 'none';
+                el.style.backdropFilter = 'none';
+                Array.from(el.children).forEach(child => bindSingleCardSwipe(child));
+            } else if (r.height > 18 && r.height <= 140 && r.width < window.innerWidth * 0.95 && style.display !== 'none') {
+                bindSingleCardSwipe(el);
+            }
+        });
+    }
+
+    // 3. Strict Shift State Persistence (NEVER auto-open if closed; save for Admin + All Stores)
+    function enforceStrictShiftAndDataPersistence() {
+        const SHIFT_LOCK_KEY = 'ks_pos_explicit_shift_state_v1';
+
+        function getActiveStoreKey() {
+            return localStorage.getItem('ks_active_store_id')
+                || localStorage.getItem('currentStoreId')
+                || localStorage.getItem('activeStore')
+                || 'MAIN_ADMIN_STORE';
+        }
+
+        function saveExplicitShiftState(isOpen) {
+            const storeKey = getActiveStoreKey();
+            let map = {};
+            try { map = JSON.parse(localStorage.getItem(SHIFT_LOCK_KEY) || '{}'); } catch (e) {}
+            map[storeKey] = { isOpen: Boolean(isOpen), updatedAt: new Date().toISOString() };
+            localStorage.setItem(SHIFT_LOCK_KEY, JSON.stringify(map));
+
+            // Also sync common shift storage flags so every screen & store stays consistent
+            localStorage.setItem(`shiftOpen_${storeKey}`, isOpen ? 'true' : 'false');
+            localStorage.setItem('isShiftOpen', isOpen ? 'true' : 'false');
+            if (typeof window.saveAllData === 'function') {
+                try { window.saveAllData(); } catch (e) {}
+            }
+        }
+
+        function getExplicitShiftState() {
+            const storeKey = getActiveStoreKey();
+            try {
+                const map = JSON.parse(localStorage.getItem(SHIFT_LOCK_KEY) || '{}');
+                if (map[storeKey] && typeof map[storeKey].isOpen === 'boolean') {
+                    return map[storeKey].isOpen;
+                }
+            } catch (e) {}
+            // Default to CLOSED unless explicitly opened by the user
+            const legacy = localStorage.getItem(`shiftOpen_${storeKey}`) || localStorage.getItem('isShiftOpen');
+            return legacy === 'true';
+        }
+
+        // Listen for user explicitly clicking Open Shift or Close Shift buttons
+        document.addEventListener('click', function(e) {
+            const btn = e.target.closest('button, [role="button"]');
+            if (!btn) return;
+            const txt = (btn.textContent || '').trim().toLowerCase();
+            if (txt.includes('close shift') || txt.includes('end shift') || txt.includes('confirm close')) {
+                setTimeout(() => saveExplicitShiftState(false), 120);
+            } else if (txt.includes('open shift') || txt.includes('start shift')) {
+                setTimeout(() => saveExplicitShiftState(true), 120);
+            }
+        }, true);
+
+        // On app launch / update reload: if shift was CLOSED, prevent any auto-open initialization
+        const shouldBeOpen = getExplicitShiftState();
+        if (!shouldBeOpen) {
+            localStorage.setItem('isShiftOpen', 'false');
+            localStorage.setItem(`shiftOpen_${getActiveStoreKey()}`, 'false');
+            if (window.appState && typeof window.appState === 'object') {
+                window.appState.isShiftOpen = false;
+                window.appState.shiftActive = false;
+            }
+        }
+
+        // Auto-save store & admin data before app closes or goes background on iPhone
+        window.addEventListener('pagehide', () => {
+            if (typeof window.saveAllData === 'function') {
+                try { window.saveAllData(); } catch (e) {}
+            }
+        });
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden' && typeof window.saveAllData === 'function') {
+                try { window.saveAllData(); } catch (e) {}
+            }
+        });
+    }
+
+    scanNotificationCards();
+    enforceStrictShiftAndDataPersistence();
+
+    const obs = new MutationObserver(scanNotificationCards);
+    obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+})();
     </script>
 </body>
 </html>
