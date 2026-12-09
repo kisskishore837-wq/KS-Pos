@@ -18475,6 +18475,168 @@ window.saveKSPrinterOnlyForm = function(e) {
     const observer = new MutationObserver(applyExactAdminFixes);
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['checked', 'class', 'style'] });
 })();
+(function() {
+    // 1. Kill any older toggle-breaking CSS tags immediately
+    ['ksAdminPanelExactRestoreStyle', 'ksAllowedFeaturesToggleStyle', 'ksExactOriginalControlsStyle', 'ksMasterAdminFixV3'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.remove();
+    });
+
+    // 2. Inject Ultra-Clean, High-Priority Styles (Overrides everything cleanly)
+    const finalStyle = document.createElement('style');
+    finalStyle.id = 'ksFinalPermanentAdminFix';
+    finalStyle.textContent = `
+        /* Crisp Blue & Red Toggle Switches (Works on ALL toggle structures) */
+        .ks-pill-track, .ks-switch-pill, [data-ks-toggle-pill="true"] {
+            position: relative !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            width: 48px !important;
+            height: 26px !important;
+            min-width: 48px !important;
+            min-height: 26px !important;
+            border-radius: 9999px !important;
+            background: #cbd5e1 !important;
+            background-color: #cbd5e1 !important;
+            border: 1px solid #94a3b8 !important;
+            transition: background-color 0.2s ease !important;
+            cursor: pointer !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            box-sizing: border-box !important;
+            padding: 0 !important;
+        }
+        .ks-pill-track.is-on, .ks-switch-pill.ks-on, [data-ks-toggle-pill="true"][data-checked="true"] {
+            background: #0ea5e9 !important;
+            background-color: #0ea5e9 !important;
+            border-color: #0284c7 !important;
+        }
+        .ks-pill-track.is-red.is-on, .ks-switch-pill.ks-red.ks-on, [data-ks-toggle-pill="true"][data-red="true"][data-checked="true"] {
+            background: #ef4444 !important;
+            background-color: #ef4444 !important;
+            border-color: #dc2626 !important;
+        }
+        /* White sliding knob */
+        .ks-pill-track::after, .ks-switch-pill::after, [data-ks-toggle-pill="true"]::after {
+            content: '' !important;
+            position: absolute !important;
+            top: 2px !important;
+            left: 2px !important;
+            width: 20px !important;
+            height: 20px !important;
+            border-radius: 50% !important;
+            background: #ffffff !important;
+            background-color: #ffffff !important;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3) !important;
+            transition: transform 0.2s ease !important;
+            display: block !important;
+        }
+        .ks-pill-track.is-on::after, .ks-switch-pill.ks-on::after, [data-ks-toggle-pill="true"][data-checked="true"]::after {
+            transform: translateX(22px) !important;
+        }
+        /* Hide any duplicate inner knob span so only one crisp white ball shows */
+        .ks-pill-knob { display: none !important; }
+
+        /* Lock PIN Button forced visible */
+        .ks-lock-pin-btn-fixed {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 5px !important;
+            padding: 6px 12px !important;
+            border-radius: 10px !important;
+            background: #fefce8 !important;
+            background-color: #fefce8 !important;
+            border: 1.5px solid #facc15 !important;
+            color: #854d0e !important;
+            font-weight: 700 !important;
+            font-size: 12px !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            cursor: pointer !important;
+        }
+
+        /* Light Reddish Delete Order Master Card */
+        .ks-red-master-box {
+            background: #fff5f5 !important;
+            background-color: #fff5f5 !important;
+            border: 1.5px solid #fecaca !important;
+        }
+    `;
+    document.head.appendChild(finalStyle);
+
+    function permanentFixLoop() {
+        // 1. Fix Lock PIN button in Super Admin Security card
+        document.querySelectorAll('div, section').forEach(card => {
+            if (!card.textContent.includes('Super Admin Security & PIN Settings')) return;
+            card.querySelectorAll('button, div').forEach(el => {
+                const r = el.getBoundingClientRect();
+                const txt = el.textContent.trim();
+                if (r.width >= 50 && r.width <= 155 && r.height >= 24 && r.height <= 54 && !el.querySelector('input')) {
+                    if (txt === '' || txt.toLowerCase().includes('lock')) {
+                        el.classList.add('ks-lock-pin-btn-fixed');
+                        if (!el.innerHTML.includes('Lock PIN')) {
+                            el.innerHTML = '<span>🔒</span><span>Lock PIN</span>';
+                        }
+                    }
+                }
+            });
+        });
+
+        // 2. Fix Delete Order (Super Admin Master) Card & Default ON
+        document.querySelectorAll('div, section').forEach(card => {
+            const hasTitle = Array.from(card.querySelectorAll('h3, h4, div, p, span')).some(
+                el => el.textContent.trim() === 'Delete Order (Super Admin Master)'
+            );
+            const cb = card.querySelector('input[type="checkbox"]');
+            if (hasTitle && cb && card.getBoundingClientRect().height < 230) {
+                card.classList.add('ks-red-master-box');
+                const pref = localStorage.getItem('ks_super_admin_delete_order_enabled');
+                if ((pref === null || pref === 'true') && !cb.checked && !card.dataset.ksPermInit) {
+                    card.dataset.ksPermInit = 'true';
+                    cb.checked = true;
+                    cb.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            }
+        });
+
+        // 3. Force ALL checkbox toggle pills to display Blue/Red track + White knob
+        document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+            const parent = cb.closest('label') || cb.parentElement;
+            if (!parent) return;
+            let track = cb.nextElementSibling;
+            if (!track || track.tagName === 'INPUT') {
+                track = Array.from(parent.children).find(c => c !== cb && (c.tagName === 'DIV' || c.tagName === 'SPAN'));
+            }
+            if (!track) return;
+            const r = track.getBoundingClientRect();
+            if (r.width >= 30 && r.width <= 70 && r.height >= 16 && r.height <= 38) {
+                const isRed = Boolean(cb.closest('.ks-red-master-box'));
+                track.setAttribute('data-ks-toggle-pill', 'true');
+                track.setAttribute('data-checked', cb.checked ? 'true' : 'false');
+                if (isRed) track.setAttribute('data-red', 'true');
+                track.classList.toggle('is-on', cb.checked);
+                track.classList.toggle('ks-on', cb.checked);
+                if (isRed) track.classList.add('is-red', 'ks-red');
+
+                if (!cb.dataset.ksPermBound) {
+                    cb.dataset.ksPermBound = 'true';
+                    cb.addEventListener('change', () => {
+                        track.setAttribute('data-checked', cb.checked ? 'true' : 'false');
+                        track.classList.toggle('is-on', cb.checked);
+                        track.classList.toggle('ks-on', cb.checked);
+                        if (isRed) {
+                            localStorage.setItem('ks_super_admin_delete_order_enabled', cb.checked ? 'true' : 'false');
+                        }
+                    });
+                }
+            }
+        });
+    }
+
+    permanentFixLoop();
+    setInterval(permanentFixLoop, 400);
+})();
     </script>
 </body>
 </html>
