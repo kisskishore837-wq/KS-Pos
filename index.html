@@ -17782,6 +17782,111 @@ window.saveKSPrinterOnlyForm = function(e) {
     const obs = new MutationObserver(organizeHeaderAndCartMenu);
     obs.observe(document.body, { childList: true, subtree: true });
 })();
+(function() {
+    // Collapsible Accordion Toggle for "ALLOWED APP FEATURES:" in Registered Stores & Locations
+    if (!document.getElementById('ksAllowedFeaturesToggleStyle')) {
+        const style = document.createElement('style');
+        style.id = 'ksAllowedFeaturesToggleStyle';
+        style.textContent = `
+            .ks-features-header-toggle {
+                display: flex !important;
+                align-items: center !important;
+                justify-content: space-between !important;
+                cursor: pointer !important;
+                padding: 8px 12px !important;
+                border-radius: 10px !important;
+                background: #f8fafc !important;
+                border: 1px solid #e2e8f0 !important;
+                user-select: none !important;
+                -webkit-user-select: none !important;
+                transition: background 0.18s ease, border-color 0.18s ease !important;
+                margin-bottom: 6px !important;
+            }
+            .ks-features-header-toggle:hover {
+                background: #f1f5f9 !important;
+                border-color: #cbd5e1 !important;
+            }
+            .ks-features-arrow {
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                width: 24px !important;
+                height: 24px !important;
+                border-radius: 6px !important;
+                background: #ffffff !important;
+                border: 1px solid #e2e8f0 !important;
+                color: #334155 !important;
+                font-size: 13px !important;
+                font-weight: 700 !important;
+                transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1) !important;
+            }
+            .ks-features-header-toggle[data-expanded="true"] .ks-features-arrow {
+                transform: rotate(90deg) !important;
+                background: #eff6ff !important;
+                color: #0284c7 !important;
+                border-color: #bae6fd !important;
+            }
+        `;
+        document.head.appendChild(style);
+    }
+
+    function enhanceAllowedAppFeaturesAccordion() {
+        const allNodes = document.querySelectorAll('div, p, span, h3, h4, label');
+        allNodes.forEach(el => {
+            if (el.dataset.ksFeaturesAccordionBound) return;
+            // Match exact "ALLOWED APP FEATURES:" heading node (leaf/direct text node)
+            const directText = Array.from(el.childNodes)
+                .filter(n => n.nodeType === Node.TEXT_NODE)
+                .map(n => n.textContent.trim())
+                .join(' ')
+                .toUpperCase();
+
+            if (!directText.includes('ALLOWED APP FEATURES')) return;
+
+            // Find the container holding the feature toggle rows right below this heading
+            let featuresListContainer = el.nextElementSibling;
+            if (!featuresListContainer && el.parentElement) {
+                featuresListContainer = el.parentElement.nextElementSibling;
+            }
+            if (!featuresListContainer) return;
+
+            el.dataset.ksFeaturesAccordionBound = 'true';
+            el.classList.add('ks-features-header-toggle');
+
+            // Create clean arrow indicator (❯ rotates smoothly to ⌄ when open)
+            const arrowSpan = document.createElement('span');
+            arrowSpan.className = 'ks-features-arrow';
+            arrowSpan.innerHTML = '&#10095;'; // Crisp right chevron ❯
+            el.appendChild(arrowSpan);
+
+            // Default state: Collapsed (closed) so multiple registered stores stay clean & compact
+            const storeCard = el.closest('[data-store-id], .store-card') || el.parentElement;
+            const cardKey = 'ks_feat_open_' + (storeCard ? (storeCard.textContent || '').slice(0, 40).replace(/\s+/g, '_') : Math.random());
+            const isExpanded = sessionStorage.getItem(cardKey) === 'true';
+
+            el.dataset.expanded = isExpanded ? 'true' : 'false';
+            featuresListContainer.style.display = isExpanded ? '' : 'none';
+
+            el.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const currentlyOpen = el.dataset.expanded === 'true';
+                const nextState = !currentlyOpen;
+                el.dataset.expanded = nextState ? 'true' : 'false';
+                featuresListContainer.style.display = nextState ? '' : 'none';
+                sessionStorage.setItem(cardKey, nextState ? 'true' : 'false');
+            });
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', enhanceAllowedAppFeaturesAccordion);
+    } else {
+        enhanceAllowedAppFeaturesAccordion();
+    }
+
+    const obs = new MutationObserver(enhanceAllowedAppFeaturesAccordion);
+    obs.observe(document.body, { childList: true, subtree: true });
+})();
     </script>
 </body>
 </html>
