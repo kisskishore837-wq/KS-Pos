@@ -19168,6 +19168,176 @@ window.saveKSPrinterOnlyForm = function(e) {
     applyCleanFinalUI();
     new MutationObserver(applyCleanFinalUI).observe(document.body, { childList: true, subtree: true });
 })();
+(function() {
+    // 1. Remove ALL previously injected style tags that broke native switches, Grid View & Lock PIN
+    [
+        'ksAdminPanelExactRestoreStyle',
+        'ksAllowedFeaturesToggleStyle',
+        'ksExactOriginalControlsStyle',
+        'ksMasterAdminFixV3',
+        'ksFinalPermanentAdminFix',
+        'ksCleanNativeRestoreV4',
+        'ksFinalToggleAndArrowV5',
+        'ksExactFinalCleanStyle'
+    ].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.remove();
+    });
+
+    // 2. Clean up ANY inline background/border/width/height/class overrides left on native toggle switches across the ENTIRE app
+    function cleanAllNativeSwitches() {
+        document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+            const parent = cb.closest('label') || cb.parentElement;
+            if (!parent) return;
+            [cb.nextElementSibling, ...Array.from(parent.children)].forEach(el => {
+                if (!el || el === cb) return;
+                el.classList.remove(
+                    'ks-pill-track', 'ks-switch-pill', 'ks-restored-switch',
+                    'is-on', 'ks-on', 'ks-sw-on', 'is-red', 'ks-red', 'ks-sw-red'
+                );
+                el.removeAttribute('data-ks-toggle-pill');
+                el.removeAttribute('data-checked');
+                el.removeAttribute('data-red');
+                el.style.removeProperty('background');
+                el.style.removeProperty('background-color');
+                el.style.removeProperty('border');
+                el.style.removeProperty('border-color');
+                el.style.removeProperty('width');
+                el.style.removeProperty('height');
+                el.style.removeProperty('border-radius');
+                el.style.removeProperty('opacity');
+                el.style.removeProperty('visibility');
+                // Clean inner knob span/div if touched
+                if (el.firstElementChild) {
+                    el.firstElementChild.style.removeProperty('background');
+                    el.firstElementChild.style.removeProperty('background-color');
+                    el.firstElementChild.style.removeProperty('transform');
+                }
+            });
+        });
+    }
+
+    // 3. Minimal CSS ONLY for Lock PIN button & the single simple arrow next to ALLOWED APP FEATURES:
+    const safeStyle = document.createElement('style');
+    safeStyle.id = 'ksUltraSafeRestoreV6';
+    safeStyle.textContent = `
+        /* Hide any old duplicate arrow boxes */
+        .ks-acc-arrow, .ks-features-arrow {
+            display: none !important;
+        }
+        /* Single clean arrow next to ALLOWED APP FEATURES: */
+        .ks-one-arrow {
+            display: inline-block !important;
+            margin-left: 8px !important;
+            font-size: 13px !important;
+            font-weight: 800 !important;
+            color: #334155 !important;
+            transition: transform 0.2s ease !important;
+            vertical-align: middle !important;
+        }
+        .ks-one-arrow.is-open {
+            transform: rotate(90deg) !important;
+            color: #0284c7 !important;
+        }
+        /* Restore Lock PIN button in Super Admin Security card */
+        .ks-lock-pin-safe {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 5px !important;
+            padding: 6px 12px !important;
+            border-radius: 10px !important;
+            background-color: #fefce8 !important;
+            border: 1.5px solid #facc15 !important;
+            color: #854d0e !important;
+            font-weight: 700 !important;
+            font-size: 12px !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            cursor: pointer !important;
+        }
+    `;
+    document.head.appendChild(safeStyle);
+
+    // Per-store open/closed state keyed by unique index (so clicking Store 1 NEVER opens Store 2!)
+    const storeAccordionState = new Map();
+
+    function applySafeRestore() {
+        cleanAllNativeSwitches();
+
+        // A. Restore Lock PIN button inside Super Admin Security & PIN Settings
+        document.querySelectorAll('div, section').forEach(card => {
+            if (!card.textContent.includes('Super Admin Security & PIN Settings')) return;
+            card.querySelectorAll('button, div').forEach(el => {
+                const r = el.getBoundingClientRect();
+                const txt = el.textContent.trim();
+                if (r.width >= 50 && r.width <= 165 && r.height >= 24 && r.height <= 56 && !el.querySelector('input')) {
+                    if (txt === '' || txt.toLowerCase().includes('lock')) {
+                        el.classList.add('ks-lock-pin-safe');
+                        if (!el.innerHTML.includes('Lock PIN')) {
+                            el.innerHTML = '<span>🔒</span><span>Lock PIN</span>';
+                        }
+                    }
+                }
+            });
+        });
+
+        // B. Single clean arrow on each store's ALLOWED APP FEATURES: (Strictly independent per store!)
+        const featureHeaders = [];
+        document.querySelectorAll('div, p, span, h3, h4, label').forEach(el => {
+            const directText = Array.from(el.childNodes)
+                .filter(n => n.nodeType === Node.TEXT_NODE)
+                .map(n => n.textContent.trim())
+                .join(' ')
+                .toUpperCase();
+            if (directText.startsWith('ALLOWED APP FEATURES')) {
+                featureHeaders.push(el);
+            }
+        });
+
+        featureHeaders.forEach((el, storeIndex) => {
+            const listContainer = el.nextElementSibling || (el.parentElement && el.parentElement.nextElementSibling);
+            if (!listContainer) return;
+
+            // Remove old box styling & duplicate arrows if any
+            el.classList.remove('ks-acc-header', 'ks-features-header-toggle');
+            el.querySelectorAll('.ks-simple-arrow, .ks-acc-arrow, .ks-features-arrow').forEach(old => {
+                if (!old.classList.contains('ks-one-arrow')) old.remove();
+            });
+
+            el.style.cssText = 'display:inline-flex;align-items:center;cursor:pointer;user-select:none;padding:4px 0;margin-bottom:8px;';
+
+            let arrow = el.querySelector('.ks-one-arrow');
+            if (!arrow) {
+                arrow = document.createElement('span');
+                arrow.className = 'ks-one-arrow';
+                arrow.textContent = '❯';
+                el.appendChild(arrow);
+            }
+
+            // Use unique storeIndex so Store 1 and Store 2 NEVER interfere with each other
+            const uniqueKey = 'store_idx_' + storeIndex;
+            const isOpen = storeAccordionState.get(uniqueKey) === true;
+
+            listContainer.style.display = isOpen ? '' : 'none';
+            arrow.classList.toggle('is-open', isOpen);
+
+            if (el.dataset.ksStoreIdx !== uniqueKey) {
+                el.dataset.ksStoreIdx = uniqueKey;
+                el.onclick = function(e) {
+                    e.stopPropagation();
+                    const nextState = !(storeAccordionState.get(uniqueKey) === true);
+                    storeAccordionState.set(uniqueKey, nextState);
+                    listContainer.style.display = nextState ? '' : 'none';
+                    arrow.classList.toggle('is-open', nextState);
+                };
+            }
+        });
+    }
+
+    applySafeRestore();
+    new MutationObserver(applySafeRestore).observe(document.body, { childList: true, subtree: true });
+})();
     </script>
 </body>
 </html>
