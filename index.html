@@ -19467,6 +19467,26 @@ window.saveKSPrinterOnlyForm = function(e) {
     document.addEventListener('click', () => setTimeout(safeAdminEnhanceOnce, 60), true);
     setInterval(safeAdminEnhanceOnce, 800);
 })();
+(function() {
+    // Zero-observer, zero-lag click handler ONLY for ALLOWED APP FEATURES:
+    document.addEventListener('click', function(e) {
+        const header = e.target.closest('div, p, span, h3, h4, label');
+        if (!header) return;
+        const txt = Array.from(header.childNodes)
+            .filter(n => n.nodeType === Node.TEXT_NODE)
+            .map(n => n.textContent.trim())
+            .join(' ')
+            .toUpperCase();
+        if (!txt.startsWith('ALLOWED APP FEATURES')) return;
+
+        const listBox = header.nextElementSibling || (header.parentElement && header.parentElement.nextElementSibling);
+        if (!listBox) return;
+
+        e.stopPropagation();
+        const isHidden = listBox.style.display === 'none';
+        listBox.style.display = isHidden ? '' : 'none';
+    });
+})();
     </script>
 </body>
 </html>
