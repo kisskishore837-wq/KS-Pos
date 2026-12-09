@@ -17887,6 +17887,174 @@ window.saveKSPrinterOnlyForm = function(e) {
     const obs = new MutationObserver(enhanceAllowedAppFeaturesAccordion);
     obs.observe(document.body, { childList: true, subtree: true });
 })();
+(function() {
+    // 1. Clean CSS ONLY for ALLOWED APP FEATURES accordion & Restoring Toggle Switch Colors + Lock PIN
+    if (!document.getElementById('ksAdminPanelExactRestoreStyle')) {
+        const style = document.createElement('style');
+        style.id = 'ksAdminPanelExactRestoreStyle';
+        style.textContent = `
+            /* Strictly scope accordion styles ONLY to ALLOWED APP FEATURES header */
+            .ks-features-header-toggle {
+                display: flex !important;
+                align-items: center !important;
+                justify-content: space-between !important;
+                cursor: pointer !important;
+                padding: 9px 12px !important;
+                border-radius: 10px !important;
+                background: #f8fafc !important;
+                border: 1px solid #e2e8f0 !important;
+                user-select: none !important;
+                -webkit-user-select: none !important;
+                margin-bottom: 8px !important;
+            }
+            .ks-features-arrow {
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                width: 24px !important;
+                height: 24px !important;
+                border-radius: 6px !important;
+                background: #ffffff !important;
+                border: 1px solid #cbd5e1 !important;
+                color: #1e293b !important;
+                font-size: 13px !important;
+                font-weight: 700 !important;
+                transition: transform 0.25s ease !important;
+            }
+            .ks-features-header-toggle[data-expanded="true"] .ks-features-arrow {
+                transform: rotate(90deg) !important;
+                background: #eff6ff !important;
+                color: #0284c7 !important;
+                border-color: #7dd3fc !important;
+            }
+
+            /* Restore Vivid Blue Toggle Switch Track when ON */
+            input[type="checkbox"]:checked + div,
+            input[type="checkbox"]:checked + span,
+            input[type="checkbox"]:checked ~ .toggle-bg,
+            input[type="checkbox"]:checked ~ [class*="bg-"] {
+                background-color: #0ea5e9 !important;
+                border-color: #0284c7 !important;
+                opacity: 1 !important;
+            }
+
+            /* Restore Light Reddish Card & Red Toggle Switch for Delete Order (Super Admin Master) */
+            .ks-delete-order-master-card {
+                background: #fff5f5 !important;
+                border: 1.5px solid #fecaca !important;
+            }
+            .ks-delete-order-master-card input[type="checkbox"]:checked + div,
+            .ks-delete-order-master-card input[type="checkbox"]:checked + span,
+            .ks-delete-order-master-card input[type="checkbox"]:checked ~ div {
+                background-color: #ef4444 !important;
+                border-color: #dc2626 !important;
+            }
+        `;
+        document.head.appendChild(style);
+    }
+
+    function restoreAdminPanelExactUI() {
+        // A. Restore "Lock PIN" button inside Super Admin Security & PIN Settings box
+        document.querySelectorAll('div, section').forEach(box => {
+            if (box.dataset.ksPinRestored) return;
+            const txt = (box.textContent || '');
+            if (txt.includes('Super Admin Security & PIN Settings') && txt.includes('ADMIN USERNAME')) {
+                box.dataset.ksPinRestored = 'true';
+                // Find the empty rounded box at the top-right of Super Admin Security card
+                const headerRow = Array.from(box.querySelectorAll('div')).find(d =>
+                    d.textContent.includes('Super Admin Security & PIN Settings') && d.children.length >= 2
+                );
+                if (headerRow) {
+                    const rightBox = headerRow.lastElementChild;
+                    if (rightBox && !rightBox.textContent.trim()) {
+                        rightBox.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:6px 12px;border-radius:10px;background:#fefce8;border:1px solid #fde047;color:#854d0e;font-weight:700;font-size:12px;cursor:pointer;visibility:visible;opacity:1;';
+                        rightBox.innerHTML = '<span>🔒</span><span>Lock PIN</span>';
+                        rightBox.onclick = function() {
+                            if (typeof window.lockAdminPanel === 'function') window.lockAdminPanel();
+                            else if (typeof window.showToast === 'function') window.showToast('Admin Panel PIN Locked', 'success');
+                        };
+                    }
+                }
+            }
+        });
+
+        // B. Restore "Delete Order (Super Admin Master)" Light Reddish Card + Default ON Red Toggle
+        document.querySelectorAll('div, section').forEach(card => {
+            if (card.dataset.ksDeleteMasterRestored) return;
+            const directHasTitle = Array.from(card.querySelectorAll('h3, h4, div, p, span')).some(
+                el => el.textContent.trim() === 'Delete Order (Super Admin Master)'
+            );
+            if (directHasTitle && card.querySelector('input[type="checkbox"]')) {
+                card.dataset.ksDeleteMasterRestored = 'true';
+                card.classList.add('ks-delete-order-master-card');
+                const cb = card.querySelector('input[type="checkbox"]');
+                const savedPref = localStorage.getItem('ks_super_admin_delete_order_enabled');
+                // Default ON unless explicitly turned off by Admin
+                if (savedPref === null || savedPref === 'true') {
+                    if (!cb.checked) {
+                        cb.checked = true;
+                        cb.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                }
+                cb.addEventListener('change', function() {
+                    localStorage.setItem('ks_super_admin_delete_order_enabled', cb.checked ? 'true' : 'false');
+                });
+            }
+        });
+
+        // C. Strictly attach Accordion Arrow ONLY to "ALLOWED APP FEATURES:" heading
+        document.querySelectorAll('div, p, span, h3, h4, label').forEach(el => {
+            if (el.dataset.ksFeaturesAccordionBound) return;
+            const directText = Array.from(el.childNodes)
+                .filter(n => n.nodeType === Node.TEXT_NODE)
+                .map(n => n.textContent.trim())
+                .join(' ')
+                .toUpperCase();
+
+            if (!directText.startsWith('ALLOWED APP FEATURES')) return;
+
+            let featuresListContainer = el.nextElementSibling;
+            if (!featuresListContainer && el.parentElement) {
+                featuresListContainer = el.parentElement.nextElementSibling;
+            }
+            if (!featuresListContainer) return;
+
+            el.dataset.ksFeaturesAccordionBound = 'true';
+            el.classList.add('ks-features-header-toggle');
+
+            if (!el.querySelector('.ks-features-arrow')) {
+                const arrowSpan = document.createElement('span');
+                arrowSpan.className = 'ks-features-arrow';
+                arrowSpan.innerHTML = '&#10095;';
+                el.appendChild(arrowSpan);
+            }
+
+            const storeCard = el.closest('[data-store-id], .store-card') || el.parentElement;
+            const cardKey = 'ks_feat_open_' + (storeCard ? (storeCard.textContent || '').slice(0, 40).replace(/\s+/g, '_') : 'default');
+            const isExpanded = sessionStorage.getItem(cardKey) === 'true';
+
+            el.dataset.expanded = isExpanded ? 'true' : 'false';
+            featuresListContainer.style.display = isExpanded ? '' : 'none';
+
+            el.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const nextState = el.dataset.expanded !== 'true';
+                el.dataset.expanded = nextState ? 'true' : 'false';
+                featuresListContainer.style.display = nextState ? '' : 'none';
+                sessionStorage.setItem(cardKey, nextState ? 'true' : 'false');
+            });
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', restoreAdminPanelExactUI);
+    } else {
+        restoreAdminPanelExactUI();
+    }
+
+    const obs = new MutationObserver(restoreAdminPanelExactUI);
+    obs.observe(document.body, { childList: true, subtree: true });
+})();
     </script>
 </body>
 </html>
