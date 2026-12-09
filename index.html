@@ -18767,6 +18767,172 @@ window.saveKSPrinterOnlyForm = function(e) {
     cleanRestoreLoop();
     setInterval(cleanRestoreLoop, 300);
 })();
+(function() {
+    if (!document.getElementById('ksFinalToggleAndArrowV5')) {
+        const st = document.createElement('style');
+        st.id = 'ksFinalToggleAndArrowV5';
+        st.textContent = `
+            /* Crisp Box + Arrow Button for ALLOWED APP FEATURES */
+            .ks-acc-header, .ks-features-header-toggle {
+                display: flex !important;
+                align-items: center !important;
+                justify-content: space-between !important;
+                width: 100% !important;
+                padding: 9px 12px !important;
+                border-radius: 10px !important;
+                background-color: #f8fafc !important;
+                border: 1px solid #cbd5e1 !important;
+                cursor: pointer !important;
+                margin-bottom: 10px !important;
+                box-sizing: border-box !important;
+                user-select: none !important;
+            }
+            .ks-acc-arrow, .ks-features-arrow {
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                width: 26px !important;
+                height: 26px !important;
+                border-radius: 7px !important;
+                background-color: #ffffff !important;
+                border: 1px solid #cbd5e1 !important;
+                color: #0284c7 !important;
+                font-size: 13px !important;
+                font-weight: 800 !important;
+                box-shadow: 0 1px 2px rgba(0,0,0,0.05) !important;
+                transition: transform 0.22s ease !important;
+                flex-shrink: 0 !important;
+            }
+            .ks-acc-header[data-open="true"] .ks-acc-arrow,
+            .ks-features-header-toggle[data-expanded="true"] .ks-features-arrow {
+                transform: rotate(90deg) !important;
+                background-color: #e0f2fe !important;
+                border-color: #38bdf8 !important;
+            }
+
+            /* Guaranteed Vivid Blue & Red Toggle Switches */
+            .ks-restored-switch {
+                position: relative !important;
+                display: inline-block !important;
+                width: 48px !important;
+                height: 26px !important;
+                min-width: 48px !important;
+                min-height: 26px !important;
+                border-radius: 9999px !important;
+                background-color: #cbd5e1 !important;
+                transition: background-color 0.2s ease !important;
+                cursor: pointer !important;
+                flex-shrink: 0 !important;
+                opacity: 1 !important;
+                visibility: visible !important;
+                box-sizing: border-box !important;
+            }
+            .ks-restored-switch.ks-sw-on {
+                background-color: #0ea5e9 !important;
+            }
+            .ks-restored-switch.ks-sw-red.ks-sw-on {
+                background-color: #ef4444 !important;
+            }
+            .ks-restored-knob {
+                position: absolute !important;
+                top: 3px !important;
+                left: 3px !important;
+                width: 20px !important;
+                height: 20px !important;
+                border-radius: 9999px !important;
+                background-color: #ffffff !important;
+                box-shadow: 0 1px 3px rgba(0,0,0,0.28) !important;
+                transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
+                display: block !important;
+                pointer-events: none !important;
+            }
+            .ks-restored-switch.ks-sw-on .ks-restored-knob {
+                transform: translateX(22px) !important;
+            }
+
+            /* Rich Light Reddish Card for Delete Order (Super Admin Master) */
+            .ks-red-master-box {
+                background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%) !important;
+                background-color: #fff1f2 !important;
+                border: 1.5px solid #fda4af !important;
+            }
+        `;
+        document.head.appendChild(st);
+    }
+
+    function restoreSwitchesAndAccordionV5() {
+        // 1. Apply Rich Light Reddish Shade to Delete Order (Super Admin Master) Card
+        document.querySelectorAll('div, section').forEach(card => {
+            const hasTitle = Array.from(card.querySelectorAll('h3, h4, div, p, span')).some(
+                el => el.textContent.trim() === 'Delete Order (Super Admin Master)'
+            );
+            const cb = card.querySelector('input[type="checkbox"]');
+            if (hasTitle && cb && card.getBoundingClientRect().height < 230) {
+                card.classList.add('ks-red-master-box');
+                card.style.setProperty('background', '#fff1f2', 'important');
+                card.style.setProperty('background-color', '#fff1f2', 'important');
+                card.style.setProperty('border', '1.5px solid #fda4af', 'important');
+            }
+        });
+
+        // 2. Rebuild EVERY toggle switch track + inner white knob cleanly
+        document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+            const parent = cb.closest('label') || cb.parentElement;
+            if (!parent) return;
+
+            let track = cb.nextElementSibling;
+            if (!track || track.tagName === 'INPUT') {
+                track = Array.from(parent.children).find(c => c !== cb && (c.tagName === 'DIV' || c.tagName === 'SPAN'));
+            }
+            if (!track) return;
+
+            const r = track.getBoundingClientRect();
+            if (r.width >= 30 && r.width <= 72 && r.height >= 16 && r.height <= 38) {
+                const isRed = Boolean(cb.closest('.ks-red-master-box')) ||
+                    (parent.closest('div, section') && parent.closest('div, section').textContent.includes('Delete Order (Super Admin Master)'));
+
+                track.classList.add('ks-restored-switch');
+                if (isRed) track.classList.add('ks-sw-red');
+                track.classList.toggle('ks-sw-on', cb.checked);
+
+                if (!track.querySelector('.ks-restored-knob')) {
+                    track.innerHTML = '<span class="ks-restored-knob"></span>';
+                }
+
+                if (!cb.dataset.ksV5Bound) {
+                    cb.dataset.ksV5Bound = 'true';
+                    cb.addEventListener('change', () => {
+                        track.classList.toggle('ks-sw-on', cb.checked);
+                        if (isRed) {
+                            localStorage.setItem('ks_super_admin_delete_order_enabled', cb.checked ? 'true' : 'false');
+                        }
+                    });
+                }
+            }
+        });
+
+        // 3. Ensure ALLOWED APP FEATURES header has the crisp Box + Arrow button
+        document.querySelectorAll('div, p, span, h3, h4, label').forEach(el => {
+            const txt = Array.from(el.childNodes)
+                .filter(n => n.nodeType === Node.TEXT_NODE)
+                .map(n => n.textContent.trim())
+                .join(' ')
+                .toUpperCase();
+            if (!txt.startsWith('ALLOWED APP FEATURES')) return;
+
+            el.classList.add('ks-acc-header');
+            if (!el.querySelector('.ks-acc-arrow, .ks-features-arrow')) {
+                const arrow = document.createElement('span');
+                arrow.className = 'ks-acc-arrow';
+                arrow.innerHTML = '&#10095;';
+                el.appendChild(arrow);
+            }
+        });
+    }
+
+    restoreSwitchesAndAccordionV5();
+    setInterval(restoreSwitchesAndAccordionV5, 250);
+})();
     </script>
 </body>
 </html>
