@@ -17088,6 +17088,94 @@ window.saveKSPrinterOnlyForm = function(e) {
     lockRealKSMonogramIcon();
     setTimeout(lockRealKSMonogramIcon, 500);
 })();
+(function() {
+    // Native iOS-style Swipe Left/Right to Dismiss for Top Toast Notifications
+    function enableSwipeToDismissToasts() {
+        const swipeState = new WeakMap();
+
+        function attachSwipe(el) {
+            if (!el || el.dataset.ksSwipeBound) return;
+            el.dataset.ksSwipeBound = 'true';
+            el.style.touchAction = 'pan-y';
+            el.style.cursor = 'grab';
+
+            el.addEventListener('touchstart', function(e) {
+                if (!e.touches || !e.touches.length) return;
+                swipeState.set(el, {
+                    startX: e.touches[0].clientX,
+                    startY: e.touches[0].clientY,
+                    deltaX: 0,
+                    dragging: false
+                });
+                el.style.transition = 'none';
+            }, { passive: true });
+
+            el.addEventListener('touchmove', function(e) {
+                const st = swipeState.get(el);
+                if (!st || !e.touches || !e.touches.length) return;
+                const dx = e.touches[0].clientX - st.startX;
+                const dy = e.touches[0].clientY - st.startY;
+                if (!st.dragging && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
+                    st.dragging = true;
+                }
+                if (st.dragging) {
+                    st.deltaX = dx;
+                    const opacity = Math.max(0.15, 1 - Math.abs(dx) / 180);
+                    el.style.transform = `translateX(${dx}px)`;
+                    el.style.opacity = opacity;
+                }
+            }, { passive: true });
+
+            function finishSwipe() {
+                const st = swipeState.get(el);
+                if (!st) return;
+                if (st.dragging && Math.abs(st.deltaX) > 65) {
+                    const dir = st.deltaX > 0 ? '120%' : '-120%';
+                    el.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease';
+                    el.style.transform = `translateX(${dir})`;
+                    el.style.opacity = '0';
+                    setTimeout(() => {
+                        el.style.display = 'none';
+                        if (el.parentNode && el.dataset.dynamicToast === 'true') {
+                            el.remove();
+                        }
+                    }, 220);
+                } else if (st.dragging) {
+                    el.style.transition = 'transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease';
+                    el.style.transform = 'translateX(0)';
+                    el.style.opacity = '1';
+                }
+                swipeState.delete(el);
+            }
+
+            el.addEventListener('touchend', finishSwipe, { passive: true });
+            el.addEventListener('touchcancel', finishSwipe, { passive: true });
+        }
+
+        function scanAndBindToasts() {
+            const candidates = document.querySelectorAll(
+                '[id*="toast" i], [id*="notification" i], [id*="banner" i], [class*="toast" i], [role="alert"], [role="status"]'
+            );
+            candidates.forEach(el => {
+                const rect = el.getBoundingClientRect();
+                const style = window.getComputedStyle(el);
+                if ((style.position === 'fixed' || style.position === 'sticky') && rect.top < 180 && rect.height > 20 && rect.height < 160) {
+                    attachSwipe(el);
+                }
+            });
+        }
+
+        scanAndBindToasts();
+        const observer = new MutationObserver(scanAndBindToasts);
+        observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', enableSwipeToDismissToasts);
+    } else {
+        enableSwipeToDismissToasts();
+    }
+})();
     </script>
 </body>
 </html>
