@@ -18055,6 +18055,210 @@ window.saveKSPrinterOnlyForm = function(e) {
     const obs = new MutationObserver(restoreAdminPanelExactUI);
     obs.observe(document.body, { childList: true, subtree: true });
 })();
+(function() {
+    ['ksAdminPanelExactRestoreStyle', 'ksAllowedFeaturesToggleStyle'].forEach(id => {
+        const old = document.getElementById(id);
+        if (old) old.remove();
+    });
+
+    if (!document.getElementById('ksExactOriginalControlsStyle')) {
+        const style = document.createElement('style');
+        style.id = 'ksExactOriginalControlsStyle';
+        style.textContent = `
+            .ks-features-header-toggle {
+                display: flex !important;
+                align-items: center !important;
+                justify-content: space-between !important;
+                cursor: pointer !important;
+                padding: 9px 12px !important;
+                border-radius: 10px !important;
+                background: #f8fafc !important;
+                border: 1px solid #e2e8f0 !important;
+                user-select: none !important;
+                -webkit-user-select: none !important;
+                margin-bottom: 8px !important;
+            }
+            .ks-features-arrow {
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                width: 24px !important;
+                height: 24px !important;
+                border-radius: 6px !important;
+                background: #ffffff !important;
+                border: 1px solid #cbd5e1 !important;
+                color: #1e293b !important;
+                font-size: 13px !important;
+                font-weight: 700 !important;
+                transition: transform 0.22s ease !important;
+            }
+            .ks-features-header-toggle[data-expanded="true"] .ks-features-arrow {
+                transform: rotate(90deg) !important;
+                background: #eff6ff !important;
+                color: #0284c7 !important;
+                border-color: #7dd3fc !important;
+            }
+            .ks-pill-track {
+                position: relative !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                width: 46px !important;
+                height: 26px !important;
+                border-radius: 9999px !important;
+                background-color: #cbd5e1 !important;
+                transition: background-color 0.22s ease !important;
+                flex-shrink: 0 !important;
+                cursor: pointer !important;
+                box-shadow: inset 0 1px 2px rgba(0,0,0,0.08) !important;
+            }
+            .ks-pill-track.is-on {
+                background-color: #0ea5e9 !important;
+            }
+            .ks-pill-track.is-red.is-on {
+                background-color: #ef4444 !important;
+            }
+            .ks-pill-knob {
+                position: absolute !important;
+                top: 3px !important;
+                left: 3px !important;
+                width: 20px !important;
+                height: 20px !important;
+                border-radius: 9999px !important;
+                background-color: #ffffff !important;
+                box-shadow: 0 1px 3px rgba(0,0,0,0.25) !important;
+                transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
+                pointer-events: none !important;
+            }
+            .ks-pill-track.is-on .ks-pill-knob {
+                transform: translateX(20px) !important;
+            }
+            .ks-delete-order-master-card {
+                background: #fff5f5 !important;
+                border: 1.5px solid #fecaca !important;
+            }
+        `;
+        document.head.appendChild(style);
+    }
+
+    function syncAllAdminControls() {
+        document.querySelectorAll('div, section').forEach(box => {
+            const txt = box.textContent || '';
+            if (txt.includes('Super Admin Security & PIN Settings') && txt.includes('ADMIN USERNAME')) {
+                const candidates = Array.from(box.querySelectorAll('button, div')).filter(el => {
+                    const r = el.getBoundingClientRect();
+                    return r.width >= 55 && r.width <= 150 && r.height >= 26 && r.height <= 52 && !el.querySelector('input');
+                });
+                candidates.forEach(btn => {
+                    const cleanTxt = btn.textContent.trim();
+                    if (cleanTxt === '' || cleanTxt.toLowerCase().includes('lock')) {
+                        btn.style.cssText = 'display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:5px !important;padding:6px 12px !important;border-radius:10px !important;background:#fefce8 !important;border:1.5px solid #facc15 !important;color:#854d0e !important;font-weight:700 !important;font-size:12px !important;cursor:pointer !important;opacity:1 !important;visibility:visible !important;';
+                        if (!btn.innerHTML.includes('Lock PIN')) {
+                            btn.innerHTML = '<span>🔒</span><span>Lock PIN</span>';
+                        }
+                        if (!btn.dataset.ksPinClickBound) {
+                            btn.dataset.ksPinClickBound = 'true';
+                            btn.addEventListener('click', function() {
+                                if (typeof window.lockAdminPanel === 'function') window.lockAdminPanel();
+                                else if (typeof window.lockSuperAdmin === 'function') window.lockSuperAdmin();
+                            });
+                        }
+                    }
+                });
+            }
+        });
+
+        document.querySelectorAll('div, section').forEach(card => {
+            const hasHeading = Array.from(card.querySelectorAll('h3, h4, div, p, span')).some(
+                el => el.textContent.trim() === 'Delete Order (Super Admin Master)'
+            );
+            const cb = card.querySelector('input[type="checkbox"]');
+            if (hasHeading && cb && card.getBoundingClientRect().height < 220) {
+                card.classList.add('ks-delete-order-master-card');
+                const saved = localStorage.getItem('ks_super_admin_delete_order_enabled');
+                if ((saved === null || saved === 'true') && !cb.checked && !card.dataset.ksInitDone) {
+                    card.dataset.ksInitDone = 'true';
+                    cb.checked = true;
+                    cb.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                if (!cb.dataset.ksRedMasterBound) {
+                    cb.dataset.ksRedMasterBound = 'true';
+                    cb.addEventListener('change', () => {
+                        localStorage.setItem('ks_super_admin_delete_order_enabled', cb.checked ? 'true' : 'false');
+                        syncAllAdminControls();
+                    });
+                }
+            }
+        });
+
+        document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+            const labelOrParent = cb.closest('label') || cb.parentElement;
+            if (!labelOrParent) return;
+            let track = cb.nextElementSibling;
+            if (!track || track.tagName === 'INPUT') {
+                track = Array.from(labelOrParent.children).find(ch => ch !== cb && (ch.tagName === 'DIV' || ch.tagName === 'SPAN'));
+            }
+            if (!track) return;
+            const trRect = track.getBoundingClientRect();
+            if (trRect.width >= 34 && trRect.width <= 64 && trRect.height >= 18 && trRect.height <= 34) {
+                track.classList.add('ks-pill-track');
+                if (cb.closest('.ks-delete-order-master-card')) {
+                    track.classList.add('is-red');
+                }
+                track.classList.toggle('is-on', cb.checked);
+                if (!track.querySelector('.ks-pill-knob')) {
+                    track.innerHTML = '<span class="ks-pill-knob"></span>';
+                }
+                if (!cb.dataset.ksPillSynced) {
+                    cb.dataset.ksPillSynced = 'true';
+                    cb.addEventListener('change', () => {
+                        track.classList.toggle('is-on', cb.checked);
+                    });
+                }
+            }
+        });
+
+        document.querySelectorAll('div, p, span, h3, h4, label').forEach(el => {
+            if (el.dataset.ksFeaturesAccordionBound) return;
+            const directText = Array.from(el.childNodes)
+                .filter(n => n.nodeType === Node.TEXT_NODE)
+                .map(n => n.textContent.trim())
+                .join(' ')
+                .toUpperCase();
+            if (!directText.startsWith('ALLOWED APP FEATURES')) return;
+            let listBox = el.nextElementSibling || (el.parentElement && el.parentElement.nextElementSibling);
+            if (!listBox) return;
+            el.dataset.ksFeaturesAccordionBound = 'true';
+            el.classList.add('ks-features-header-toggle');
+            if (!el.querySelector('.ks-features-arrow')) {
+                const arrow = document.createElement('span');
+                arrow.className = 'ks-features-arrow';
+                arrow.innerHTML = '&#10095;';
+                el.appendChild(arrow);
+            }
+            const storeCard = el.closest('[data-store-id], .store-card') || el.parentElement;
+            const key = 'ks_feat_open_' + (storeCard ? (storeCard.textContent || '').slice(0, 40).replace(/\s+/g, '_') : 'default');
+            const isOpen = sessionStorage.getItem(key) === 'true';
+            el.dataset.expanded = isOpen ? 'true' : 'false';
+            listBox.style.display = isOpen ? '' : 'none';
+            el.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const next = el.dataset.expanded !== 'true';
+                el.dataset.expanded = next ? 'true' : 'false';
+                listBox.style.display = next ? '' : 'none';
+                sessionStorage.setItem(key, next ? 'true' : 'false');
+            });
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', syncAllAdminControls);
+    } else {
+        syncAllAdminControls();
+    }
+
+    const obs = new MutationObserver(syncAllAdminControls);
+    obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['checked', 'class', 'style'] });
+})();
     </script>
 </body>
 </html>
