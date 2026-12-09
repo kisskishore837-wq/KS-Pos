@@ -18637,6 +18637,136 @@ window.saveKSPrinterOnlyForm = function(e) {
     permanentFixLoop();
     setInterval(permanentFixLoop, 400);
 })();
+(function() {
+    // 1. Remove ALL previously injected conflicting styles
+    ['ksAdminPanelExactRestoreStyle', 'ksAllowedFeaturesToggleStyle', 'ksExactOriginalControlsStyle', 'ksMasterAdminFixV3', 'ksFinalPermanentAdminFix'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.remove();
+    });
+
+    // 2. Clean CSS that ONLY fixes visibility and colors without breaking native Tailwind switches
+    const cleanStyle = document.createElement('style');
+    cleanStyle.id = 'ksCleanNativeRestoreV4';
+    cleanStyle.textContent = `
+        /* Remove our custom pseudo-element white circle that covered the switches */
+        .ks-pill-track::after, .ks-switch-pill::after, [data-ks-toggle-pill]::after,
+        .ks-pill-track::before, .ks-switch-pill::before, [data-ks-toggle-pill]::before {
+            content: none !important;
+            display: none !important;
+        }
+        .ks-pill-knob { display: none !important; }
+
+        /* Force native Tailwind peer-checked toggle tracks to show vivid Blue & Red */
+        input[type="checkbox"]:checked + div,
+        input[type="checkbox"]:checked + span {
+            background-color: #0ea5e9 !important;
+            border-color: #0284c7 !important;
+            opacity: 1 !important;
+        }
+        input[type="checkbox"]:not(:checked) + div,
+        input[type="checkbox"]:not(:checked) + span {
+            background-color: #cbd5e1 !important;
+            border-color: #94a3b8 !important;
+            opacity: 1 !important;
+        }
+
+        /* Ensure the white knob inside native Tailwind toggle stays crisp white */
+        input[type="checkbox"] + div > div,
+        input[type="checkbox"] + div > span,
+        input[type="checkbox"] + span > span {
+            background-color: #ffffff !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+        }
+
+        /* Delete Order (Super Admin Master) Light Reddish Card & Red Switch */
+        .ks-red-master-box {
+            background-color: #fff5f5 !important;
+            border: 1.5px solid #fecaca !important;
+        }
+        .ks-red-master-box input[type="checkbox"]:checked + div,
+        .ks-red-master-box input[type="checkbox"]:checked + span {
+            background-color: #ef4444 !important;
+            border-color: #dc2626 !important;
+        }
+
+        /* Lock PIN Button */
+        .ks-lock-pin-restored {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 6px !important;
+            padding: 7px 14px !important;
+            border-radius: 10px !important;
+            background-color: #fefce8 !important;
+            border: 1.5px solid #facc15 !important;
+            color: #854d0e !important;
+            font-weight: 700 !important;
+            font-size: 12px !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            cursor: pointer !important;
+        }
+    `;
+    document.head.appendChild(cleanStyle);
+
+    function cleanRestoreLoop() {
+        // 1. Strip broken custom classes/attributes added by older loops so native Tailwind classes work again!
+        document.querySelectorAll('.ks-pill-track, .ks-switch-pill, [data-ks-toggle-pill]').forEach(el => {
+            el.classList.remove('ks-pill-track', 'ks-switch-pill', 'is-on', 'ks-on', 'is-red', 'ks-red');
+            el.removeAttribute('data-ks-toggle-pill');
+            el.removeAttribute('data-checked');
+            el.removeAttribute('data-red');
+            el.style.removeProperty('background');
+            el.style.removeProperty('background-color');
+            el.style.removeProperty('width');
+            el.style.removeProperty('height');
+        });
+
+        // 2. Restore Lock PIN button in Super Admin Security & PIN Settings
+        document.querySelectorAll('div, section').forEach(card => {
+            if (!card.textContent.includes('Super Admin Security & PIN Settings')) return;
+            card.querySelectorAll('button, div').forEach(el => {
+                const r = el.getBoundingClientRect();
+                const txt = el.textContent.trim();
+                if (r.width >= 50 && r.width <= 160 && r.height >= 24 && r.height <= 56 && !el.querySelector('input')) {
+                    if (txt === '' || txt.toLowerCase().includes('lock')) {
+                        el.classList.add('ks-lock-pin-restored');
+                        if (!el.innerHTML.includes('Lock PIN')) {
+                            el.innerHTML = '<span>🔒</span><span>Lock PIN</span>';
+                        }
+                    }
+                }
+            });
+        });
+
+        // 3. Restore Light Reddish Delete Order (Super Admin Master) Card & Default ON
+        document.querySelectorAll('div, section').forEach(card => {
+            const hasTitle = Array.from(card.querySelectorAll('h3, h4, div, p, span')).some(
+                el => el.textContent.trim() === 'Delete Order (Super Admin Master)'
+            );
+            const cb = card.querySelector('input[type="checkbox"]');
+            if (hasTitle && cb && card.getBoundingClientRect().height < 230) {
+                card.classList.add('ks-red-master-box');
+                const pref = localStorage.getItem('ks_super_admin_delete_order_enabled');
+                if ((pref === null || pref === 'true') && !cb.checked && !card.dataset.ksV4Init) {
+                    card.dataset.ksV4Init = 'true';
+                    cb.checked = true;
+                    cb.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                if (!cb.dataset.ksV4Bound) {
+                    cb.dataset.ksV4Bound = 'true';
+                    cb.addEventListener('change', () => {
+                        localStorage.setItem('ks_super_admin_delete_order_enabled', cb.checked ? 'true' : 'false');
+                    });
+                }
+            }
+        });
+    }
+
+    cleanRestoreLoop();
+    setInterval(cleanRestoreLoop, 300);
+})();
     </script>
 </body>
 </html>
