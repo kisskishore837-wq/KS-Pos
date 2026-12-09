@@ -19020,6 +19020,154 @@ window.saveKSPrinterOnlyForm = function(e) {
     }
     new MutationObserver(initAllowedFeaturesArrowOnly).observe(document.body, { childList: true, subtree: true });
 })();
+(function() {
+    // 1. Clean up ALL old broken styles & duplicate arrow boxes
+    ['ksAdminPanelExactRestoreStyle', 'ksAllowedFeaturesToggleStyle', 'ksExactOriginalControlsStyle',
+     'ksMasterAdminFixV3', 'ksFinalPermanentAdminFix', 'ksCleanNativeRestoreV4', 'ksFinalToggleAndArrowV5'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.remove();
+    });
+
+    // 2. Clean CSS: Restores exact 1st-image Blue/Red Toggle Switches + Simple Single Arrow (No Box)
+    const exactStyle = document.createElement('style');
+    exactStyle.id = 'ksExactFinalCleanStyle';
+    exactStyle.textContent = `
+        /* Remove any leftover custom pseudo-knobs or broken classes */
+        .ks-pill-track::after, .ks-switch-pill::after, [data-ks-toggle-pill]::after {
+            content: none !important;
+            display: none !important;
+        }
+        .ks-pill-knob, .ks-restored-knob, .ks-acc-arrow, .ks-features-arrow {
+            display: none !important;
+        }
+
+        /* Exact 1st-Photo Toggle Switch Look: Light White-Slate when OFF, Vivid Sky-Blue when ON */
+        input[type="checkbox"]:not(:checked) + div,
+        input[type="checkbox"]:not(:checked) + span {
+            background-color: #e2e8f0 !important;
+            border: 1px solid #cbd5e1 !important;
+            opacity: 1 !important;
+        }
+        input[type="checkbox"]:checked + div,
+        input[type="checkbox"]:checked + span {
+            background-color: #0ea5e9 !important;
+            border: 1px solid #0284c7 !important;
+            opacity: 1 !important;
+        }
+        /* Delete Order Master Card: Light Reddish Background + Red Switch when ON */
+        .ks-red-master-box {
+            background-color: #fff1f2 !important;
+            border: 1.5px solid #fda4af !important;
+        }
+        .ks-red-master-box input[type="checkbox"]:checked + div,
+        .ks-red-master-box input[type="checkbox"]:checked + span {
+            background-color: #ef4444 !important;
+            border: 1px solid #dc2626 !important;
+        }
+
+        /* Simple, clean single arrow next to ALLOWED APP FEATURES: (No extra button box) */
+        .ks-simple-arrow {
+            display: inline-block !important;
+            margin-left: 8px !important;
+            font-size: 13px !important;
+            font-weight: 800 !important;
+            color: #475569 !important;
+            transition: transform 0.2s ease !important;
+            vertical-align: middle !important;
+        }
+        .ks-simple-arrow.is-open {
+            transform: rotate(90deg) !important;
+            color: #0284c7 !important;
+        }
+    `;
+    document.head.appendChild(exactStyle);
+
+    // Track open/closed state per store card so toggling a feature NEVER auto-closes the list!
+    const openStoresState = {};
+
+    function applyCleanFinalUI() {
+        // A. Strip old broken classes from switches so native 1st-photo toggles show cleanly
+        document.querySelectorAll('.ks-pill-track, .ks-switch-pill, .ks-restored-switch, [data-ks-toggle-pill]').forEach(el => {
+            el.classList.remove('ks-pill-track', 'ks-switch-pill', 'ks-restored-switch', 'is-on', 'ks-on', 'ks-sw-on', 'is-red', 'ks-red', 'ks-sw-red');
+            el.removeAttribute('data-ks-toggle-pill');
+            el.style.removeProperty('background');
+            el.style.removeProperty('background-color');
+            el.style.removeProperty('width');
+            el.style.removeProperty('height');
+        });
+
+        // B. Ensure Delete Order (Super Admin Master) card is light reddish & default ON
+        document.querySelectorAll('div, section').forEach(card => {
+            const hasTitle = Array.from(card.querySelectorAll('h3, h4, div, p, span')).some(
+                el => el.textContent.trim() === 'Delete Order (Super Admin Master)'
+            );
+            const cb = card.querySelector('input[type="checkbox"]');
+            if (hasTitle && cb && card.getBoundingClientRect().height < 230) {
+                card.classList.add('ks-red-master-box');
+                const pref = localStorage.getItem('ks_super_admin_delete_order_enabled');
+                if ((pref === null || pref === 'true') && !cb.checked && !card.dataset.ksDelInit) {
+                    card.dataset.ksDelInit = 'true';
+                    cb.checked = true;
+                    cb.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                if (!cb.dataset.ksDelSave) {
+                    cb.dataset.ksDelSave = 'true';
+                    cb.addEventListener('change', () => {
+                        localStorage.setItem('ks_super_admin_delete_order_enabled', cb.checked ? 'true' : 'false');
+                    });
+                }
+            }
+        });
+
+        // C. Single Simple Arrow on ALLOWED APP FEATURES: (Remembers open state when toggling features!)
+        document.querySelectorAll('div, p, span, h3, h4, label').forEach((el, idx) => {
+            const directText = Array.from(el.childNodes)
+                .filter(n => n.nodeType === Node.TEXT_NODE)
+                .map(n => n.textContent.trim())
+                .join(' ')
+                .toUpperCase();
+
+            if (!directText.startsWith('ALLOWED APP FEATURES')) return;
+
+            const listContainer = el.nextElementSibling || (el.parentElement && el.parentElement.nextElementSibling);
+            if (!listContainer) return;
+
+            // Remove old duplicate arrow boxes if present
+            el.classList.remove('ks-acc-header', 'ks-features-header-toggle');
+            el.style.cssText = 'display:inline-flex;align-items:center;cursor:pointer;user-select:none;padding:4px 0;margin-bottom:8px;';
+
+            // Identify this store uniquely by store name text in parent card
+            const storeCard = el.closest('div[class*="border"], div[class*="rounded"]') || el.parentElement;
+            const storeId = (storeCard ? (storeCard.textContent || '').slice(0, 30).replace(/\s+/g, '_') : 'store_' + idx);
+
+            let arrow = el.querySelector('.ks-simple-arrow');
+            if (!arrow) {
+                arrow = document.createElement('span');
+                arrow.className = 'ks-simple-arrow';
+                arrow.textContent = '❯';
+                el.appendChild(arrow);
+            }
+
+            // Apply remembered open/closed state (Default: closed, stays OPEN while toggling features!)
+            const isOpen = Boolean(openStoresState[storeId]);
+            listContainer.style.display = isOpen ? '' : 'none';
+            arrow.classList.toggle('is-open', isOpen);
+
+            if (!el.dataset.ksSimpleArrowBound) {
+                el.dataset.ksSimpleArrowBound = 'true';
+                el.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    openStoresState[storeId] = !openStoresState[storeId];
+                    listContainer.style.display = openStoresState[storeId] ? '' : 'none';
+                    arrow.classList.toggle('is-open', openStoresState[storeId]);
+                });
+            }
+        });
+    }
+
+    applyCleanFinalUI();
+    new MutationObserver(applyCleanFinalUI).observe(document.body, { childList: true, subtree: true });
+})();
     </script>
 </body>
 </html>
