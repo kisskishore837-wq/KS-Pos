@@ -18933,6 +18933,50 @@ window.saveKSPrinterOnlyForm = function(e) {
     restoreSwitchesAndAccordionV5();
     setInterval(restoreSwitchesAndAccordionV5, 250);
 })();
+(function() {
+    // Fix ALL button/div-based toggle pills inside ALLOWED APP FEATURES & Delete Order
+    function fixButtonTogglePills() {
+        document.querySelectorAll('button, div, span, label').forEach(el => {
+            const r = el.getBoundingClientRect();
+            // Match exact pill dimensions (width ~38-64px, height ~20-34px) containing 1 round knob child
+            if (r.width >= 36 && r.width <= 66 && r.height >= 20 && r.height <= 34 && el.children.length === 1) {
+                const knob = el.firstElementChild;
+                const kr = knob.getBoundingClientRect();
+                if (kr.width >= 14 && kr.width <= 26 && Math.abs(kr.width - kr.height) <= 3) {
+                    const cls = (el.className || '').toString().toLowerCase();
+                    const knobCls = (knob.className || '').toString().toLowerCase();
+                    const isCheckedAttr = el.getAttribute('aria-checked') === 'true'
+                        || el.dataset.state === 'checked'
+                        || el.dataset.active === 'true'
+                        || cls.includes('bg-sky') || cls.includes('bg-blue') || cls.includes('bg-emerald') || cls.includes('bg-red') || cls.includes('active')
+                        || knobCls.includes('translate-x')
+                        || (kr.left - r.left) > (r.width * 0.35);
+
+                    const isRed = cls.includes('red') || (el.closest('.ks-red-master-box') !== null);
+
+                    // Force crisp pill track background & white knob
+                    el.style.setProperty('opacity', '1', 'important');
+                    el.style.setProperty('visibility', 'visible', 'important');
+                    el.style.setProperty('border-radius', '9999px', 'important');
+                    knob.style.setProperty('background-color', '#ffffff', 'important');
+                    knob.style.setProperty('opacity', '1', 'important');
+
+                    if (isCheckedAttr) {
+                        el.style.setProperty('background-color', isRed ? '#ef4444' : '#0ea5e9', 'important');
+                        el.style.setProperty('border-color', isRed ? '#dc2626' : '#0284c7', 'important');
+                    } else {
+                        el.style.setProperty('background-color', '#cbd5e1', 'important');
+                        el.style.setProperty('border-color', '#94a3b8', 'important');
+                    }
+                }
+            }
+        });
+    }
+
+    fixButtonTogglePills();
+    setInterval(fixButtonTogglePills, 250);
+    document.addEventListener('click', () => setTimeout(fixButtonTogglePills, 40), true);
+})();
     </script>
 </body>
 </html>
