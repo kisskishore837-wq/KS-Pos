@@ -17661,6 +17661,127 @@ window.saveKSPrinterOnlyForm = function(e) {
     const obs = new MutationObserver(scanNotificationCards);
     obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
 })();
+(function() {
+    // 1. Uniform Top Header Position Across ALL Sidebar Screens (Matches Sale Screen Exact Top)
+    if (!document.getElementById('ksUniformHeaderAndCartMenuStyle')) {
+        const style = document.createElement('style');
+        style.id = 'ksUniformHeaderAndCartMenuStyle';
+        style.textContent = `
+            /* Lock main top header (KS Logo + KS POS + Full-width underline) to exact top across all views */
+            header, #mainHeader, #appHeader, .app-header, [data-app-header] {
+                position: sticky !important;
+                top: 0 !important;
+                z-index: 60 !important;
+                margin-top: 0 !important;
+                padding-top: max(8px, env(safe-area-inset-top, 8px)) !important;
+                padding-bottom: 8px !important;
+                min-height: 54px !important;
+                background: #ffffff !important;
+                border-bottom: 1px solid #e2e8f0 !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
+            }
+
+            /* Ensure all sidebar screens/sections align directly under the top header without extra top gap */
+            main, #mainContent, .view-section, [data-view], [id$="View"], [id$="Screen"] {
+                margin-top: 0 !important;
+                padding-top: 8px !important;
+            }
+
+            /* Clean styling for the Red Three-Dots button moved above the header underline */
+            #ksHeaderRedDotsWrapper {
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                margin-left: auto !important;
+                padding-right: 4px !important;
+                z-index: 65 !important;
+            }
+            #ksHeaderRedDotsWrapper button {
+                background: rgba(239, 68, 68, 0.1) !important;
+                color: #ef4444 !important;
+                border: 1px solid rgba(239, 68, 68, 0.28) !important;
+                border-radius: 10px !important;
+                width: 34px !important;
+                height: 34px !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                cursor: pointer !important;
+                transition: transform 0.15s ease, background 0.15s ease !important;
+            }
+            #ksHeaderRedDotsWrapper button:active {
+                transform: scale(0.94) !important;
+                background: rgba(239, 68, 68, 0.18) !important;
+            }
+        `;
+        document.head.appendChild(style);
+    }
+
+    // 2. Align all screen headers identically & Move Cart Red Three-Dots above the header underline
+    function organizeHeaderAndCartMenu() {
+        const header = document.querySelector('header, #mainHeader, #appHeader, .app-header, [data-app-header]');
+        if (!header) return;
+
+        // Ensure header uses flex row so right-aligned red dots sit cleanly on the right above the underline
+        const headerStyle = window.getComputedStyle(header);
+        if (headerStyle.display !== 'flex') {
+            header.style.display = 'flex';
+            header.style.alignItems = 'center';
+            header.style.justifyContent = 'space-between';
+        }
+
+        // Remove any extra top padding on sub-screen headers so every sidebar page matches Sale Screen height
+        document.querySelectorAll('section > header, .screen-header, .page-header, [class*="header"]').forEach(subH => {
+            if (subH !== header && !header.contains(subH)) {
+                const rect = subH.getBoundingClientRect();
+                if (rect.top > 45 && rect.top < 140) {
+                    subH.style.marginTop = '0px';
+                    subH.style.paddingTop = '6px';
+                }
+            }
+        });
+
+        // Locate the Red Three-Dots button inside/above the Cart area & move it cleanly above the header underline
+        if (!document.getElementById('ksHeaderRedDotsWrapper')) {
+            const allButtons = Array.from(document.querySelectorAll('button'));
+            const redDotsBtn = allButtons.find(btn => {
+                if (header.contains(btn)) return false;
+                const cls = (btn.className || '').toString().toLowerCase();
+                const styleAttr = (btn.getAttribute('style') || '').toLowerCase();
+                const computedColor = window.getComputedStyle(btn).color;
+                const isRed = cls.includes('red') || cls.includes('danger') || cls.includes('rose')
+                    || styleAttr.includes('red') || styleAttr.includes('#ef4444') || styleAttr.includes('#dc2626')
+                    || computedColor.includes('239, 68, 68') || computedColor.includes('220, 38, 38') || computedColor.includes('255, 0, 0');
+
+                const txt = (btn.textContent || '').trim();
+                const hasDotsIcon = txt === '⋮' || txt === '•••' || txt === '...'
+                    || btn.querySelector('svg circle, svg path, [class*="dots"], [class*="ellipsis"], [class*="more"]');
+
+                // Check if it sits near the Cart section
+                const nearCart = btn.closest('[id*="cart" i], [class*="cart" i], [id*="bill" i], [class*="bill" i], aside');
+                return isRed && hasDotsIcon && nearCart;
+            });
+
+            if (redDotsBtn) {
+                const wrapper = document.createElement('div');
+                wrapper.id = 'ksHeaderRedDotsWrapper';
+                wrapper.title = 'Cart Options';
+                wrapper.appendChild(redDotsBtn);
+                header.appendChild(wrapper);
+            }
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', organizeHeaderAndCartMenu);
+    } else {
+        organizeHeaderAndCartMenu();
+    }
+
+    const obs = new MutationObserver(organizeHeaderAndCartMenu);
+    obs.observe(document.body, { childList: true, subtree: true });
+})();
     </script>
 </body>
 </html>
