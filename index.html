@@ -18977,6 +18977,49 @@ window.saveKSPrinterOnlyForm = function(e) {
     setInterval(fixButtonTogglePills, 250);
     document.addEventListener('click', () => setTimeout(fixButtonTogglePills, 40), true);
 })();
+(function() {
+    // Strictly ONLY adds a clean collapse/expand arrow to "ALLOWED APP FEATURES:" without touching ANY buttons, toggles, or logos
+    function initAllowedFeaturesArrowOnly() {
+        document.querySelectorAll('div, p, span, h3, h4, label').forEach(el => {
+            if (el.dataset.ksSafeArrowDone) return;
+            const directText = Array.from(el.childNodes)
+                .filter(n => n.nodeType === Node.TEXT_NODE)
+                .map(n => n.textContent.trim())
+                .join(' ')
+                .toUpperCase();
+
+            if (!directText.startsWith('ALLOWED APP FEATURES')) return;
+
+            const listContainer = el.nextElementSibling || (el.parentElement && el.parentElement.nextElementSibling);
+            if (!listContainer) return;
+
+            el.dataset.ksSafeArrowDone = 'true';
+            el.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:10px;background:#f8fafc;border:1px solid #cbd5e1;cursor:pointer;margin-bottom:8px;user-select:none;';
+
+            const arrow = document.createElement('span');
+            arrow.textContent = '❯';
+            arrow.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:6px;background:#ffffff;border:1px solid #cbd5e1;color:#0284c7;font-size:12px;font-weight:800;transition:transform 0.2s ease;';
+            el.appendChild(arrow);
+
+            listContainer.style.display = 'none';
+            let isOpen = false;
+
+            el.addEventListener('click', function(e) {
+                e.stopPropagation();
+                isOpen = !isOpen;
+                listContainer.style.display = isOpen ? '' : 'none';
+                arrow.style.transform = isOpen ? 'rotate(90deg)' : 'rotate(0deg)';
+            });
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initAllowedFeaturesArrowOnly);
+    } else {
+        initAllowedFeaturesArrowOnly();
+    }
+    new MutationObserver(initAllowedFeaturesArrowOnly).observe(document.body, { childList: true, subtree: true });
+})();
     </script>
 </body>
 </html>
