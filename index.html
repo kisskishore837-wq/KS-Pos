@@ -17176,6 +17176,259 @@ window.saveKSPrinterOnlyForm = function(e) {
         enableSwipeToDismissToasts();
     }
 })();
+(function() {
+    // 1. Inject Ultra-Clean & Smooth Horizontal Notification Card Styling
+    if (!document.getElementById('ksProToastStyles')) {
+        const styleEl = document.createElement('style');
+        styleEl.id = 'ksProToastStyles';
+        styleEl.textContent = `
+            [id*="toast" i], [class*="toast" i], [id*="notification" i]:not(button):not(input) {
+                border-radius: 16px !important;
+                box-shadow: 0 12px 32px -6px rgba(15, 23, 42, 0.22), 0 4px 12px -2px rgba(15, 23, 42, 0.12) !important;
+                backdrop-filter: blur(14px) !important;
+                -webkit-backdrop-filter: blur(14px) !important;
+                transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease, top 0.3s ease !important;
+                user-select: none !important;
+                -webkit-user-select: none !important;
+                cursor: grab !important;
+            }
+            [id*="toast" i]:active, [class*="toast" i]:active {
+                cursor: grabbing !important;
+            }
+        `;
+        document.head.appendChild(styleEl);
+    }
+
+    // 2. Restore any hidden toast elements & ensure Sale "Please add customer" warning always fires
+    function restoreAndEnhanceNotifications() {
+        const dragState = new WeakMap();
+
+        function resetElementTransform(el) {
+            if (!el) return;
+            el.style.transform = '';
+            el.style.opacity = '';
+            if (el.dataset.ksSwipedOut === 'true') {
+                delete el.dataset.ksSwipedOut;
+                if (el.style.display === 'none') {
+                    el.style.display = '';
+                }
+            }
+        }
+
+        function attachUniversalSwipe(el) {
+            if (!el || el.dataset.ksUniversalSwipe) return;
+            el.dataset.ksUniversalSwipe = 'true';
+            el.style.touchAction = 'pan-y';
+
+            function onStart(clientX, clientY) {
+                dragState.set(el, {
+                    startX: clientX,
+                    startY: clientY,
+                    deltaX: 0,
+                    dragging: false
+                });
+                el.style.transition = 'none';
+            }
+
+            function onMove(clientX, clientY) {
+                const st = dragState.get(el);
+                if (!st) return;
+                const dx = clientX - st.startX;
+                const dy = clientY - st.startY;
+                if (!st.dragging && Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) {
+                    st.dragging = true;
+                }
+                if (st.dragging) {
+                    st.deltaX = dx;
+                    const opacity = Math.max(0.12, 1 - Math.abs(dx) / 190);
+                    el.style.transform = `translateX(${dx}px)`;
+                    el.style.opacity = String(opacity);
+                }
+            }
+
+            function onEnd() {
+                const st = dragState.get(el);
+                if (!st) return;
+                if (st.dragging && Math.abs(st.deltaX) > 60) {
+                    const dir = st.deltaX > 0 ? '130%' : '-130%';
+                    el.style.transition = 'transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease';
+                    el.style.transform = `translateX(${dir})`;
+                    el.style.opacity = '0';
+                    el.dataset.ksSwipedOut = 'true';
+
+                    setTimeout(() => {
+                        // Hide via class removal if app uses classes, instead of permanent display:none lock
+                        el.classList.remove('show', 'active', 'visible', 'opacity-100', 'translate-y-0');
+                        if (el.dataset.dynamicToast === 'true' && el.parentNode) {
+                            el.remove();
+                        } else {
+                            // Reset transform quietly after hiding so next notification renders cleanly!
+                            el.style.visibility = 'hidden';
+                            setTimeout(() => {
+                                el.style.transform = '';
+                                el.style.opacity = '';
+                                el.style.visibility = '';
+                                delete el.dataset.ksSwipedOut;
+                            }, 180);
+                        }
+                    }, 240);
+                } else if (st.dragging) {
+                    el.style.transition = 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease';
+                    el.style.transform = 'translateX(0)';
+                    el.style.opacity = '1';
+                }
+                dragState.delete(el);
+            }
+
+            // Touch Events (Mobile / iPhone)
+            el.addEventListener('touchstart', e => {
+                if (e.touches && e.touches.length) onStart(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            el.addEventListener('touchmove', e => {
+                if (e.touches && e.touches.length) onMove(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            el.addEventListener('touchend', onEnd, { passive: true });
+            el.addEventListener('touchcancel', onEnd, { passive: true });
+
+            // Mouse Events (Desktop / Laptop)
+            el.addEventListener('mousedown', e => {
+                if (e.button !== 0) return;
+                onStart(e.clientX, e.clientY);
+                const handleMouseMove = ev => onMove(ev.clientX, ev.clientY);
+                const handleMouseUp = () => {
+                    window.removeEventListener('mousemove', handleMouseMove);
+                    window.removeEventListener('mouseup', handleMouseUp);
+                    onEnd();
+                };
+                window.addEventListener('mousemove', handleMouseMove);
+                window.addEventListener('mouseup', handleMouseUp);
+            });
+        }
+
+        // Fallback neat top toast banner if native showToast was suppressed
+        function showFallbackBanner(message, type = 'warning') {
+            let banner = document.getElementById('ksGlobalFallbackToast');
+            if (!banner) {
+                banner = document.createElement('div');
+                banner.id = 'ksGlobalFallbackToast';
+                banner.style.cssText = `
+                    position: fixed;
+                    top: max(16px, env(safe-area-inset-top, 16px));
+                    left: 50%;
+                    transform: translate(-50%, -140%);
+                    z-index: 999999;
+                    min-width: 280px;
+                    max-width: 92vw;
+                    padding: 13px 18px;
+                    border-radius: 16px;
+                    font-size: 14px;
+                    font-weight: 600;
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    opacity: 0;
+                    pointer-events: auto;
+                `;
+                document.body.appendChild(banner);
+                attachUniversalSwipe(banner);
+            }
+            const isWarn = type === 'warning' || type === 'error';
+            banner.style.background = isWarn ? 'rgba(254, 243, 199, 0.96)' : 'rgba(15, 23, 42, 0.94)';
+            banner.style.color = isWarn ? '#92400e' : '#ffffff';
+            banner.style.border = isWarn ? '1px solid rgba(245, 158, 11, 0.45)' : '1px solid rgba(255,255,255,0.12)';
+            banner.innerHTML = `<span style="font-size:17px;">${isWarn ? '⚠️' : '✅'}</span><span>${message}</span>`;
+
+            requestAnimationFrame(() => {
+                banner.style.transition = 'transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease';
+                banner.style.transform = 'translate(-50%, 0)';
+                banner.style.opacity = '1';
+            });
+
+            clearTimeout(banner._hideTimer);
+            banner._hideTimer = setTimeout(() => {
+                banner.style.transform = 'translate(-50%, -140%)';
+                banner.style.opacity = '0';
+            }, 3000);
+        }
+
+        // Wrap window.showToast if present so it NEVER stays stuck hidden
+        if (typeof window.showToast === 'function' && !window.showToast._ksWrapped) {
+            const origShowToast = window.showToast;
+            window.showToast = function(...args) {
+                document.querySelectorAll('[id*="toast" i], [class*="toast" i]').forEach(el => {
+                    if (el.style.display === 'none') el.style.display = '';
+                    el.style.visibility = '';
+                    el.style.opacity = '';
+                    el.style.transform = '';
+                });
+                return origShowToast.apply(this, args);
+            };
+            window.showToast._ksWrapped = true;
+        }
+
+        // Guard Sale Screen "Proceed" button if no customer is selected
+        document.addEventListener('click', function(e) {
+            const btn = e.target.closest('button');
+            if (!btn) return;
+            const txt = (btn.textContent || '').trim().toLowerCase();
+            if (txt.includes('proceed') && !txt.includes('proceed to pay')) {
+                const custDisplay = document.querySelector('#selectedCustomerName, #saleCustomerName, [data-selected-customer]');
+                const custInput = document.querySelector('#saleCustomerInput, #customerSearchInput');
+                const hasCustomer = (custDisplay && custDisplay.textContent.trim() && !custDisplay.textContent.toLowerCase().includes('select') && !custDisplay.textContent.toLowerCase().includes('add customer'))
+                    || (custInput && custInput.dataset.customerId);
+
+                // Check if any toast became visible within 80ms; if not, trigger warning cleanly
+                setTimeout(() => {
+                    const anyToastVisible = Array.from(document.querySelectorAll('[id*="toast" i], [class*="toast" i], [role="alert"]')).some(el => {
+                        const r = el.getBoundingClientRect();
+                        const s = window.getComputedStyle(el);
+                        return r.height > 10 && s.opacity !== '0' && s.display !== 'none' && s.visibility !== 'hidden';
+                    });
+                    if (!anyToastVisible && !hasCustomer) {
+                        if (typeof window.showToast === 'function') {
+                            window.showToast('Please add customer before proceeding!', 'warning');
+                        } else {
+                            showFallbackBanner('Please add customer before proceeding!', 'warning');
+                        }
+                    }
+                }, 90);
+            }
+        }, true);
+
+        function scanToasts() {
+            const candidates = document.querySelectorAll(
+                '[id*="toast" i], [id*="notification" i], [id*="banner" i], [class*="toast" i], [role="alert"], [role="status"]'
+            );
+            candidates.forEach(el => {
+                // Immediately un-lock display:none if the app just updated its text!
+                if (el.style.display === 'none' && !el.dataset.ksSwipedOut) {
+                    el.style.display = '';
+                }
+                const rect = el.getBoundingClientRect();
+                const style = window.getComputedStyle(el);
+                if ((style.position === 'fixed' || style.position === 'sticky') && rect.top < 200 && rect.height > 16 && rect.height < 180) {
+                    attachUniversalSwipe(el);
+                }
+            });
+        }
+
+        scanToasts();
+        const observer = new MutationObserver(scanToasts);
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true,
+            characterData: true,
+            attributes: true,
+            attributeFilter: ['class', 'style']
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', restoreAndEnhanceNotifications);
+    } else {
+        restoreAndEnhanceNotifications();
+    }
+})();
     </script>
 </body>
 </html>
