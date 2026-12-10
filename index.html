@@ -19014,5 +19014,219 @@ window.saveKSPrinterOnlyForm = function(e) {
   });
 })();
 </script>
-<!-- ... existing code ... -->
+<!-- KSPOS Final Working Receipt Settings Toggle (Default OFF, Reliable ON+Save+See Store) -->
+<script>
+(function () {
+  const WORKING_KEY = 'kspos_receipt_enabled_stores_v3';
+
+  function getEnabledStoresMap() {
+    try { return JSON.parse(localStorage.getItem(WORKING_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+
+  function setEnabledStoresMap(map) {
+    try { localStorage.setItem(WORKING_KEY, JSON.stringify(map || {})); } catch (e) {}
+  }
+
+  // 1. Add 'Receipt Settings' to STORE_PERMISSION_FEATURES once without stripping user clicks
+  if (typeof STORE_PERMISSION_FEATURES !== 'undefined' && Array.isArray(STORE_PERMISSION_FEATURES)) {
+    if (!STORE_PERMISSION_FEATURES.includes('Receipt Settings')) {
+      STORE_PERMISSION_FEATURES.push('Receipt Settings');
+    }
+  }
+
+  // 2. Sync rentedStoresList ONLY once on load from saved map (Default OFF unless explicitly saved true)
+  let initialListSynced = false;
+  function syncStoresListOnce() {
+    if (initialListSynced) return;
+    if (typeof rentedStoresList === 'undefined' || !Array.isArray(rentedStoresList) || rentedStoresList.length === 0) return;
+    const map = getEnabledStoresMap();
+    rentedStoresList.forEach(st => {
+      const sid = String(st.id || st.store_id || '').trim();
+      const sname = String(st.store_name || st.storeName || st.name || '').trim().toLowerCase();
+      const arr = st.allowedFeatures || st.allowed_features;
+      if (Array.isArray(arr)) {
+        const isAllowed = map[sid] === true || (sname && map[sname] === true);
+        const idx = arr.indexOf('Receipt Settings');
+        if (isAllowed && idx === -1) arr.push('Receipt Settings');
+        if (!isAllowed && idx !== -1) arr.splice(idx, 1);
+      }
+    });
+    initialListSynced = true;
+  }
+
+  // 3. Track exact Store ID & Name when clicking "See Store"
+  function wrapOpenStoreAppFinal() {
+    if (typeof window.openStoreApp === 'function' && !window.openStoreApp.__ksposV3Hooked) {
+      const orig = window.openStoreApp;
+      window.openStoreApp = function (arg) {
+        let sid = '';
+        let sname = '';
+        if (arg && typeof arg === 'object') {
+          sid = String(arg.id || arg.store_id || '').trim();
+          sname = String(arg.store_name || arg.storeName || arg.name || '').trim().toLowerCase();
+        } else if (arg !== undefined && arg !== null) {
+          const val = String(arg).trim();
+          sid = val;
+          if (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) {
+            const st = rentedStoresList.find((s, i) => String(s.id || s.store_id) === val || String(i) === val);
+            if (st) {
+              sid = String(st.id || st.store_id || val).trim();
+              sname = String(st.store_name || st.storeName || st.name || '').trim().toLowerCase();
+            }
+          }
+        }
+        if (sid) sessionStorage.setItem('kspos_v3_live_id', sid);
+        if (sname) sessionStorage.setItem('kspos_v3_live_name', sname);
+        return orig.apply(this, arguments);
+      };
+      window.openStoreApp.__ksposV3Hooked = true;
+    }
+  }
+
+  // 4. Save current toggle states from rentedStoresList + DOM when Admin clicks "Save"
+  async function saveReceiptTogglesV3() {
+    try {
+      const map = getEnabledStoresMap();
+      if (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) {
+        rentedStoresList.forEach(st => {
+          const sid = String(st.id || st.store_id || '').trim();
+          const sname = String(st.store_name || st.storeName || st.name || '').trim().toLowerCase();
+          const arr = st.allowedFeatures || st.allowed_features || [];
+          const hasFeature = Array.isArray(arr) && arr.includes('Receipt Settings');
+          if (sid) map[sid] = hasFeature;
+          if (sname) map[sname] = hasFeature;
+        });
+      }
+      setEnabledStoresMap(map);
+
+      const client = typeof getSupabaseClient === 'function' ? getSupabaseClient() : null;
+      if (client) {
+        await client.from('app_settings').upsert([
+          { setting_key: WORKING_KEY, setting_value: JSON.stringify(map) }
+        ], { onConflict: 'setting_key' });
+      }
+    } catch (e) {}
+  }
+
+  async function pullReceiptTogglesV3() {
+    try {
+      const client = typeof getSupabaseClient === 'function' ? getSupabaseClient() : null;
+      if (!client) return;
+      const { data } = await client
+        .from('app_settings')
+        .select('setting_value')
+        .eq('setting_key', WORKING_KEY)
+        .maybeSingle();
+      if (data && data.setting_value) {
+        const remote = JSON.parse(data.setting_value) || {};
+        setEnabledStoresMap(remote);
+        initialListSynced = false;
+        syncStoresListOnce();
+      }
+    } catch (e) {}
+  }
+
+  // 5. Evaluate and update html.kspos-hide-receipt accurately
+  function evaluateReceiptVisibilityV3() {
+    syncStoresListOnce();
+    wrapOpenStoreAppFinal();
+
+    const bodyTxt = document.body ? document.body.innerText : '';
+    const isLive = bodyTxt.includes('LIVE CO-BROWSING') || bodyTxt.includes('Back to Admin');
+
+    let isRestricted = isLive;
+    let activeId = '';
+    let activeName = '';
+
+    if (isLive) {
+      activeId = sessionStorage.getItem('kspos_v3_live_id') || '';
+      activeName = sessionStorage.getItem('kspos_v3_live_name') || '';
+
+      // Also extract store name directly from Live Co-Browsing bar as fallback
+      document.querySelectorAll('div, span, p').forEach(el => {
+        const t = (el.textContent || '').trim();
+        if (t && t.length <= 50 && /\(liv/i.test(t)) {
+          activeName = t.replace(/\(liv.*$/i, '').replace(/\.{3}$/, '').trim().toLowerCase();
+        }
+      });
+    } else {
+      try {
+        const u = typeof currentUser !== 'undefined' && currentUser
+          ? currentUser
+          : JSON.parse(localStorage.getItem('kspos_current_user') || localStorage.getItem('currentUser') || 'null');
+        if (u && u.role !== 'admin' && u.role !== 'superadmin') {
+          isRestricted = true;
+          activeId = String(u.store_id || u.storeId || u.id || '').trim();
+          activeName = String(u.store_name || u.storeName || u.business_name || '').trim().toLowerCase();
+        }
+      } catch (e) {}
+    }
+
+    if (!isRestricted) {
+      document.documentElement.classList.remove('kspos-hide-receipt');
+      return;
+    }
+
+    const map = getEnabledStoresMap();
+    let allowed = false;
+
+    if (activeId && map[activeId] === true) allowed = true;
+    if (!allowed && activeName) {
+      if (map[activeName] === true) {
+        allowed = true;
+      } else {
+        Object.keys(map).forEach(k => {
+          if (map[k] === true && k.length >= 3 && (k.startsWith(activeName) || activeName.startsWith(k))) {
+            allowed = true;
+          }
+        });
+      }
+    }
+
+    // Also check rentedStoresList directly in case it's loaded in memory
+    if (!allowed && typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) {
+      const st = rentedStoresList.find(s => {
+        const sid = String(s.id || s.store_id || '').trim();
+        const sn = String(s.store_name || s.storeName || s.name || '').trim().toLowerCase();
+        return (activeId && sid === activeId) || (activeName && sn && (sn === activeName || sn.startsWith(activeName)));
+      });
+      if (st && Array.isArray(st.allowedFeatures || st.allowed_features)) {
+        if ((st.allowedFeatures || st.allowed_features).includes('Receipt Settings')) {
+          allowed = true;
+        }
+      }
+    }
+
+    if (allowed) {
+      document.documentElement.classList.remove('kspos-hide-receipt');
+    } else {
+      document.documentElement.classList.add('kspos-hide-receipt');
+    }
+  }
+
+  document.addEventListener('click', function (e) {
+    wrapOpenStoreAppFinal();
+    const btn = e.target.closest('button');
+    if (btn) {
+      const txt = (btn.textContent || '').trim().toLowerCase();
+      if (txt.includes('save') && !btn.closest('#editPlanFeaturesScreen')) {
+        setTimeout(saveReceiptTogglesV3, 120);
+      } else if (txt.includes('see store')) {
+        setTimeout(evaluateReceiptVisibilityV3, 80);
+        pullReceiptTogglesV3().then(evaluateReceiptVisibilityV3);
+      }
+    }
+    setTimeout(evaluateReceiptVisibilityV3, 100);
+  }, true);
+
+  wrapOpenStoreAppFinal();
+  evaluateReceiptVisibilityV3();
+  pullReceiptTogglesV3().then(evaluateReceiptVisibilityV3);
+  window.addEventListener('load', function () {
+    wrapOpenStoreAppFinal();
+    evaluateReceiptVisibilityV3();
+    pullReceiptTogglesV3().then(evaluateReceiptVisibilityV3);
+  });
+})();
+</script>
 </html>
