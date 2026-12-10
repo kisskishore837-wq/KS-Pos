@@ -18506,5 +18506,201 @@ window.saveKSPrinterOnlyForm = function(e) {
   });
 })();
 </script>
+<!-- ... existing code ... -->
+<!-- KSPOS Store-ID Linked Receipt Settings Control (Works for ANY Store Name) -->
+<script>
+(function () {
+  const PERM_KEY = 'kspos_receipt_permissions_v1';
+
+  // 1. Resolve exact Store ID from rentedStoresList / active user / Live Co-Browsing
+  function findStoreIdByNameOrContext(rawName) {
+    const clean = String(rawName || '')
+      .replace(/\(liv.*$/i, '')
+      .replace(/\.{3}$/, '')
+      .trim()
+      .toLowerCase();
+
+    if (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) {
+      const match = rentedStoresList.find(s => {
+        const sn = String(s.store_name || s.storeName || s.name || s.business_name || '').trim().toLowerCase();
+        const sid = String(s.id || s.store_id || '').trim().toLowerCase();
+        return (clean && (sn === clean || sn.startsWith(clean) || clean.startsWith(sn) || sid === clean));
+      });
+      if (match && (match.id || match.store_id)) {
+        return String(match.id || match.store_id).trim();
+      }
+    }
+    return clean;
+  }
+
+  // 2. Hook openStoreApp(storeId, ...) so Live Mode always knows the exact unique Store ID
+  function hookOpenStoreApp() {
+    if (typeof window.openStoreApp === 'function' && !window.openStoreApp.__ksposIdHooked) {
+      const origOpen = window.openStoreApp;
+      window.openStoreApp = function (storeId) {
+        if (storeId) {
+          window.__ksposExactLiveStoreId = String(storeId).trim();
+          sessionStorage.setItem('kspos_exact_live_store_id', window.__ksposExactLiveStoreId);
+        }
+        return origOpen.apply(this, arguments);
+      };
+      window.openStoreApp.__ksposIdHooked = true;
+    }
+  }
+
+  // 3. Map every rendered Store Card's "Receipt Settings" toggle to its exact Store ID
+  function bindStoreCardIds() {
+    if (typeof rentedStoresList === 'undefined' || !Array.isArray(rentedStoresList)) return;
+    const rows = document.querySelectorAll('.kspos-receipt-perm-row');
+    const map = JSON.parse(localStorage.getItem(PERM_KEY) || '{}') || {};
+
+    rows.forEach((row, index) => {
+      const cb = row.querySelector('.kspos-receipt-toggle');
+      if (!cb) return;
+
+      // Match via See Store button's onclick="openStoreApp('ID')" inside the same card
+      const card = row.closest('div[class*="rounded-2xl"], div[class*="rounded-xl"][class*="border"]') || row.parentElement?.parentElement;
+      let exactId = '';
+
+      if (card) {
+        const seeBtn = card.querySelector('button[onclick*="openStoreApp"]');
+        if (seeBtn) {
+          const m = (seeBtn.getAttribute('onclick') || '').match(/openStoreApp\(\s*['"]([^'"]+)['"]/);
+          if (m && m[1]) exactId = m[1].trim();
+        }
+      }
+      if (!exactId && rentedStoresList[index]) {
+        exactId = String(rentedStoresList[index].id || rentedStoresList[index].store_id || '').trim();
+      }
+
+      if (exactId) {
+        row.setAttribute('data-exact-store-id', exactId);
+        if (!row.__ksposIdSynced) {
+          cb.checked = map[exactId] === true;
+          row.__ksposIdSynced = true;
+        }
+      }
+    });
+  }
+
+  // 4. Save exact Store ID states to Supabase ONLY when Admin clicks "Save"
+  async function commitStoreIdPermissionsToCloud() {
+    try {
+      bindStoreCardIds();
+      const map = JSON.parse(localStorage.getItem(PERM_KEY) || '{}') || {};
+
+      document.querySelectorAll('.kspos-receipt-perm-row').forEach(row => {
+        const cb = row.querySelector('.kspos-receipt-toggle');
+        const exactId = row.getAttribute('data-exact-store-id');
+        if (cb && exactId) {
+          map[exactId] = cb.checked;
+        }
+      });
+
+      localStorage.setItem(PERM_KEY, JSON.stringify(map));
+
+      const client = typeof getSupabaseClient === 'function' ? getSupabaseClient() : null;
+      if (client) {
+        await client.from('app_settings').upsert([
+          { setting_key: PERM_KEY, setting_value: JSON.stringify(map) }
+        ], { onConflict: 'setting_key' });
+      }
+    } catch (e) {}
+  }
+
+  // 5. Pull latest permissions from Supabase on app load / refresh / See Store
+  async function syncStoreIdPermissionsFromCloud() {
+    try {
+      const client = typeof getSupabaseClient === 'function' ? getSupabaseClient() : null;
+      if (!client) return;
+      const { data } = await client
+        .from('app_settings')
+        .select('setting_value')
+        .eq('setting_key', PERM_KEY)
+        .maybeSingle();
+      if (data && data.setting_value) {
+        const remoteMap = JSON.parse(data.setting_value) || {};
+        localStorage.setItem(PERM_KEY, JSON.stringify(remoteMap));
+      }
+    } catch (e) {}
+  }
+
+  // 6. Enforce Receipt Settings visibility in Settings Menu Sidebar using exact Store ID
+  function enforceStoreIdReceiptMenu() {
+    const bodyText = document.body ? document.body.innerText : '';
+    const isLive = bodyText.includes('LIVE CO-BROWSING') || bodyText.includes('Back to Admin');
+
+    let activeStoreId = '';
+    let isRestrictedStore = false;
+
+    if (isLive) {
+      isRestrictedStore = true;
+      activeStoreId = window.__ksposExactLiveStoreId
+        || sessionStorage.getItem('kspos_exact_live_store_id')
+        || '';
+
+      if (!activeStoreId) {
+        document.querySelectorAll('div, span, p').forEach(el => {
+          const t = (el.textContent || '').trim();
+          if (t && t.length <= 50 && /\(liv/i.test(t)) {
+            activeStoreId = findStoreIdByNameOrContext(t);
+          }
+        });
+      }
+    } else {
+      try {
+        const u = typeof currentUser !== 'undefined' && currentUser
+          ? currentUser
+          : JSON.parse(localStorage.getItem('kspos_current_user') || localStorage.getItem('currentUser') || 'null');
+        if (u && u.role !== 'admin' && u.role !== 'superadmin') {
+          isRestrictedStore = true;
+          activeStoreId = String(u.store_id || u.storeId || u.id || '').trim()
+            || findStoreIdByNameOrContext(u.store_name || u.storeName || u.business_name);
+        }
+      } catch (e) {}
+    }
+
+    if (!isRestrictedStore) return;
+
+    const map = JSON.parse(localStorage.getItem(PERM_KEY) || '{}') || {};
+    const isAllowed = Boolean(activeStoreId && map[activeStoreId] === true);
+
+    document.querySelectorAll('button, a, div[role="button"], li').forEach(el => {
+      if (el.closest('.kspos-receipt-perm-row')) return;
+      const txt = (el.textContent || '').trim();
+      if (txt === 'Receipt Settings' || txt === 'Receipt' || txt === 'Receipt Customization') {
+        if (isAllowed) {
+          el.style.removeProperty('display');
+        } else {
+          el.style.setProperty('display', 'none', 'important');
+        }
+      }
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    hookOpenStoreApp();
+    const btn = e.target.closest('button');
+    if (btn) {
+      const txt = (btn.textContent || '').trim().toLowerCase();
+      if (txt.includes('save') && !btn.closest('#editPlanFeaturesScreen')) {
+        setTimeout(commitStoreIdPermissionsToCloud, 120);
+      } else if (txt.includes('see store')) {
+        syncStoreIdPermissionsFromCloud().then(enforceStoreIdReceiptMenu);
+      }
+    }
+    setTimeout(bindStoreCardIds, 150);
+    setTimeout(enforceStoreIdReceiptMenu, 120);
+  }, true);
+
+  hookOpenStoreApp();
+  setInterval(enforceStoreIdReceiptMenu, 300);
+  syncStoreIdPermissionsFromCloud().then(() => {
+    bindStoreCardIds();
+    enforceStoreIdReceiptMenu();
+  });
+})();
+</script>
+<!-- ... existing code ... -->
 </body>
 </html>
