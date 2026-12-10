@@ -18292,5 +18292,147 @@ window.saveKSPrinterOnlyForm = function(e) {
   });
 })();
 </script>
+<!-- ... existing code ... -->
+<!-- KSPOS Final Live Co-Browsing & Store Receipt Privacy + Sidebar Hide Fix -->
+<script>
+(function () {
+  const PERM_KEY = 'kspos_receipt_permissions_v1';
+
+  function getPermMap() {
+    try { return JSON.parse(localStorage.getItem(PERM_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+
+  // Detect if currently in Live Co-Browsing mode OR logged in as a Registered Store User
+  function detectActiveStoreContext() {
+    // 1. Check Live Co-Browsing footer bar ("LIVE CO-BROWSING ... Back to Admin")
+    const bodyText = document.body ? document.body.innerText : '';
+    const isLiveCoBrowsing = bodyText.includes('LIVE CO-BROWSING') || bodyText.includes('Back to Admin');
+
+    let storeId = window.__ksposLiveStoreId || '';
+    let storeName = window.__ksposLiveStoreName || '';
+
+    if (isLiveCoBrowsing && !storeName) {
+      // Extract active store name shown inside the Live Co-Browsing black bar
+      document.querySelectorAll('div, span, p').forEach(el => {
+        const t = (el.textContent || '').trim();
+        if (t.includes('LIVE CO-BROWSING') && el.closest('div[class*="fixed"], div[class*="bottom"]')) {
+          const bar = el.closest('div[class*="fixed"], div[class*="bottom"]');
+          if (bar) {
+            const texts = Array.from(bar.querySelectorAll('div, span'))
+              .map(n => (n.textContent || '').trim())
+              .filter(s => s && !/LIVE CO-BROWSING|FULL|CONTROL|ON|Sync Live|Back to Admin/i.test(s));
+            if (texts.length) storeName = texts[texts.length - 1].replace(/\.{3}$/, '').trim();
+          }
+        }
+      });
+    }
+
+    // 2. Check if logged in as a Store Owner / Staff (non-admin)
+    try {
+      const u = typeof currentUser !== 'undefined' && currentUser
+        ? currentUser
+        : JSON.parse(localStorage.getItem('kspos_current_user') || localStorage.getItem('currentUser') || 'null');
+      if (u && u.role !== 'admin' && u.role !== 'superadmin') {
+        storeId = storeId || String(u.store_id || u.storeId || u.id || '').trim();
+        storeName = storeName || String(u.store_name || u.storeName || u.business_name || '').trim();
+        return { isRestrictedStore: true, storeId, storeName };
+      }
+    } catch (e) {}
+
+    if (isLiveCoBrowsing || storeId) {
+      return { isRestrictedStore: true, storeId, storeName };
+    }
+
+    return { isRestrictedStore: false, storeId: '', storeName: '' };
+  }
+
+  function isReceiptAllowedForStore(ctx, perms) {
+    if (!ctx.isRestrictedStore) return true;
+    const keys = Object.keys(perms || {});
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      if (perms[k] === true) {
+        if (ctx.storeId && k.toLowerCase() === ctx.storeId.toLowerCase()) return true;
+        if (ctx.storeName && (k.toLowerCase() === ctx.storeName.toLowerCase() || k.toLowerCase().startsWith(ctx.storeName.toLowerCase()))) return true;
+      }
+    }
+    return false;
+  }
+
+  function enforceZeroLeakAndSidebar() {
+    const ctx = detectActiveStoreContext();
+    if (!ctx.isRestrictedStore) return;
+
+    const perms = getPermMap();
+    const allowed = isReceiptAllowedForStore(ctx, perms);
+
+    // 1. Hide "Receipt Settings" button in SETTINGS MENU sidebar & top pill if OFF
+    document.querySelectorAll('button, a, div[role="button"], li').forEach(el => {
+      if (el.closest('.kspos-receipt-perm-row')) return;
+      const txt = (el.textContent || '').trim();
+      if (txt === 'Receipt Settings' || txt === 'Receipt' || txt === 'Receipt Customization') {
+        if (!allowed) {
+          el.style.setProperty('display', 'none', 'important');
+        } else {
+          el.style.removeProperty('display');
+        }
+      }
+    });
+
+    // 2. Scrub any leaked Main Admin receipt values inside the dynamic Receipt Settings form
+    const storeKey = 'kspos_isolated_receipt_' + (ctx.storeId || ctx.storeName || 'store').toLowerCase();
+    let savedMap = {};
+    try { savedMap = JSON.parse(localStorage.getItem(storeKey) || '{}') || {}; } catch (e) {}
+
+    const dynamicInputs = document.querySelectorAll('input[oninput*="updateKSReceipt"], textarea[oninput*="updateKSReceipt"]');
+    dynamicInputs.forEach((inp, idx) => {
+      if (inp.type === 'checkbox' || inp.type === 'radio' || inp.type === 'file') return;
+
+      const labelEl = inp.parentElement ? inp.parentElement.querySelector('label') : null;
+      const labelTxt = (labelEl ? labelEl.textContent : (inp.id || inp.placeholder || ('field_' + idx))).trim();
+
+      // Bind isolated per-store auto-save on user typing
+      if (!inp.__ksposIsolatedBound) {
+        inp.addEventListener('input', function () {
+          const cur = detectActiveStoreContext();
+          if (!cur.isRestrictedStore) return;
+          const k = 'kspos_isolated_receipt_' + (cur.storeId || cur.storeName || 'store').toLowerCase();
+          let data = {};
+          try { data = JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) {}
+          data[labelTxt] = inp.value;
+          localStorage.setItem(k, JSON.stringify(data));
+        });
+        inp.__ksposIsolatedBound = true;
+      }
+
+      // Never allow Main Admin hardcoded/saved values to appear in Store / Live Mode
+      const val = (inp.value || '').trim();
+      const isLeakedAdminVal = /KS UNIQUE WEAR|36gp8143310384|8143310384|Cm Road Nandigama/i.test(val);
+
+      if (typeof savedMap[labelTxt] === 'string') {
+        if (inp.value !== savedMap[labelTxt]) {
+          inp.value = savedMap[labelTxt];
+          if (typeof updateKSReceiptLivePreview === 'function') try { updateKSReceiptLivePreview(); } catch (e) {}
+        }
+      } else if (isLeakedAdminVal || !inp.__ksposScrubbedOnce) {
+        inp.__ksposScrubbedOnce = true;
+        if (/store header name|store name|shop name/i.test(labelTxt)) {
+          inp.value = ctx.storeName || '';
+        } else {
+          inp.value = '';
+        }
+        if (typeof updateKSReceiptLivePreview === 'function') try { updateKSReceiptLivePreview(); } catch (e) {}
+      }
+    });
+  }
+
+  // Run fast periodic check only while Settings or Live Mode is active so dynamic re-renders never leak data
+  setInterval(enforceZeroLeakAndSidebar, 350);
+  document.addEventListener('click', function () {
+    setTimeout(enforceZeroLeakAndSidebar, 60);
+    setTimeout(enforceZeroLeakAndSidebar, 250);
+  }, true);
+})();
+</script>
 </body>
 </html>
