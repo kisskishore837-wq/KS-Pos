@@ -17961,5 +17961,46 @@ window.saveKSPrinterOnlyForm = function(e) {
   });
 })();
 </script>
+<!-- KSPOS Loading Bar Restore for Live Mode & Store Users -->
+<script>
+(function () {
+  function triggerProfessionalLoadingNote() {
+    const overlay = document.getElementById('sellDataLoadingOverlay');
+    if (!overlay) return;
+    overlay.classList.remove('hidden');
+    overlay.style.display = 'flex';
+    clearTimeout(window.__ksposLoadingBarTimer);
+    window.__ksposLoadingBarTimer = setTimeout(function () {
+      overlay.classList.add('hidden');
+      overlay.style.display = 'none';
+    }, 1250);
+  }
+
+  function hookStartSellingLoadingBar() {
+    if (typeof window.handleStartSelling === 'function' && !window.handleStartSelling.__ksposWrapped) {
+      const origStartSelling = window.handleStartSelling;
+      window.handleStartSelling = async function () {
+        triggerProfessionalLoadingNote();
+        return await origStartSelling.apply(this, arguments);
+      };
+      window.handleStartSelling.__ksposWrapped = true;
+    }
+  }
+
+  document.addEventListener('click', function (e) {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const text = (btn.textContent || '').trim().toLowerCase();
+    if (text.includes('start selling') || text.includes('see store')) {
+      setTimeout(triggerProfessionalLoadingNote, 80);
+    }
+  }, true);
+
+  window.addEventListener('load', function () {
+    hookStartSellingLoadingBar();
+    setTimeout(hookStartSellingLoadingBar, 1200);
+  });
+})();
+</script>
 </body>
 </html>
