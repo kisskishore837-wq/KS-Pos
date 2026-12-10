@@ -3578,7 +3578,7 @@
             ...DEFAULT_ALL_FEATURES,
             'Analytics Location',
             'Sale Attributed Staff Shares',
-            'Delete Order'
+            'Delete Order','Receipt Settings'
         ];
 
         let adminCredentials = {
@@ -19730,4 +19730,77 @@ window.saveKSPrinterOnlyForm = function(e) {
 })();
 </script>
 <!-- ... existing code ... -->
+<!-- KSPOS Self-Cleaning Native Receipt Settings Bridge (Neutralizes Old Scripts & Uses Native Session) -->
+<script>
+(function () {
+  // 1. Neutralize all legacy receipt scripts & clear legacy localStorage keys automatically
+  ['kspos_receipt_permissions_v1', 'kspos_receipt_final_allow_v2', 'kspos_receipt_enabled_stores_v3', 'kspos_native_receipt_allow_v4', 'kspos_receipt_locked_v5'].forEach(k => {
+    try { localStorage.removeItem(k); } catch (e) {}
+  });
+  document.querySelectorAll('.kspos-receipt-perm-row').forEach(el => el.remove());
+
+  // 2. Check native Supabase permission via currentSessionUser, isAdminImpersonatingStore & rentedStoresList
+  function isNativeReceiptAllowed() {
+    const isImpersonating = typeof isAdminImpersonatingStore !== 'undefined' && Boolean(isAdminImpersonatingStore);
+    const session = typeof currentSessionUser !== 'undefined' && currentSessionUser ? currentSessionUser : null;
+
+    // Main Admin (not impersonating any store) always has access
+    if (session && (session.role === 'admin' || session.role === 'superadmin') && !isImpersonating) {
+      return true;
+    }
+
+    const activeStoreId = session ? String(session.storeId || session.store_id || '').trim() : '';
+    if (!activeStoreId) return false;
+
+    const sessionFeats = session.allowedFeatures || session.allowed_features;
+    if (Array.isArray(sessionFeats) && sessionFeats.includes('Receipt Settings')) {
+      return true;
+    }
+
+    if (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) {
+      const storeObj = rentedStoresList.find(s => String(s.id || s.store_id || '').trim() === activeStoreId);
+      if (storeObj) {
+        const feats = storeObj.allowedFeatures || storeObj.allowed_features || [];
+        return Array.isArray(feats) && feats.includes('Receipt Settings');
+      }
+    }
+
+    return false;
+  }
+
+  function syncNativeReceiptSidebar() {
+    const allowed = isNativeReceiptAllowed();
+
+    if (allowed) {
+      document.documentElement.classList.remove('kspos-hide-receipt');
+    } else {
+      document.documentElement.classList.add('kspos-hide-receipt');
+    }
+
+    document.querySelectorAll('button, a, div[role="button"]').forEach(el => {
+      if (el.closest('[class*="grid"]')) return; // Skip Admin Allowed App Features toggle grid
+      const txt = (el.textContent || '').trim();
+      if (txt === 'Receipt Settings' || txt === 'Receipt' || txt === 'Receipt Customization') {
+        if (allowed) {
+          el.style.removeProperty('display');
+        } else {
+          el.style.setProperty('display', 'none', 'important');
+        }
+      }
+    });
+  }
+
+  // Run slightly after any older click/load listeners so this always wins cleanly
+  document.addEventListener('click', function () {
+    setTimeout(syncNativeReceiptSidebar, 140);
+    setTimeout(syncNativeReceiptSidebar, 320);
+  });
+
+  window.addEventListener('load', function () {
+    setTimeout(syncNativeReceiptSidebar, 200);
+    setTimeout(syncNativeReceiptSidebar, 950);
+  });
+})();
+</script>
+</html>
 </html>
