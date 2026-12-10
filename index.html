@@ -12850,7 +12850,10 @@ function renderKSSettingsScreen(bodyEl) {
         { key: 'Sync Settings', icon: 'refresh-cw' },
         { key: 'Account Settings', icon: 'user-cog' }
     ];
-
+if (currentSessionUser && currentSessionUser.role !== 'admin' && currentSessionUser.role !== 'superadmin' && !(Array.isArray(currentSessionUser.allowedFeatures) && currentSessionUser.allowedFeatures.includes('Receipt Settings'))) {
+  const rIdx = menuItems.findIndex(m => m.key === 'Receipt Settings');
+  if (rIdx !== -1) menuItems.splice(rIdx, 1);
+}
     const renderToggleRow = (label, sublabel, isOn, onClickCode) => `
         <div class="p-3.5 rounded-2xl border border-sky-100 bg-sky-50/40 flex items-center justify-between gap-3">
             <div class="min-w-0">
