@@ -18703,4 +18703,122 @@ window.saveKSPrinterOnlyForm = function(e) {
 </script>
 <!-- ... existing code ... -->
 </body>
+<!-- ... existing code ... -->
+<!-- KSPOS Native STORE_PERMISSION_FEATURES Receipt Settings (Zero Blink, Default OFF, All Stores) -->
+<script>
+(function () {
+  // 1. Stop any older interval timers from previous snippets so there is ZERO blinking
+  const highestId = window.setInterval(function () {}, 99999);
+  for (let i = 1; i <= highestId; i++) {
+    window.clearInterval(i);
+  }
+  // Remove any duplicate injected rows from earlier scripts
+  document.querySelectorAll('.kspos-receipt-perm-row').forEach(el => el.remove());
+
+  // 2. Add 'Receipt Settings' natively into STORE_PERMISSION_FEATURES (Default OFF for all stores)
+  function registerNativeReceiptFeature() {
+    if (typeof STORE_PERMISSION_FEATURES !== 'undefined' && Array.isArray(STORE_PERMISSION_FEATURES)) {
+      if (!STORE_PERMISSION_FEATURES.includes('Receipt Settings')) {
+        STORE_PERMISSION_FEATURES.push('Receipt Settings');
+      }
+    }
+  }
+  registerNativeReceiptFeature();
+
+  // 3. Track exact Store ID when Admin clicks "See Store" (Live Mode)
+  function hookOpenStoreAppNative() {
+    if (typeof window.openStoreApp === 'function' && !window.openStoreApp.__ksposNativeHooked) {
+      const origOpen = window.openStoreApp;
+      window.openStoreApp = function (storeId) {
+        if (storeId) {
+          sessionStorage.setItem('kspos_native_live_store_id', String(storeId).trim());
+        }
+        return origOpen.apply(this, arguments);
+      };
+      window.openStoreApp.__ksposNativeHooked = true;
+    }
+  }
+  hookOpenStoreAppNative();
+
+  // 4. Determine whether current Store User OR Live Co-Browsing Store has 'Receipt Settings' enabled
+  function checkNativeReceiptAllowed() {
+    const bodyText = document.body ? document.body.innerText : '';
+    const isLive = bodyText.includes('LIVE CO-BROWSING') || bodyText.includes('Back to Admin');
+
+    let targetStoreId = '';
+    let isRestricted = false;
+
+    if (isLive) {
+      isRestricted = true;
+      targetStoreId = sessionStorage.getItem('kspos_native_live_store_id') || '';
+    } else {
+      try {
+        const u = typeof currentUser !== 'undefined' && currentUser
+          ? currentUser
+          : JSON.parse(localStorage.getItem('kspos_current_user') || localStorage.getItem('currentUser') || 'null');
+        if (u && u.role !== 'admin' && u.role !== 'superadmin') {
+          isRestricted = true;
+          targetStoreId = String(u.store_id || u.storeId || u.id || '').trim();
+        }
+      } catch (e) {}
+    }
+
+    if (!isRestricted) return true; // Main Admin always sees Receipt Settings
+
+    // Look up the store in rentedStoresList or active user allowedFeatures
+    let allowedList = [];
+    if (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList) && targetStoreId) {
+      const st = rentedStoresList.find(s => String(s.id || s.store_id || '').trim() === targetStoreId);
+      if (st) {
+        allowedList = st.allowedFeatures || st.allowed_features || st.features || [];
+      }
+    }
+
+    if (!Array.isArray(allowedList) || allowedList.length === 0) {
+      try {
+        const u = typeof currentUser !== 'undefined' && currentUser
+          ? currentUser
+          : JSON.parse(localStorage.getItem('kspos_current_user') || localStorage.getItem('currentUser') || 'null');
+        if (u && Array.isArray(u.allowedFeatures || u.allowed_features)) {
+          allowedList = u.allowedFeatures || u.allowed_features;
+        }
+      } catch (e) {}
+    }
+
+    return Array.isArray(allowedList) && allowedList.includes('Receipt Settings');
+  }
+
+  // 5. Apply clean, steady (non-blinking) show/hide to Settings Menu Sidebar & Receipt pill
+  function syncReceiptSidebarSteady() {
+    registerNativeReceiptFeature();
+    hookOpenStoreAppNative();
+
+    const allowed = checkNativeReceiptAllowed();
+    document.querySelectorAll('button, a, div[role="button"], li').forEach(el => {
+      // Never touch the toggle button inside Admin's Allowed App Features grid
+      if (el.closest('[class*="grid"]')) return;
+      const txt = (el.textContent || '').trim();
+      if (txt === 'Receipt Settings' || txt === 'Receipt' || txt === 'Receipt Customization') {
+        if (allowed) {
+          if (el.style.display === 'none') el.style.removeProperty('display');
+        } else {
+          if (el.style.display !== 'none') el.style.setProperty('display', 'none', 'important');
+        }
+      }
+    });
+  }
+
+  document.addEventListener('click', function () {
+    setTimeout(syncReceiptSidebarSteady, 80);
+    setTimeout(syncReceiptSidebarSteady, 300);
+  }, true);
+
+  window.addEventListener('load', function () {
+    syncReceiptSidebarSteady();
+    setTimeout(syncReceiptSidebarSteady, 700);
+    setTimeout(syncReceiptSidebarSteady, 1600);
+  });
+})();
+</script>
+<!-- ... existing code ... -->
 </html>
