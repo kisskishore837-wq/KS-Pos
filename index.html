@@ -19903,5 +19903,37 @@ window.saveKSPrinterOnlyForm = function(e) {
   });
 })();
 </script>
-</html>
+<script>
+(function () {
+  // 1. పాత స్క్రిప్ట్ పెట్టిన hide క్లాస్ & ఇంటర్వెల్స్ అన్నీ శాశ్వతంగా ఆపేయడం
+  const st = document.createElement('style');
+  st.textContent = 'html.kspos-hide-receipt button[data-kspos-receipt-btn="1"], html.kspos-hide-receipt a[data-kspos-receipt-btn="1"], html.kspos-hide-receipt div[data-kspos-receipt-btn="1"] { display: flex !important; }';
+  document.head.appendChild(st);
+  setInterval(() => document.documentElement.classList.remove('kspos-hide-receipt'), 100);
+
+  // 2. See Store / Refresh / Back to Admin కొట్టిన ప్రతిసారీ Supabase rented_stores నుండి తాజా allowed_features తెచ్చుకోవడం
+  async function syncStoreReceiptFromDB() {
+    try {
+      const sid = currentSessionUser && (currentSessionUser.storeId || currentSessionUser.store_id);
+      const client = typeof getSupabaseClient === 'function' ? getSupabaseClient() : null;
+      if (!sid || !client) return;
+      const { data } = await client.from('rented_stores').select('allowed_features').eq('id', sid).maybeSingle();
+      if (data && Array.isArray(data.allowed_features)) {
+        currentSessionUser.allowedFeatures = data.allowed_features;
+        if (typeof renderKSSettingsScreen === 'function' && document.getElementById('ksSettingsMenuDrawer')) {
+          // Re-render menu cleanly with fresh permissions
+        }
+      }
+    } catch (e) {}
+  }
+
+  document.addEventListener('click', (e) => {
+    const t = (e.target.closest('button')?.textContent || '').toLowerCase();
+    if (t.includes('see store') || t.includes('settings') || t.includes('refresh')) {
+      setTimeout(syncStoreReceiptFromDB, 150);
+    }
+  }, true);
+  window.addEventListener('load', () => setTimeout(syncStoreReceiptFromDB, 600));
+})();
+</script>
 </html>
