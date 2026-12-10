@@ -19802,5 +19802,103 @@ window.saveKSPrinterOnlyForm = function(e) {
   });
 })();
 </script>
+<!-- KSPOS Direct Supabase rented_stores Permission Fetch Bridge -->
+<script>
+(function () {
+  let latestDbAllowed = null;
+
+  function getActiveStoreId() {
+    const session = typeof currentSessionUser !== 'undefined' && currentSessionUser ? currentSessionUser : null;
+    if (session && session.storeId) return String(session.storeId).trim();
+    if (session && session.store_id) return String(session.store_id).trim();
+    return '';
+  }
+
+  function isMainAdminOnly() {
+    const isImpersonating = typeof isAdminImpersonatingStore !== 'undefined' && Boolean(isAdminImpersonatingStore);
+    const session = typeof currentSessionUser !== 'undefined' && currentSessionUser ? currentSessionUser : null;
+    return Boolean(session && (session.role === 'admin' || session.role === 'superadmin') && !isImpersonating);
+  }
+
+  function applyReceiptSidebarState(allowed) {
+    if (allowed) {
+      document.documentElement.classList.remove('kspos-hide-receipt');
+    } else {
+      document.documentElement.classList.add('kspos-hide-receipt');
+    }
+
+    document.querySelectorAll('button, a, div[role="button"]').forEach(el => {
+      if (el.closest('[class*="grid"]')) return;
+      const txt = (el.textContent || '').trim();
+      if (txt === 'Receipt Settings' || txt === 'Receipt' || txt === 'Receipt Customization') {
+        if (allowed) {
+          el.style.removeProperty('display');
+        } else {
+          el.style.setProperty('display', 'none', 'important');
+        }
+      }
+    });
+  }
+
+  // Fetch the active store's fresh allowed_features directly from Supabase rented_stores on load/refresh
+  async function fetchFreshStoreReceiptPermission() {
+    if (isMainAdminOnly()) {
+      applyReceiptSidebarState(true);
+      return;
+    }
+
+    const storeId = getActiveStoreId();
+    if (!storeId) return;
+
+    // 1. Check in-memory session / rentedStoresList first for instant response
+    const session = typeof currentSessionUser !== 'undefined' ? currentSessionUser : null;
+    const memFeats = session?.allowedFeatures || session?.allowed_features || [];
+    if (Array.isArray(memFeats) && memFeats.includes('Receipt Settings')) {
+      latestDbAllowed = true;
+      applyReceiptSidebarState(true);
+    }
+
+    // 2. Query Supabase rented_stores directly so Store User Refresh ALWAYS gets latest Admin SAVE
+    try {
+      const client = typeof getSupabaseClient === 'function' ? getSupabaseClient() : null;
+      if (!client) return;
+
+      const { data, error } = await client
+        .from('rented_stores')
+        .select('*')
+        .eq('id', storeId)
+        .maybeSingle();
+
+      if (!error && data) {
+        const feats = data.allowed_features || data.allowedFeatures || [];
+        const allowed = Array.isArray(feats) && feats.includes('Receipt Settings');
+        latestDbAllowed = allowed;
+
+        if (session) {
+          session.allowedFeatures = feats;
+          session.allowed_features = feats;
+        }
+        applyReceiptSidebarState(allowed);
+      }
+    } catch (e) {}
+  }
+
+  document.addEventListener('click', function (e) {
+    const btn = e.target.closest('button');
+    if (btn && (btn.textContent || '').trim().toLowerCase().includes('see store')) {
+      setTimeout(fetchFreshStoreReceiptPermission, 250);
+    }
+    if (latestDbAllowed !== null) {
+      setTimeout(function () { applyReceiptSidebarState(latestDbAllowed); }, 150);
+      setTimeout(function () { applyReceiptSidebarState(latestDbAllowed); }, 350);
+    }
+  });
+
+  window.addEventListener('load', function () {
+    fetchFreshStoreReceiptPermission();
+    setTimeout(fetchFreshStoreReceiptPermission, 900);
+  });
+})();
+</script>
 </html>
 </html>
