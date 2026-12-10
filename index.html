@@ -19482,4 +19482,252 @@ window.saveKSPrinterOnlyForm = function(e) {
   });
 })();
 </script>
+<!-- ... existing code ... -->
+<!-- KSPOS Final Permanent Receipt Settings Toggle (Stays ON after Save/Back to Admin & Shows in Store Sidebar) -->
+<script>
+(function () {
+  const LOCKED_PERM_KEY = 'kspos_receipt_locked_v5';
+
+  function getLockedMap() {
+    try { return JSON.parse(localStorage.getItem(LOCKED_PERM_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+
+  function setLockedMap(map) {
+    try { localStorage.setItem(LOCKED_PERM_KEY, JSON.stringify(map || {})); } catch (e) {}
+  }
+
+  // Helper: extract Store ID & Store Name from any Store Card DOM element
+  function getCardIdentity(el) {
+    const card = el.closest('div[class*="rounded-2xl"], div[class*="rounded-xl"][class*="border"]') || el.parentElement?.parentElement;
+    if (!card) return { id: '', name: '' };
+
+    let id = '';
+    const seeBtn = card.querySelector('button[onclick*="openStoreApp"]');
+    if (seeBtn) {
+      const m = (seeBtn.getAttribute('onclick') || '').match(/openStoreApp\(\s*['"]([^'"]+)['"]/);
+      if (m && m[1]) id = m[1].trim();
+    }
+
+    let name = '';
+    card.querySelectorAll('h2, h3, h4, .font-bold, .font-extrabold').forEach(h => {
+      const t = (h.textContent || '').trim();
+      if (!name && t.length >= 2 && t.length <= 45 && !/^(active|trial|expired|suspended|allowed|receipt|save|see store|pro|starter|enterprise|barcode|settings|dashboard)/i.test(t)) {
+        name = t.toLowerCase();
+      }
+    });
+
+    if (!id && name && typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) {
+      const st = rentedStoresList.find(s => String(s.store_name || s.storeName || s.name || '').trim().toLowerCase() === name);
+      if (st) id = String(st.id || st.store_id || '').trim();
+    }
+    return { id, name };
+  }
+
+  // 1. Intercept direct clicks on the native "Receipt Settings" slide toggle BEFORE any re-render can wipe it
+  document.addEventListener('click', function (e) {
+    const toggleBtn = e.target.closest('button');
+    if (toggleBtn) {
+      const row = toggleBtn.closest('div');
+      const label = row ? row.querySelector('span') : null;
+      if (label && (label.textContent || '').trim() === 'Receipt Settings' && row.closest('[class*="grid"]')) {
+        const ident = getCardIdentity(row);
+        // Determine new state (opposite of current ON class)
+        const currentlyOn = toggleBtn.className.includes('bg-sky') || toggleBtn.className.includes('bg-emerald') || toggleBtn.className.includes('bg-blue');
+        const nextState = !currentlyOn;
+
+        window.__ksposPendingReceiptChanges = window.__ksposPendingReceiptChanges || {};
+        if (ident.id) window.__ksposPendingReceiptChanges[ident.id] = nextState;
+        if (ident.name) window.__ksposPendingReceiptChanges[ident.name] = nextState;
+
+        // Also update rentedStoresList immediately so native SAVE persists it cleanly
+        if (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) {
+          rentedStoresList.forEach(st => {
+            const sid = String(st.id || st.store_id || '').trim();
+            const sname = String(st.store_name || st.storeName || st.name || '').trim().toLowerCase();
+            if ((ident.id && sid === ident.id) || (ident.name && sname === ident.name)) {
+              const arr = st.allowedFeatures || st.allowed_features || [];
+              if (Array.isArray(arr)) {
+                const idx = arr.indexOf('Receipt Settings');
+                if (nextState && idx === -1) arr.push('Receipt Settings');
+                if (!nextState && idx !== -1) arr.splice(idx, 1);
+              }
+            }
+          });
+        }
+      }
+    }
+  }, true);
+
+  // 2. Commit pending changes to localStorage & Supabase the instant Admin clicks "SAVE"
+  async function commitLockedReceiptPermissions() {
+    try {
+      const map = getLockedMap();
+      const pending = window.__ksposPendingReceiptChanges || {};
+
+      // Merge any pending toggle clicks
+      Object.keys(pending).forEach(k => { map[k] = pending[k]; });
+
+      // Also scan all visible native Receipt Settings toggles in DOM
+      document.querySelectorAll('div[class*="grid"] > div').forEach(item => {
+        const label = item.querySelector('span');
+        const btn = item.querySelector('button');
+        if (label && btn && (label.textContent || '').trim() === 'Receipt Settings') {
+          const ident = getCardIdentity(item);
+          const isOn = btn.className.includes('bg-sky') || btn.className.includes('bg-emerald') || btn.className.includes('bg-blue');
+          if (ident.id) map[ident.id] = isOn;
+          if (ident.name) map[ident.name] = isOn;
+        }
+      });
+
+      setLockedMap(map);
+      window.__ksposPendingReceiptChanges = {};
+
+      const client = typeof getSupabaseClient === 'function' ? getSupabaseClient() : null;
+      if (client) {
+        await client.from('app_settings').upsert([
+          { setting_key: LOCKED_PERM_KEY, setting_value: JSON.stringify(map) }
+        ], { onConflict: 'setting_key' });
+      }
+    } catch (e) {}
+  }
+
+  async function pullLockedReceiptPermissions() {
+    try {
+      const client = typeof getSupabaseClient === 'function' ? getSupabaseClient() : null;
+      if (!client) return;
+      const { data } = await client
+        .from('app_settings')
+        .select('setting_value')
+        .eq('setting_key', LOCKED_PERM_KEY)
+        .maybeSingle();
+      if (data && data.setting_value) {
+        const remote = JSON.parse(data.setting_value) || {};
+        setLockedMap(remote);
+      }
+    } catch (e) {}
+  }
+
+  // 3. Re-sync Admin UI toggle visuals when returning "Back to Admin" so saved ON toggles NEVER turn OFF
+  function enforceAdminToggleVisualsFromLockedMap() {
+    const map = getLockedMap();
+    const pending = window.__ksposPendingReceiptChanges || {};
+
+    if (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) {
+      rentedStoresList.forEach(st => {
+        const sid = String(st.id || st.store_id || '').trim();
+        const sname = String(st.store_name || st.storeName || st.name || '').trim().toLowerCase();
+        const desired = (sid in pending) ? pending[sid]
+          : (sname in pending) ? pending[sname]
+          : (sid in map) ? map[sid]
+          : (sname in map) ? map[sname]
+          : false;
+
+        const arr = st.allowedFeatures || st.allowed_features;
+        if (Array.isArray(arr)) {
+          const idx = arr.indexOf('Receipt Settings');
+          if (desired && idx === -1) arr.push('Receipt Settings');
+          if (!desired && idx !== -1) arr.splice(idx, 1);
+        }
+      });
+    }
+  }
+
+  // 4. Show or Hide "Receipt Settings" inside Store Settings Sidebar & Top Pill
+  function updateStoreReceiptSidebarFinal() {
+    enforceAdminToggleVisualsFromLockedMap();
+
+    const bodyTxt = document.body ? document.body.innerText : '';
+    const isLive = bodyTxt.includes('LIVE CO-BROWSING') || bodyTxt.includes('Back to Admin');
+
+    let isRestricted = isLive;
+    let activeId = '';
+    let activeName = '';
+
+    if (isLive) {
+      activeId = sessionStorage.getItem('kspos_v4_live_id') || sessionStorage.getItem('kspos_v3_live_id') || '';
+      activeName = sessionStorage.getItem('kspos_v4_live_name') || sessionStorage.getItem('kspos_v3_live_name') || '';
+
+      document.querySelectorAll('div, span, p').forEach(el => {
+        const t = (el.textContent || '').trim();
+        if (t && t.length <= 55 && /\(liv/i.test(t)) {
+          activeName = t.replace(/\(liv.*$/i, '').replace(/\.{3}$/, '').trim().toLowerCase();
+        }
+      });
+    } else {
+      try {
+        const u = typeof currentUser !== 'undefined' && currentUser
+          ? currentUser
+          : JSON.parse(localStorage.getItem('kspos_current_user') || localStorage.getItem('currentUser') || 'null');
+        if (u && u.role !== 'admin' && u.role !== 'superadmin') {
+          isRestricted = true;
+          activeId = String(u.store_id || u.storeId || u.id || '').trim();
+          activeName = String(u.store_name || u.storeName || u.business_name || '').trim().toLowerCase();
+        }
+      } catch (e) {}
+    }
+
+    if (!isRestricted) {
+      document.documentElement.classList.remove('kspos-hide-receipt');
+      return;
+    }
+
+    const map = getLockedMap();
+    let allowed = false;
+
+    if (activeId && map[activeId] === true) allowed = true;
+    if (!allowed && activeName) {
+      if (map[activeName] === true) {
+        allowed = true;
+      } else {
+        Object.keys(map).forEach(k => {
+          if (map[k] === true && k.length >= 3 && (k.startsWith(activeName) || activeName.startsWith(k))) {
+            allowed = true;
+          }
+        });
+      }
+    }
+
+    if (allowed) {
+      document.documentElement.classList.remove('kspos-hide-receipt');
+      document.querySelectorAll('[data-kspos-receipt-btn="1"]').forEach(el => {
+        el.style.removeProperty('display');
+      });
+    } else {
+      document.documentElement.classList.add('kspos-hide-receipt');
+    }
+  }
+
+  // Listen for SAVE, See Store, and Back to Admin clicks
+  document.addEventListener('click', function (e) {
+    const btn = e.target.closest('button');
+    if (btn) {
+      const txt = (btn.textContent || '').trim().toLowerCase();
+      if ((txt === 'save' || txt.includes('save')) && !btn.closest('#editPlanFeaturesScreen')) {
+        commitLockedReceiptPermissions();
+        setTimeout(commitLockedReceiptPermissions, 200);
+      } else if (txt.includes('see store')) {
+        const ident = getCardIdentity(btn);
+        if (ident.id) sessionStorage.setItem('kspos_v4_live_id', ident.id);
+        if (ident.name) sessionStorage.setItem('kspos_v4_live_name', ident.name);
+        updateStoreReceiptSidebarFinal();
+        pullLockedReceiptPermissions().then(updateStoreReceiptSidebarFinal);
+      } else if (txt.includes('back to admin')) {
+        setTimeout(function () {
+          enforceAdminToggleVisualsFromLockedMap();
+          if (typeof renderAdminStoresList === 'function') try { renderAdminStoresList(); } catch (err) {}
+        }, 250);
+      }
+    }
+    setTimeout(updateStoreReceiptSidebarFinal, 80);
+  }, true);
+
+  updateStoreReceiptSidebarFinal();
+  pullLockedReceiptPermissions().then(updateStoreReceiptSidebarFinal);
+  window.addEventListener('load', function () {
+    updateStoreReceiptSidebarFinal();
+    pullLockedReceiptPermissions().then(updateStoreReceiptSidebarFinal);
+  });
+})();
+</script>
+<!-- ... existing code ... -->
 </html>
