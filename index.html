@@ -18002,5 +18002,179 @@ window.saveKSPrinterOnlyForm = function(e) {
   });
 })();
 </script>
+<!-- KSPOS Receipt Settings Permission Toggle & Clean Store Defaults -->
+<script>
+(function () {
+  if (window.__ksposReceiptControlInit) return;
+  window.__ksposReceiptControlInit = true;
+
+  const RECEIPT_PERM_KEY = 'kspos_receipt_permissions_v1';
+  let receiptPermissionsMap = {};
+
+  // 1. Load & Save per-store Receipt Settings permissions in Supabase app_settings
+  async function loadReceiptPermissions() {
+    try {
+      const cached = localStorage.getItem(RECEIPT_PERM_KEY);
+      if (cached) receiptPermissionsMap = JSON.parse(cached) || {};
+
+      const client = typeof getSupabaseClient === 'function' ? getSupabaseClient() : null;
+      if (!client) return;
+
+      const { data } = await client
+        .from('app_settings')
+        .select('setting_value')
+        .eq('setting_key', RECEIPT_PERM_KEY)
+        .maybeSingle();
+
+      if (data && data.setting_value) {
+        receiptPermissionsMap = JSON.parse(data.setting_value) || {};
+        localStorage.setItem(RECEIPT_PERM_KEY, JSON.stringify(receiptPermissionsMap));
+        enforceReceiptSidebarVisibility();
+      }
+    } catch (e) {}
+  }
+
+  async function saveReceiptPermissions() {
+    try {
+      localStorage.setItem(RECEIPT_PERM_KEY, JSON.stringify(receiptPermissionsMap));
+      const client = typeof getSupabaseClient === 'function' ? getSupabaseClient() : null;
+      if (!client) return;
+
+      await client.from('app_settings').upsert([
+        { setting_key: RECEIPT_PERM_KEY, setting_value: JSON.stringify(receiptPermissionsMap) }
+      ], { onConflict: 'setting_key' });
+    } catch (e) {}
+  }
+
+  // 2. Identify active store & role safely
+  function getActiveStoreInfo() {
+    try {
+      const user = typeof currentUser !== 'undefined' && currentUser
+        ? currentUser
+        : JSON.parse(localStorage.getItem('kspos_current_user') || localStorage.getItem('currentUser') || 'null');
+      const storeId = user?.store_id || user?.storeId || localStorage.getItem('kspos_active_store_id') || '';
+      const storeName = user?.store_name || user?.storeName || user?.business_name || '';
+      const isMainAdmin = (user?.role === 'admin' || user?.role === 'superadmin') && !window.__ksposLiveStoreMode && !storeId;
+      return { user, storeId: String(storeId || storeName).trim(), storeName, isMainAdmin };
+    } catch (e) {
+      return { user: null, storeId: '', storeName: '', isMainAdmin: false };
+    }
+  }
+
+  // 3. Inject "Receipt Settings" slide toggle (Default OFF) inside every Store's Allowed App Features card
+  function injectReceiptFeatureToggles() {
+    const labels = document.querySelectorAll('div, span, p');
+    labels.forEach(el => {
+      if ((el.textContent || '').trim() === 'Allowed App Features:') {
+        const card = el.closest('[data-store-id], [class*="rounded"]');
+        if (!card || card.querySelector('.kspos-receipt-perm-row')) return;
+
+        // Detect store identifier from card text/attributes
+        const rawStoreKey = card.getAttribute('data-store-id')
+          || (card.querySelector('h3, h4, .font-bold')?.textContent || '').trim();
+        if (!rawStoreKey) return;
+
+        const isEnabled = receiptPermissionsMap[rawStoreKey] === true;
+
+        // Find the features toggle container right after "Allowed App Features:"
+        const featuresList = el.parentElement?.querySelector('div[class*="space-y"], div[class*="grid"], div[class*="flex-col"]') || el.parentElement;
+        if (!featuresList) return;
+
+        const row = document.createElement('div');
+        row.className = 'kspos-receipt-perm-row flex items-center justify-between px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 mt-1.5';
+        row.innerHTML = `
+          <div class="min-w-0 pr-2">
+            <div class="text-xs font-bold text-slate-700 truncate">Receipt Settings</div>
+            <div class="text-[10px] text-slate-400 truncate">Allow store owner to edit bill header & footer</div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input type="checkbox" class="sr-only peer kspos-receipt-toggle" ${isEnabled ? 'checked' : ''}>
+            <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+          </label>
+        `;
+
+        const checkbox = row.querySelector('.kspos-receipt-toggle');
+        checkbox.addEventListener('change', function () {
+          receiptPermissionsMap[rawStoreKey] = checkbox.checked;
+          saveReceiptPermissions();
+          if (typeof showToast === 'function') {
+            showToast(
+              'Receipt Settings ' + (checkbox.checked ? 'enabled' : 'hidden') + ' for ' + rawStoreKey,
+              'success'
+            );
+          }
+        });
+
+        featuresList.appendChild(row);
+      }
+    });
+  }
+
+  // 4. Hide or Show "Receipt Settings" in Store Settings Sidebar based on Admin toggle
+  function enforceReceiptSidebarVisibility() {
+    const info = getActiveStoreInfo();
+    if (info.isMainAdmin || !info.storeId) return;
+
+    const isAllowed = receiptPermissionsMap[info.storeId] === true
+      || (info.storeName && receiptPermissionsMap[info.storeName] === true);
+
+    document.querySelectorAll('button, a, div[role="button"]').forEach(btn => {
+      const txt = (btn.textContent || '').trim();
+      if (txt === 'Receipt Settings' || txt === 'Receipt' || txt === 'Receipt Customization') {
+        if (!btn.closest('.kspos-receipt-perm-row')) {
+          btn.style.display = isAllowed ? '' : 'none';
+        }
+      }
+    });
+  }
+
+  // 5. Ensure newly registered stores get CLEAN empty receipt fields (only Store Name pre-filled)
+  function applyCleanStoreReceiptDefaults() {
+    const info = getActiveStoreInfo();
+    if (info.isMainAdmin || !info.storeId) return;
+
+    const initFlagKey = 'kspos_clean_receipt_init_' + info.storeId;
+    if (localStorage.getItem(initFlagKey)) return;
+
+    // Clear any inherited admin receipt details while preserving only the registered Store Name
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && /receipt/i.test(k) && !k.startsWith('kspos_receipt_permissions') && !k.startsWith('kspos_clean_receipt')) {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(k) || '{}');
+          if (parsed && typeof parsed === 'object') {
+            Object.keys(parsed).forEach(field => {
+              if (/storename|shopname|headertitle|businessname|title/i.test(field)) {
+                parsed[field] = info.storeName || '';
+              } else if (typeof parsed[field] === 'string') {
+                parsed[field] = '';
+              }
+            });
+            localStorage.setItem(k, JSON.stringify(parsed));
+          }
+        } catch (e) {}
+      }
+    }
+    localStorage.setItem(initFlagKey, '1');
+  }
+
+  // Run checks smoothly on screen navigation & clicks without heavy observers
+  document.addEventListener('click', function () {
+    setTimeout(function () {
+      injectReceiptFeatureToggles();
+      enforceReceiptSidebarVisibility();
+    }, 180);
+  }, true);
+
+  window.addEventListener('load', function () {
+    loadReceiptPermissions();
+    applyCleanStoreReceiptDefaults();
+    setTimeout(function () {
+      injectReceiptFeatureToggles();
+      enforceReceiptSidebarVisibility();
+    }, 900);
+  });
+})();
+</script>
 </body>
 </html>
