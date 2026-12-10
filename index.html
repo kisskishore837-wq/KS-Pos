@@ -18821,4 +18821,198 @@ window.saveKSPrinterOnlyForm = function(e) {
 })();
 </script>
 <!-- ... existing code ... -->
+<!-- KSPOS Zero-Flash Permanent Receipt Settings Control (Default OFF, Zero Flash, All Stores) -->
+<style>
+  /* Instant CSS hide before render so Receipt Settings NEVER flashes on screen */
+  html.kspos-hide-receipt button[data-kspos-receipt-btn="1"],
+  html.kspos-hide-receipt a[data-kspos-receipt-btn="1"],
+  html.kspos-hide-receipt div[data-kspos-receipt-btn="1"] {
+    display: none !important;
+  }
+</style>
+<script>
+(function () {
+  const FINAL_PERM_KEY = 'kspos_receipt_final_allow_v2';
+
+  // 1. Immediately apply hide class on load for non-admin / live mode until verified
+  function isRestrictedContext() {
+    const bodyTxt = document.body ? document.body.innerText : '';
+    if (bodyTxt.includes('LIVE CO-BROWSING') || bodyTxt.includes('Back to Admin')) return true;
+    try {
+      const u = typeof currentUser !== 'undefined' && currentUser
+        ? currentUser
+        : JSON.parse(localStorage.getItem('kspos_current_user') || localStorage.getItem('currentUser') || 'null');
+      if (u && u.role !== 'admin' && u.role !== 'superadmin') return true;
+    } catch (e) {}
+    return false;
+  }
+
+  if (isRestrictedContext()) {
+    document.documentElement.classList.add('kspos-hide-receipt');
+  }
+
+  // 2. Ensure 'Receipt Settings' exists in STORE_PERMISSION_FEATURES and defaults to OFF
+  function ensureReceiptFeatureDefaultOff() {
+    if (typeof STORE_PERMISSION_FEATURES !== 'undefined' && Array.isArray(STORE_PERMISSION_FEATURES)) {
+      if (!STORE_PERMISSION_FEATURES.includes('Receipt Settings')) {
+        STORE_PERMISSION_FEATURES.push('Receipt Settings');
+      }
+    }
+    // Strip 'Receipt Settings' from any auto-populated store allowedFeatures unless explicitly saved in FINAL_PERM_KEY
+    const explicitMap = getExplicitAllowMap();
+    if (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) {
+      rentedStoresList.forEach(st => {
+        const sid = String(st.id || st.store_id || '').trim();
+        const arr = st.allowedFeatures || st.allowed_features;
+        if (Array.isArray(arr)) {
+          const idx = arr.indexOf('Receipt Settings');
+          if (explicitMap[sid] === true) {
+            if (idx === -1) arr.push('Receipt Settings');
+          } else {
+            if (idx !== -1) arr.splice(idx, 1);
+          }
+        }
+      });
+    }
+  }
+
+  function getExplicitAllowMap() {
+    try { return JSON.parse(localStorage.getItem(FINAL_PERM_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+
+  // 3. Hook openStoreApp to record exact Store ID for Live Mode
+  function hookOpenStoreAppZeroFlash() {
+    if (typeof window.openStoreApp === 'function' && !window.openStoreApp.__ksposZeroFlashHooked) {
+      const orig = window.openStoreApp;
+      window.openStoreApp = function (storeId) {
+        if (storeId) {
+          const cleanId = String(storeId).trim();
+          sessionStorage.setItem('kspos_zf_live_id', cleanId);
+          const map = getExplicitAllowMap();
+          if (map[cleanId] === true) {
+            document.documentElement.classList.remove('kspos-hide-receipt');
+          } else {
+            document.documentElement.classList.add('kspos-hide-receipt');
+          }
+        }
+        return orig.apply(this, arguments);
+      };
+      window.openStoreApp.__ksposZeroFlashHooked = true;
+    }
+  }
+
+  // 4. Tag Settings Sidebar & Pill buttons cleanly so CSS controls visibility with 0ms flash
+  function tagAndSyncReceiptButtons() {
+    ensureReceiptFeatureDefaultOff();
+    hookOpenStoreAppZeroFlash();
+
+    document.querySelectorAll('button, a, div[role="button"]').forEach(el => {
+      if (el.closest('[class*="grid"]')) return; // Skip Admin Allowed App Features toggle cards
+      const txt = (el.textContent || '').trim();
+      if (txt === 'Receipt Settings' || txt === 'Receipt' || txt === 'Receipt Customization') {
+        el.setAttribute('data-kspos-receipt-btn', '1');
+      }
+    });
+
+    if (!isRestrictedContext()) {
+      document.documentElement.classList.remove('kspos-hide-receipt');
+      return;
+    }
+
+    // Resolve active Store ID
+    let activeStoreId = '';
+    const bodyTxt = document.body ? document.body.innerText : '';
+    if (bodyTxt.includes('LIVE CO-BROWSING') || bodyTxt.includes('Back to Admin')) {
+      activeStoreId = sessionStorage.getItem('kspos_zf_live_id') || '';
+    } else {
+      try {
+        const u = typeof currentUser !== 'undefined' && currentUser
+          ? currentUser
+          : JSON.parse(localStorage.getItem('kspos_current_user') || localStorage.getItem('currentUser') || 'null');
+        if (u) activeStoreId = String(u.store_id || u.storeId || u.id || '').trim();
+      } catch (e) {}
+    }
+
+    const map = getExplicitAllowMap();
+    const isAllowed = Boolean(activeStoreId && map[activeStoreId] === true);
+
+    if (isAllowed) {
+      document.documentElement.classList.remove('kspos-hide-receipt');
+    } else {
+      document.documentElement.classList.add('kspos-hide-receipt');
+    }
+  }
+
+  // 5. Save toggle states ONLY when Admin clicks "Save" inside Registered Stores
+  async function saveExplicitReceiptSettingsToSupabase() {
+    try {
+      const map = getExplicitAllowMap();
+      if (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) {
+        rentedStoresList.forEach(st => {
+          const sid = String(st.id || st.store_id || '').trim();
+          const arr = st.allowedFeatures || st.allowed_features || [];
+          if (sid) {
+            map[sid] = Array.isArray(arr) && arr.includes('Receipt Settings');
+          }
+        });
+      }
+      localStorage.setItem(FINAL_PERM_KEY, JSON.stringify(map));
+
+      const client = typeof getSupabaseClient === 'function' ? getSupabaseClient() : null;
+      if (client) {
+        await client.from('app_settings').upsert([
+          { setting_key: FINAL_PERM_KEY, setting_value: JSON.stringify(map) }
+        ], { onConflict: 'setting_key' });
+      }
+    } catch (e) {}
+  }
+
+  // 6. Pull fresh map from Supabase on load / refresh / See Store
+  async function pullExplicitReceiptSettingsFromSupabase() {
+    try {
+      const client = typeof getSupabaseClient === 'function' ? getSupabaseClient() : null;
+      if (!client) return;
+      const { data } = await client
+        .from('app_settings')
+        .select('setting_value')
+        .eq('setting_key', FINAL_PERM_KEY)
+        .maybeSingle();
+      if (data && data.setting_value) {
+        const remote = JSON.parse(data.setting_value) || {};
+        localStorage.setItem(FINAL_PERM_KEY, JSON.stringify(remote));
+      }
+      tagAndSyncReceiptButtons();
+    } catch (e) {}
+  }
+
+  // Use lightweight MutationObserver solely to tag newly rendered Settings Menu items before paint
+  const menuObserver = new MutationObserver(function () {
+    tagAndSyncReceiptButtons();
+  });
+  if (document.body) {
+    menuObserver.observe(document.body, { childList: true, subtree: true });
+  }
+
+  document.addEventListener('click', function (e) {
+    const btn = e.target.closest('button');
+    if (btn) {
+      const txt = (btn.textContent || '').trim().toLowerCase();
+      if (txt.includes('save') && !btn.closest('#editPlanFeaturesScreen')) {
+        setTimeout(saveExplicitReceiptSettingsToSupabase, 150);
+      } else if (txt.includes('see store')) {
+        pullExplicitReceiptSettingsFromSupabase();
+      }
+    }
+    tagAndSyncReceiptButtons();
+  }, true);
+
+  tagAndSyncReceiptButtons();
+  pullExplicitReceiptSettingsFromSupabase();
+  window.addEventListener('load', function () {
+    tagAndSyncReceiptButtons();
+    pullExplicitReceiptSettingsFromSupabase();
+  });
+})();
+</script>
+<!-- ... existing code ... -->
 </html>
