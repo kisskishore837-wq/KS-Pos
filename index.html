@@ -18176,5 +18176,121 @@ window.saveKSPrinterOnlyForm = function(e) {
   });
 })();
 </script>
+<!-- KSPOS Live Mode & Store User Receipt Privacy + Sidebar Hide/Show Fix -->
+<script>
+(function () {
+  const PERM_KEY = 'kspos_receipt_permissions_v1';
+  let activeLiveStoreId = '';
+  let activeLiveStoreName = '';
+
+  function getPermMap() {
+    try { return JSON.parse(localStorage.getItem(PERM_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+
+  // 1. Hook openStoreApp (See Store button) so Live Mode knows exact store ID & Name
+  function hookOpenStoreApp() {
+    if (typeof window.openStoreApp === 'function' && !window.openStoreApp.__ksposReceiptHooked) {
+      const origOpen = window.openStoreApp;
+      window.openStoreApp = function (storeId, storeName) {
+        activeLiveStoreId = String(storeId || '').trim();
+        activeLiveStoreName = String(storeName || '').trim();
+        window.__ksposLiveStoreId = activeLiveStoreId;
+        window.__ksposLiveStoreName = activeLiveStoreName;
+        const res = origOpen.apply(this, arguments);
+        setTimeout(applyStoreReceiptPrivacyAndSidebar, 200);
+        setTimeout(applyStoreReceiptPrivacyAndSidebar, 800);
+        return res;
+      };
+      window.openStoreApp.__ksposReceiptHooked = true;
+    }
+  }
+
+  // 2. Determine if current view is a non-main store (either Live Mode or Registered Store User)
+  function getCurrentTargetStore() {
+    if (window.__ksposLiveStoreId) {
+      return { isStoreView: true, storeId: window.__ksposLiveStoreId, storeName: window.__ksposLiveStoreName || '' };
+    }
+    try {
+      const u = typeof currentUser !== 'undefined' && currentUser
+        ? currentUser
+        : JSON.parse(localStorage.getItem('kspos_current_user') || localStorage.getItem('currentUser') || 'null');
+      if (u && u.role !== 'admin' && u.role !== 'superadmin') {
+        const sid = String(u.store_id || u.storeId || u.id || u.store_name || '').trim();
+        const sname = String(u.store_name || u.storeName || u.business_name || '').trim();
+        return { isStoreView: true, storeId: sid, storeName: sname };
+      }
+    } catch (e) {}
+    return { isStoreView: false, storeId: '', storeName: '' };
+  }
+
+  // 3. Enforce Sidebar Hide/Show & Clean Store Receipt Fields (Zero Admin Data Leak)
+  function applyStoreReceiptPrivacyAndSidebar() {
+    const target = getCurrentTargetStore();
+    if (!target.isStoreView) return;
+
+    const perms = getPermMap();
+    const isAllowed = (target.storeId && perms[target.storeId] === true)
+      || (target.storeName && perms[target.storeName] === true);
+
+    // A. Hide or Show Receipt Settings tab inside Settings Sidebar
+    document.querySelectorAll('button, a, div[role="button"], li').forEach(el => {
+      if (el.closest('.kspos-receipt-perm-row')) return;
+      const txt = (el.textContent || '').trim();
+      if (/^(Receipt|Receipt Settings|Receipt Customization)$/i.test(txt)) {
+        el.style.display = isAllowed ? '' : 'none';
+      }
+    });
+
+    // B. Prevent Main Admin receipt details from leaking into Store / Live Mode inputs
+    const storeStorageKey = 'kspos_store_receipt_data_' + (target.storeId || target.storeName);
+    let savedStoreReceipt = null;
+    try { savedStoreReceipt = JSON.parse(localStorage.getItem(storeStorageKey) || 'null'); } catch (e) {}
+
+    const receiptInputs = document.querySelectorAll(
+      '[id*="receipt" i] input, [id*="receipt" i] textarea, input[id*="receipt" i], textarea[id*="receipt" i], input[name*="receipt" i], textarea[name*="receipt" i]'
+    );
+
+    receiptInputs.forEach(inp => {
+      if (inp.type === 'checkbox' || inp.type === 'radio' || inp.type === 'file') return;
+      const key = inp.id || inp.name || inp.placeholder || '';
+      if (!key) return;
+
+      // Save store-specific edits separately so Admin data is never touched or leaked
+      if (!inp.__ksposBoundStoreSave) {
+        inp.addEventListener('input', function () {
+          const cur = getCurrentTargetStore();
+          if (!cur.isStoreView) return;
+          const sKey = 'kspos_store_receipt_data_' + (cur.storeId || cur.storeName);
+          let obj = {};
+          try { obj = JSON.parse(localStorage.getItem(sKey) || '{}') || {}; } catch (e) {}
+          obj[key] = inp.value;
+          localStorage.setItem(sKey, JSON.stringify(obj));
+        });
+        inp.__ksposBoundStoreSave = true;
+      }
+
+      // Populate ONLY this store's own saved values (or Store Name only, leaving everything else empty)
+      if (savedStoreReceipt && typeof savedStoreReceipt[key] === 'string') {
+        inp.value = savedStoreReceipt[key];
+      } else if (/store|shop|business|title|header/i.test(key) && !/address|phone|gst|tax|footer|note|sub/i.test(key)) {
+        inp.value = target.storeName || '';
+      } else {
+        inp.value = '';
+      }
+    });
+  }
+
+  document.addEventListener('click', function () {
+    hookOpenStoreApp();
+    setTimeout(applyStoreReceiptPrivacyAndSidebar, 180);
+  }, true);
+
+  window.addEventListener('load', function () {
+    hookOpenStoreApp();
+    setTimeout(applyStoreReceiptPrivacyAndSidebar, 900);
+    setTimeout(applyStoreReceiptPrivacyAndSidebar, 1800);
+  });
+})();
+</script>
 </body>
 </html>
