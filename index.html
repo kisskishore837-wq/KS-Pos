@@ -18434,5 +18434,77 @@ window.saveKSPrinterOnlyForm = function(e) {
   }, true);
 })();
 </script>
+<!-- KSPOS Cloud Save & Refresh Sync for Receipt Permissions -->
+<script>
+(function () {
+  const PERM_KEY = 'kspos_receipt_permissions_v1';
+
+  // 1. Always fetch fresh permissions from Supabase on page load / refresh & See Store click
+  async function pullFreshReceiptPermissions() {
+    try {
+      const client = typeof getSupabaseClient === 'function' ? getSupabaseClient() : null;
+      if (!client) return;
+
+      const { data, error } = await client
+        .from('app_settings')
+        .select('setting_value')
+        .eq('setting_key', PERM_KEY)
+        .maybeSingle();
+
+      if (!error && data && data.setting_value) {
+        const freshMap = JSON.parse(data.setting_value) || {};
+        localStorage.setItem(PERM_KEY, JSON.stringify(freshMap));
+      }
+    } catch (e) {}
+  }
+
+  // 2. Push all current Receipt Settings toggles to Supabase ONLY when Admin clicks "Save"
+  async function pushReceiptPermissionsOnSave() {
+    try {
+      const currentMap = JSON.parse(localStorage.getItem(PERM_KEY) || '{}') || {};
+
+      // Also read live toggle states from all visible store cards to guarantee 100% accuracy
+      document.querySelectorAll('.kspos-receipt-perm-row').forEach(row => {
+        const card = row.closest('[data-store-id], [class*="rounded"]');
+        const cb = row.querySelector('.kspos-receipt-toggle');
+        if (!card || !cb) return;
+        const storeId = (card.getAttribute('data-store-id') || '').trim();
+        const storeName = (card.querySelector('h3, h4, .font-bold')?.textContent || '').trim();
+        if (storeId) currentMap[storeId] = cb.checked;
+        if (storeName) currentMap[storeName] = cb.checked;
+      });
+
+      localStorage.setItem(PERM_KEY, JSON.stringify(currentMap));
+
+      const client = typeof getSupabaseClient === 'function' ? getSupabaseClient() : null;
+      if (!client) return;
+
+      await client.from('app_settings').upsert([
+        { setting_key: PERM_KEY, setting_value: JSON.stringify(currentMap) }
+      ], { onConflict: 'setting_key' });
+    } catch (e) {}
+  }
+
+  // Listen for "Save" button click inside Registered Stores / Admin panel & "See Store" click
+  document.addEventListener('click', function (e) {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const txt = (btn.textContent || '').trim().toLowerCase();
+
+    if (txt.includes('save') && !btn.closest('#editPlanFeaturesScreen')) {
+      setTimeout(pushReceiptPermissionsOnSave, 150);
+    } else if (txt.includes('see store')) {
+      pullFreshReceiptPermissions();
+    }
+  }, true);
+
+  // Pull immediately when any Store Owner opens or refreshes their app
+  pullFreshReceiptPermissions();
+  window.addEventListener('load', function () {
+    pullFreshReceiptPermissions();
+    setTimeout(pullFreshReceiptPermissions, 800);
+  });
+})();
+</script>
 </body>
 </html>
