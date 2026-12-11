@@ -12850,9 +12850,17 @@ function renderKSSettingsScreen(bodyEl) {
         { key: 'Sync Settings', icon: 'refresh-cw' },
         { key: 'Account Settings', icon: 'user-cog' }
     ];
-if (currentSessionUser && currentSessionUser.role !== 'admin' && currentSessionUser.role !== 'superadmin' && !(Array.isArray(currentSessionUser.allowedFeatures) && currentSessionUser.allowedFeatures.includes('Receipt Settings'))) {
-  const rIdx = menuItems.findIndex(m => m.key === 'Receipt Settings');
-  if (rIdx !== -1) menuItems.splice(rIdx, 1);
+if (currentSessionUser && currentSessionUser.role !== 'admin' && currentSessionUser.role !== 'superadmin') {
+  if (!window.__ksposFetchedFreshFeats && currentSessionUser.storeId && typeof getSupabaseClient === 'function') {
+    window.__ksposFetchedFreshFeats = true;
+    getSupabaseClient().from('rented_stores').select('allowed_features').eq('id', currentSessionUser.storeId).maybeSingle().then(({ data }) => {
+      if (data && Array.isArray(data.allowed_features)) { currentSessionUser.allowedFeatures = data.allowed_features; }
+    });
+  }
+  if (!(Array.isArray(currentSessionUser.allowedFeatures) && currentSessionUser.allowedFeatures.includes('Receipt Settings'))) {
+    const rIdx = menuItems.findIndex(m => m.key === 'Receipt Settings');
+    if (rIdx !== -1) menuItems.splice(rIdx, 1);
+  }
 }
     const renderToggleRow = (label, sublabel, isOn, onClickCode) => `
         <div class="p-3.5 rounded-2xl border border-sky-100 bg-sky-50/40 flex items-center justify-between gap-3">
@@ -18509,6 +18517,7 @@ window.saveKSPrinterOnlyForm = function(e) {
   });
 })();
 </script>
+</body></html><script type="text/plain"></script>
 <!-- ... existing code ... -->
 <!-- KSPOS Store-ID Linked Receipt Settings Control (Works for ANY Store Name) -->
 <script>
