@@ -18058,7 +18058,7 @@ window.saveKSPrinterOnlyForm = function(e) {
   if (window.__ksposReceiptControlInit) return;
   window.__ksposReceiptControlInit = true;
 
-  const RECEIPT_PERM_KEY = 'kspos_receipt_permissions_v1';
+  const RECEIPT_PERM_KEY = 'kspos_dead_disabled_key';
   let receiptPermissionsMap = {};
 
   // 1. Load & Save per-store Receipt Settings permissions in Supabase app_settings
@@ -18229,7 +18229,7 @@ window.saveKSPrinterOnlyForm = function(e) {
 <!-- KSPOS Live Mode & Store User Receipt Privacy + Sidebar Hide/Show Fix -->
 <script>
 (function () {
-  const PERM_KEY = 'kspos_receipt_permissions_v1';
+  const PERM_KEY = 'kspos_dead_disabled_key';
   let activeLiveStoreId = '';
   let activeLiveStoreName = '';
 
@@ -18346,7 +18346,7 @@ window.saveKSPrinterOnlyForm = function(e) {
 <!-- KSPOS Final Live Co-Browsing & Store Receipt Privacy + Sidebar Hide Fix -->
 <script>
 (function () {
-  const PERM_KEY = 'kspos_receipt_permissions_v1';
+  const PERM_KEY = 'kspos_dead_disabled_key';
 
   function getPermMap() {
     try { return JSON.parse(localStorage.getItem(PERM_KEY) || '{}') || {}; } catch (e) { return {}; }
@@ -18487,7 +18487,7 @@ window.saveKSPrinterOnlyForm = function(e) {
 <!-- KSPOS Cloud Save & Refresh Sync for Receipt Permissions -->
 <script>
 (function () {
-  const PERM_KEY = 'kspos_receipt_permissions_v1';
+  const PERM_KEY = 'kspos_dead_disabled_key';
 
   // 1. Always fetch fresh permissions from Supabase on page load / refresh & See Store click
   async function pullFreshReceiptPermissions() {
@@ -18563,7 +18563,7 @@ window.saveKSPrinterOnlyForm = function(e) {
 
   // 1. Wipe all old conflicting localStorage keys permanently
   [
-    'kspos_receipt_permissions_v1',
+    'kspos_dead_disabled_key',
     'kspos_receipt_final_allow_v2',
     'kspos_receipt_enabled_stores_v3',
     'kspos_native_receipt_allow_v4',
@@ -19160,7 +19160,7 @@ window.saveKSPrinterOnlyForm = function(e) {
 <!-- KSPOS Store-ID Linked Receipt Settings Control (Works for ANY Store Name) -->
 <script>
 (function () {
-  const PERM_KEY = 'kspos_receipt_permissions_v1';
+  const PERM_KEY = 'kspos_dead_disabled_key';
 
   // 1. Resolve exact Store ID from rentedStoresList / active user / Live Co-Browsing
   function findStoreIdByNameOrContext(rawName) {
@@ -20384,7 +20384,7 @@ window.saveKSPrinterOnlyForm = function(e) {
 <script>
 (function () {
   // 1. Neutralize all legacy receipt scripts & clear legacy localStorage keys automatically
-  ['kspos_receipt_permissions_v1', 'kspos_receipt_final_allow_v2', 'kspos_receipt_enabled_stores_v3', 'kspos_native_receipt_allow_v4', 'kspos_receipt_locked_v5'].forEach(k => {
+  ['kspos_dead_disabled_key', 'kspos_receipt_final_allow_v2', 'kspos_receipt_enabled_stores_v3', 'kspos_native_receipt_allow_v4', 'kspos_receipt_locked_v5'].forEach(k => {
     try { localStorage.removeItem(k); } catch (e) {}
   });
   document.querySelectorAll('.kspos-receipt-perm-row').forEach(el => el.remove());
@@ -20584,3 +20584,196 @@ window.saveKSPrinterOnlyForm = function(e) {
 })();
 </script>
 </html>
+<!-- KSPOS FINAL MASTER RECEIPT ENGINE (Bottom-Most Override, Zero Conflicts) -->
+<script>
+(function () {
+  const MASTER_KEY = 'kspos_receipt_master_final_v12';
+  let stateMap = {};
+  try { stateMap = JSON.parse(localStorage.getItem(MASTER_KEY) || '{}') || {}; } catch (e) {}
+
+  function saveLocal() {
+    try { localStorage.setItem(MASTER_KEY, JSON.stringify(stateMap)); } catch (e) {}
+  }
+
+  async function pushMasterToCloud() {
+    saveLocal();
+    try {
+      const sb = typeof getSupabaseClient === 'function' ? getSupabaseClient() : null;
+      if (!sb) return;
+      await sb.from('app_settings').upsert([
+        { setting_key: MASTER_KEY, setting_value: JSON.stringify(stateMap) }
+      ], { onConflict: 'setting_key' });
+    } catch (e) {}
+  }
+
+  async function pullMasterFromCloud() {
+    try {
+      const sb = typeof getSupabaseClient === 'function' ? getSupabaseClient() : null;
+      if (!sb) return;
+      const { data } = await sb
+        .from('app_settings')
+        .select('setting_value')
+        .eq('setting_key', MASTER_KEY)
+        .maybeSingle();
+      if (data && data.setting_value) {
+        stateMap = Object.assign({}, JSON.parse(data.setting_value) || {});
+        saveLocal();
+        syncAdminListMemory();
+        enforceSidebarFinal();
+      }
+    } catch (e) {}
+  }
+
+  function syncAdminListMemory() {
+    if (typeof rentedStoresList === 'undefined' || !Array.isArray(rentedStoresList)) return;
+    rentedStoresList.forEach(st => {
+      const sid = String(st.id || st.store_id || '').trim();
+      const sname = String(st.store_name || st.storeName || st.name || '').trim().toLowerCase();
+      const isOn = Boolean((sid && stateMap[sid] === true) || (sname && stateMap[sname] === true));
+      const arr = st.allowedFeatures || st.allowed_features;
+      if (Array.isArray(arr)) {
+        const idx = arr.indexOf('Receipt Settings');
+        if (isOn && idx === -1) arr.push('Receipt Settings');
+        if (!isOn && idx !== -1) arr.splice(idx, 1);
+      }
+    });
+  }
+
+  function findCardStore(el) {
+    const card = el.closest('div[class*="rounded-2xl"], div[class*="rounded-xl"][class*="border"]') || el.parentElement?.parentElement;
+    if (!card) return { id: '', name: '' };
+    let id = '';
+    const seeBtn = card.querySelector('button[onclick*="openStoreApp"]');
+    if (seeBtn) {
+      const m = (seeBtn.getAttribute('onclick') || '').match(/openStoreApp\(\s*['"]([^'"]+)['"]/);
+      if (m && m[1]) id = m[1].trim();
+    }
+    let name = '';
+    card.querySelectorAll('h2, h3, h4, .font-bold, .font-extrabold').forEach(h => {
+      const t = (h.textContent || '').trim();
+      if (!name && t.length >= 2 && t.length <= 45 && !/^(active|trial|expired|suspended|allowed|receipt|save|see store|pro|starter|enterprise|barcode|settings|dashboard|delete|pos)/i.test(t)) {
+        name = t.toLowerCase();
+      }
+    });
+    if (!id && name && typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) {
+      const found = rentedStoresList.find(s => String(s.store_name || s.storeName || s.name || '').trim().toLowerCase() === name);
+      if (found) id = String(found.id || found.store_id || '').trim();
+    }
+    return { id, name };
+  }
+
+  document.addEventListener('click', function (e) {
+    if (!e.isTrusted) return;
+    const btn = e.target.closest('button');
+    if (!btn) return;
+
+    const row = btn.closest('div');
+    const label = row ? row.querySelector('span') : null;
+    if (label && (label.textContent || '').trim() === 'Receipt Settings' && row.closest('[class*="grid"]')) {
+      const st = findCardStore(row);
+      const wasOn = btn.className.includes('bg-sky') || btn.className.includes('bg-emerald') || btn.className.includes('bg-blue');
+      const nowOn = !wasOn;
+      if (st.id) stateMap[st.id] = nowOn;
+      if (st.name) stateMap[st.name] = nowOn;
+      saveLocal();
+      syncAdminListMemory();
+      return;
+    }
+
+    const txt = (btn.textContent || '').trim().toLowerCase();
+    if ((txt === 'save' || txt.includes('save')) && !btn.closest('#editPlanFeaturesScreen')) {
+      syncAdminListMemory();
+      pushMasterToCloud();
+      return;
+    }
+
+    if (txt.includes('see store')) {
+      const st = findCardStore(btn);
+      if (st.id) sessionStorage.setItem('kspos_v12_live_id', st.id);
+      if (st.name) sessionStorage.setItem('kspos_v12_live_name', st.name);
+      setTimeout(enforceSidebarFinal, 120);
+      setTimeout(enforceSidebarFinal, 450);
+      return;
+    }
+
+    if (txt.includes('back to admin')) {
+      setTimeout(function () {
+        syncAdminListMemory();
+        if (typeof renderAdminStoresList === 'function') try { renderAdminStoresList(); } catch (err) {}
+      }, 200);
+      setTimeout(pullMasterFromCloud, 400);
+      return;
+    }
+
+    setTimeout(enforceSidebarFinal, 150);
+    setTimeout(enforceSidebarFinal, 420);
+  }, true);
+
+  function enforceSidebarFinal() {
+    const bodyTxt = document.body ? document.body.innerText : '';
+    const isLive = bodyTxt.includes('LIVE CO-BROWSING') || bodyTxt.includes('Back to Admin');
+    let isRestricted = isLive;
+    let activeId = '';
+    let activeName = '';
+
+    if (isLive) {
+      activeId = sessionStorage.getItem('kspos_v12_live_id') || '';
+      activeName = sessionStorage.getItem('kspos_v12_live_name') || '';
+      document.querySelectorAll('div, span, p').forEach(el => {
+        const t = (el.textContent || '').trim();
+        if (t && t.length <= 55 && /\(liv/i.test(t)) {
+          activeName = t.replace(/\(liv.*$/i, '').replace(/\.{3}$/, '').trim().toLowerCase();
+        }
+      });
+    } else if (typeof currentSessionUser !== 'undefined' && currentSessionUser) {
+      if (currentSessionUser.role !== 'admin' && currentSessionUser.role !== 'superadmin') {
+        isRestricted = true;
+        activeId = String(currentSessionUser.storeId || currentSessionUser.store_id || '').trim();
+        activeName = String(currentSessionUser.storeName || currentSessionUser.store_name || '').trim().toLowerCase();
+      }
+    }
+
+    if (!isRestricted) {
+      document.documentElement.classList.remove('kspos-hide-receipt');
+      return;
+    }
+
+    let allowed = Boolean((activeId && stateMap[activeId] === true) || (activeName && stateMap[activeName] === true));
+    if (!allowed && activeName) {
+      Object.keys(stateMap).forEach(k => {
+        if (stateMap[k] === true && k.length >= 3 && (k.startsWith(activeName) || activeName.startsWith(k))) {
+          allowed = true;
+        }
+      });
+    }
+
+    if (allowed) {
+      document.documentElement.classList.remove('kspos-hide-receipt');
+    } else {
+      document.documentElement.classList.add('kspos-hide-receipt');
+    }
+
+    document.querySelectorAll('button, a, div[role="button"]').forEach(el => {
+      if (el.closest('[class*="grid"]')) return;
+      const txt = (el.textContent || '').trim();
+      if (txt === 'Receipt Settings' || txt === 'Receipt' || txt === 'Receipt Customization') {
+        if (allowed) {
+          el.style.removeProperty('display');
+        } else {
+          el.style.setProperty('display', 'none', 'important');
+        }
+      }
+    });
+  }
+
+  syncAdminListMemory();
+  enforceSidebarFinal();
+  pullMasterFromCloud();
+  window.addEventListener('load', function () {
+    syncAdminListMemory();
+    enforceSidebarFinal();
+    pullMasterFromCloud();
+    setTimeout(pullMasterFromCloud, 900);
+  });
+})();
+</script>
