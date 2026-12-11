@@ -3600,7 +3600,23 @@
         };
 
         let rentedStoresList = [];
-
+// Auto-sync fresh allowedFeatures from Supabase on Refresh & See Store
+window.addEventListener('DOMContentLoaded', () => {
+  setInterval(() => {
+    try {
+      if (typeof currentSessionUser !== 'undefined' && currentSessionUser && currentSessionUser.storeId && currentSessionUser.role !== 'admin' && currentSessionUser.role !== 'superadmin') {
+        if (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) {
+          const st = rentedStoresList.find(s => String(s.id || s.store_id) === String(currentSessionUser.storeId));
+          if (st) {
+            const freshFeats = st.allowedFeatures || st.allowed_features || [];
+            currentSessionUser.allowedFeatures = freshFeats;
+            currentSessionUser.allowed_features = freshFeats;
+          }
+        }
+      }
+    } catch (e) {}
+  }, 400);
+});
         function isStandaloneHomeScreenApp() {
             try {
                 return (
