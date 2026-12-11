@@ -3772,9 +3772,32 @@ window.addEventListener('DOMContentLoaded', () => {
                 localStorage.setItem('kspos_delete_order_enabled_v1', String(isDeleteOrderEnabled));
                 saveToIndexedDBVault('rented_stores_vault', rentedStoresList);
                 saveToIndexedDBVault('admin_creds_vault', adminCredentials);
+            try {
+  const _sb = typeof getSupabaseClient === 'function' ? getSupabaseClient() : null;
+  if (_sb && Array.isArray(rentedStoresList) && rentedStoresList.length > 0) {
+    _sb.from('app_settings').upsert([
+      { setting_key: 'kspos_rented_stores_cloud_v1', setting_value: JSON.stringify(rentedStoresList) }
+    ], { onConflict: 'setting_key' });
+  }
+} catch (e) {}
             } catch (e) {}
         }
-
+(async function syncCloudStoresOnce() {
+  if (window.__ksposCloudStoresPulled) return;
+  window.__ksposCloudStoresPulled = true;
+  try {
+    const _sb = typeof getSupabaseClient === 'function' ? getSupabaseClient() : null;
+    if (!_sb) return;
+    const { data } = await _sb.from('app_settings').select('setting_value').eq('setting_key', 'kspos_rented_stores_cloud_v1').maybeSingle();
+    if (data && data.setting_value) {
+      const parsed = JSON.parse(data.setting_value);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        rentedStoresList = parsed;
+        if (typeof renderAdminStoresList === 'function') try { renderAdminStoresList(); } catch (e) {}
+      }
+    }
+  } catch (e) {}
+})();
         function applyRolePermissionsToUI() {
             const isMainSuperAdmin = currentSessionUser.role === 'admin' && !isAdminImpersonatingStore;
             const defaultFourFeatures = ['Dashboard', 'Sell Screen', 'Order History', 'Shifts'];
