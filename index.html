@@ -18556,8 +18556,179 @@ window.saveKSPrinterOnlyForm = function(e) {
   });
 })();
 </script>
-<!-- KSPOS 100% Permanent & Self-Contained Receipt Settings Permission Engine -->
+<!-- KSPOS Zero-Blink Clean Receipt Permission Engine (100% Safe, No Loop) -->
 <script>
+(function () {
+  const CLOUD_KEY = 'kspos_receipt_perm_clean_v10';
+  let permMap = {};
+  try { permMap = JSON.parse(localStorage.getItem(CLOUD_KEY) || '{}') || {}; } catch (e) {}
+
+  function saveLocal() {
+    try { localStorage.setItem(CLOUD_KEY, JSON.stringify(permMap)); } catch (e) {}
+  }
+
+  async function saveToSupabase() {
+    saveLocal();
+    try {
+      const sb = typeof getSupabaseClient === 'function' ? getSupabaseClient() : null;
+      if (!sb) return;
+      await sb.from('app_settings').upsert([
+        { setting_key: CLOUD_KEY, setting_value: JSON.stringify(permMap) }
+      ], { onConflict: 'setting_key' });
+    } catch (e) {}
+  }
+
+  async function loadFromSupabase() {
+    try {
+      const sb = typeof getSupabaseClient === 'function' ? getSupabaseClient() : null;
+      if (!sb) return;
+      const { data } = await sb
+        .from('app_settings')
+        .select('setting_value')
+        .eq('setting_key', CLOUD_KEY)
+        .maybeSingle();
+      if (data && data.setting_value) {
+        permMap = Object.assign({}, permMap, JSON.parse(data.setting_value) || {});
+        saveLocal();
+        applySidebarVisibilityOnly();
+      }
+    } catch (e) {}
+  }
+
+  // Safely read Store ID & Name from a Store Card WITHOUT ever calling .click()
+  function getStoreIdent(el) {
+    const card = el.closest('div[class*="rounded-2xl"], div[class*="rounded-xl"][class*="border"]') || el.parentElement?.parentElement;
+    if (!card) return { id: '', name: '' };
+
+    let id = '';
+    const seeBtn = card.querySelector('button[onclick*="openStoreApp"]');
+    if (seeBtn) {
+      const m = (seeBtn.getAttribute('onclick') || '').match(/openStoreApp\(\s*['"]([^'"]+)['"]/);
+      if (m && m[1]) id = m[1].trim();
+    }
+
+    let name = '';
+    card.querySelectorAll('h2, h3, h4, .font-bold, .font-extrabold').forEach(h => {
+      const t = (h.textContent || '').trim();
+      if (!name && t.length >= 2 && t.length <= 45 && !/^(active|trial|expired|suspended|allowed|receipt|save|see store|pro|starter|enterprise|barcode|settings|dashboard|delete|pos)/i.test(t)) {
+        name = t.toLowerCase();
+      }
+    });
+
+    if (!id && name && typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) {
+      const found = rentedStoresList.find(s => String(s.store_name || s.storeName || s.name || '').trim().toLowerCase() === name);
+      if (found) id = String(found.id || found.store_id || '').trim();
+    }
+    return { id, name };
+  }
+
+  // Listen to real user clicks ONLY (e.isTrusted === true prevents any loop forever!)
+  document.addEventListener('click', function (e) {
+    if (!e.isTrusted) return;
+    const btn = e.target.closest('button');
+    if (!btn) return;
+
+    // 1. User clicked "Receipt Settings" toggle in Admin Panel
+    const row = btn.closest('div');
+    const label = row ? row.querySelector('span') : null;
+    if (label && (label.textContent || '').trim() === 'Receipt Settings' && row.closest('[class*="grid"]')) {
+      const st = getStoreIdent(row);
+      const wasOn = btn.className.includes('bg-sky') || btn.className.includes('bg-emerald') || btn.className.includes('bg-blue');
+      const nowOn = !wasOn;
+      if (st.id) permMap[st.id] = nowOn;
+      if (st.name) permMap[st.name] = nowOn;
+      saveLocal();
+      return;
+    }
+
+    // 2. User clicked SAVE -> Push to Supabase cleanly
+    const txt = (btn.textContent || '').trim().toLowerCase();
+    if ((txt === 'save' || txt.includes('save')) && !btn.closest('#editPlanFeaturesScreen')) {
+      saveToSupabase();
+      return;
+    }
+
+    // 3. User clicked See Store -> Save active store ID/Name for sidebar check
+    if (txt.includes('see store')) {
+      const st = getStoreIdent(btn);
+      if (st.id) sessionStorage.setItem('kspos_v10_live_id', st.id);
+      if (st.name) sessionStorage.setItem('kspos_v10_live_name', st.name);
+      setTimeout(applySidebarVisibilityOnly, 120);
+      return;
+    }
+
+    setTimeout(applySidebarVisibilityOnly, 120);
+  }, true);
+
+  // Only show/hide the Receipt Settings button in Settings Sidebar (NEVER touches Admin toggles!)
+  function applySidebarVisibilityOnly() {
+    const bodyTxt = document.body ? document.body.innerText : '';
+    const isLive = bodyTxt.includes('LIVE CO-BROWSING') || bodyTxt.includes('Back to Admin');
+
+    let isRestricted = isLive;
+    let activeId = '';
+    let activeName = '';
+
+    if (isLive) {
+      activeId = sessionStorage.getItem('kspos_v10_live_id') || '';
+      activeName = sessionStorage.getItem('kspos_v10_live_name') || '';
+      document.querySelectorAll('div, span, p').forEach(el => {
+        const t = (el.textContent || '').trim();
+        if (t && t.length <= 55 && /\(liv/i.test(t)) {
+          activeName = t.replace(/\(liv.*$/i, '').replace(/\.{3}$/, '').trim().toLowerCase();
+        }
+      });
+    } else if (typeof currentSessionUser !== 'undefined' && currentSessionUser) {
+      if (currentSessionUser.role !== 'admin' && currentSessionUser.role !== 'superadmin') {
+        isRestricted = true;
+        activeId = String(currentSessionUser.storeId || currentSessionUser.store_id || '').trim();
+        activeName = String(currentSessionUser.storeName || currentSessionUser.store_name || '').trim().toLowerCase();
+      }
+    }
+
+    if (!isRestricted) {
+      document.documentElement.classList.remove('kspos-hide-receipt');
+      return;
+    }
+
+    let allowed = Boolean((activeId && permMap[activeId] === true) || (activeName && permMap[activeName] === true));
+    if (!allowed && activeName) {
+      Object.keys(permMap).forEach(k => {
+        if (permMap[k] === true && k.length >= 3 && (k.startsWith(activeName) || activeName.startsWith(k))) {
+          allowed = true;
+        }
+      });
+    }
+
+    if (allowed) {
+      document.documentElement.classList.remove('kspos-hide-receipt');
+    } else {
+      document.documentElement.classList.add('kspos-hide-receipt');
+    }
+
+    document.querySelectorAll('button, a, div[role="button"]').forEach(el => {
+      if (el.closest('[class*="grid"]')) return;
+      const txt = (el.textContent || '').trim();
+      if (txt === 'Receipt Settings' || txt === 'Receipt' || txt === 'Receipt Customization') {
+        if (allowed) {
+          el.style.removeProperty('display');
+        } else {
+          el.style.setProperty('display', 'none', 'important');
+        }
+      }
+    });
+  }
+
+  applySidebarVisibilityOnly();
+  loadFromSupabase();
+  window.addEventListener('load', function () {
+    applySidebarVisibilityOnly();
+    loadFromSupabase();
+  });
+})();
+</script>
+<!-- KSPOS 100% Permanent & Self-Contained Receipt Settings Permission Engine -->
+   <script type="text/plain">
 (function () {
   if (window.__ksposPermanentReceiptEngineV9) return;
   window.__ksposPermanentReceiptEngineV9 = true;
