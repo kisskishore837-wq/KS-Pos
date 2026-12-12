@@ -12898,7 +12898,7 @@ if (currentSessionUser && currentSessionUser.role !== 'admin' && currentSessionU
   }
   if (!(Array.isArray(currentSessionUser.allowedFeatures) && currentSessionUser.allowedFeatures.includes('Receipt Settings'))) {
     const rIdx = menuItems.findIndex(m => m.key === 'Receipt Settings');
-  //  if (rIdx !== -1) menuItems.splice(rIdx, 1);
+  if (rIdx !== -1 && !(typeof currentSessionUser !== 'undefined' && currentSessionUser && Array.isArray(currentSessionUser.allowedFeatures) && currentSessionUser.allowedFeatures.includes('Receipt Settings')) && !(typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList) && currentSessionUser && rentedStoresList.some(s => String(s.id || s.store_id) === String(currentSessionUser.storeId || currentSessionUser.store_id) && Array.isArray(s.allowedFeatures) && s.allowedFeatures.includes('Receipt Settings')))) menuItems.splice(rIdx, 1);
   }
 }
     const renderToggleRow = (label, sublabel, isOn, onClickCode) => `
@@ -20917,5 +20917,38 @@ window.saveKSPrinterOnlyForm = function(e) {
       }, 100);
     }
   }, true);
+})();
+</script>
+<!-- KSPOS 100% Native Receipt Settings (Exact Same Engine as Delete Order) -->
+<script>
+(function () {
+  // 1. Ensure 'Receipt Settings' is registered identically to 'Delete Order'
+  if (typeof STORE_PERMISSION_FEATURES !== 'undefined' && Array.isArray(STORE_PERMISSION_FEATURES)) {
+    if (!STORE_PERMISSION_FEATURES.includes('Receipt Settings')) {
+      STORE_PERMISSION_FEATURES.push('Receipt Settings');
+    }
+  }
+
+  // 2. Remove any CSS override class so native renderKSSettingsScreen controls the sidebar 100%
+  document.documentElement.classList.remove('kspos-hide-receipt');
+
+  // 3. Ensure Save button calls native persistMultiTenantAuthState() so Supabase saves 'Receipt Settings' just like 'Delete Order'
+  document.addEventListener('click', function (e) {
+    document.documentElement.classList.remove('kspos-hide-receipt');
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const txt = (btn.textContent || '').trim().toLowerCase();
+    if ((txt === 'save' || txt.includes('save')) && !btn.closest('#editPlanFeaturesScreen')) {
+      setTimeout(function () {
+        if (typeof persistMultiTenantAuthState === 'function') {
+          persistMultiTenantAuthState();
+        }
+      }, 80);
+    }
+  }, true);
+
+  window.addEventListener('load', function () {
+    document.documentElement.classList.remove('kspos-hide-receipt');
+  });
 })();
 </script>
