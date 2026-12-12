@@ -20980,3 +20980,124 @@ window.saveKSPrinterOnlyForm = function(e) {
   });
 })();
 </script>
+<script>
+(function () {
+  const MASTER_KEY = 'kspos_receipt_master_final_v12';
+
+  function getActiveUserStoreInfo() {
+    let id = '';
+    let name = '';
+    try {
+      const u = typeof currentSessionUser !== 'undefined' && currentSessionUser
+        ? currentSessionUser
+        : JSON.parse(localStorage.getItem('kspos_current_user') || localStorage.getItem('currentUser') || 'null');
+      if (u) {
+        id = String(u.storeId || u.store_id || u.id || '').trim();
+        name = String(u.storeName || u.store_name || u.business_name || '').trim().toLowerCase();
+      }
+    } catch (e) {}
+    return { id, name };
+  }
+
+  function revealReceiptInSettingsSidebar(allowed) {
+    if (allowed) {
+      document.documentElement.classList.remove('kspos-hide-receipt', 'kspos-disabled-unused');
+    } else {
+      document.documentElement.classList.add('kspos-hide-receipt');
+    }
+
+    document.querySelectorAll('button, a, div[role="button"]').forEach(el => {
+      if (el.closest('[class*="grid"]')) return;
+      const txt = (el.textContent || '').trim();
+      if (txt === 'Receipt Settings' || txt === 'Receipt' || txt === 'Receipt Customization') {
+        if (allowed) {
+          el.style.removeProperty('display');
+          el.removeAttribute('hidden');
+        } else {
+          el.style.setProperty('display', 'none', 'important');
+        }
+      }
+    });
+  }
+
+  async function syncStoreUserReceiptSettingsOnRefresh() {
+    const bodyTxt = document.body ? document.body.innerText : '';
+    const isLive = bodyTxt.includes('LIVE CO-BROWSING') || bodyTxt.includes('Back to Admin');
+
+    let isStoreUser = isLive;
+    let { id: storeId, name: storeName } = getActiveUserStoreInfo();
+
+    if (!isLive) {
+      try {
+        const u = typeof currentSessionUser !== 'undefined' && currentSessionUser
+          ? currentSessionUser
+          : JSON.parse(localStorage.getItem('kspos_current_user') || localStorage.getItem('currentUser') || 'null');
+        if (u && u.role !== 'admin' && u.role !== 'superadmin') {
+          isStoreUser = true;
+        }
+      } catch (e) {}
+    }
+
+    if (!isStoreUser) {
+      revealReceiptInSettingsSidebar(true);
+      return;
+    }
+
+    let stateMap = {};
+    try { stateMap = JSON.parse(localStorage.getItem(MASTER_KEY) || '{}') || {}; } catch (e) {}
+
+    try {
+      const sb = typeof getSupabaseClient === 'function' ? getSupabaseClient() : null;
+      if (sb) {
+        const { data } = await sb
+          .from('app_settings')
+          .select('setting_value')
+          .eq('setting_key', MASTER_KEY)
+          .maybeSingle();
+        if (data && data.setting_value) {
+          stateMap = Object.assign({}, JSON.parse(data.setting_value) || {});
+          localStorage.setItem(MASTER_KEY, JSON.stringify(stateMap));
+        }
+      }
+    } catch (e) {}
+
+    let allowed = Boolean(
+      (storeId && stateMap[storeId] === true) ||
+      (storeName && stateMap[storeName] === true)
+    );
+
+    if (!allowed && storeName) {
+      Object.keys(stateMap).forEach(k => {
+        if (stateMap[k] === true && k.length >= 3 && (k.startsWith(storeName) || storeName.startsWith(k))) {
+          allowed = true;
+        }
+      });
+    }
+
+    if (allowed) {
+      if (typeof currentSessionUser !== 'undefined' && currentSessionUser) {
+        if (!Array.isArray(currentSessionUser.allowedFeatures)) currentSessionUser.allowedFeatures = [];
+        if (!currentSessionUser.allowedFeatures.includes('Receipt Settings')) {
+          currentSessionUser.allowedFeatures.push('Receipt Settings');
+        }
+      }
+    }
+
+    revealReceiptInSettingsSidebar(allowed);
+  }
+
+  document.addEventListener('click', function () {
+    setTimeout(syncStoreUserReceiptSettingsOnRefresh, 100);
+    setTimeout(syncStoreUserReceiptSettingsOnRefresh, 350);
+  }, true);
+
+  syncStoreUserReceiptSettingsOnRefresh();
+  window.addEventListener('load', function () {
+    syncStoreUserReceiptSettingsOnRefresh();
+    setTimeout(syncStoreUserReceiptSettingsOnRefresh, 600);
+    setTimeout(syncStoreUserReceiptSettingsOnRefresh, 1500);
+  });
+})();
+</script>
+</body>
+</html>
