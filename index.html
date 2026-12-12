@@ -19499,7 +19499,8 @@ window.saveKSPrinterOnlyForm = function(e) {
 </style>
 <script>
 (function () {
-  const FINAL_PERM_KEY = 'kspos_receipt_final_allow_v2';
+  const </body>
+</html>
 
   // 1. Immediately apply hide class on load for non-admin / live mode until verified
   function isRestrictedContext() {
@@ -19525,7 +19526,8 @@ window.saveKSPrinterOnlyForm = function(e) {
         STORE_PERMISSION_FEATURES.push('Receipt Settings');
       }
     }
-    // Strip 'Receipt Settings' from any auto-populated store allowedFeatures unless explicitly saved in FINAL_PERM_KEY
+    // Strip 'Receipt Settings' from any auto-populated store allowedFeatures unless explicitly saved in </body>
+</html>
     const explicitMap = getExplicitAllowMap();
     if (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) {
       rentedStoresList.forEach(st => {
@@ -19544,7 +19546,8 @@ window.saveKSPrinterOnlyForm = function(e) {
   }
 
   function getExplicitAllowMap() {
-    try { return JSON.parse(localStorage.getItem(FINAL_PERM_KEY) || '{}') || {}; } catch (e) { return {}; }
+    try { return JSON.parse(localStorage.getItem(</body>
+</html>
   }
 
   // 3. Hook openStoreApp to record exact Store ID for Live Mode
@@ -19623,12 +19626,14 @@ window.saveKSPrinterOnlyForm = function(e) {
           }
         });
       }
-      localStorage.setItem(FINAL_PERM_KEY, JSON.stringify(map));
+      localStorage.setItem(</body>
+</html>
 
       const client = typeof getSupabaseClient === 'function' ? getSupabaseClient() : null;
       if (client) {
         await client.from('app_settings').upsert([
-          { setting_key: FINAL_PERM_KEY, setting_value: JSON.stringify(map) }
+          { setting_key: </body>
+</html>
         ], { onConflict: 'setting_key' });
       }
     } catch (e) {}
@@ -19642,11 +19647,13 @@ window.saveKSPrinterOnlyForm = function(e) {
       const { data } = await client
         .from('app_settings')
         .select('setting_value')
-        .eq('setting_key', FINAL_PERM_KEY)
+        .eq('setting_key', </body>
+</html>
         .maybeSingle();
       if (data && data.setting_value) {
         const remote = JSON.parse(data.setting_value) || {};
-        localStorage.setItem(FINAL_PERM_KEY, JSON.stringify(remote));
+        localStorage.setItem(</body>
+</html>
       }
       tagAndSyncReceiptButtons();
     } catch (e) {}
