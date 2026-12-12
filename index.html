@@ -20900,3 +20900,22 @@ window.saveKSPrinterOnlyForm = function(e) {
   });
 })();
 </script>
+<!-- KSPOS Native persistMultiTenantAuthState Hook for Receipt Settings -->
+<script>
+(function () {
+  document.addEventListener('click', function (e) {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const txt = (btn.textContent || '').trim().toLowerCase();
+
+    // When Admin clicks SAVE, force native persistMultiTenantAuthState() to save rentedStoresList (with 'Receipt Settings') into Supabase kspos_rented_stores!
+    if ((txt === 'save' || txt.includes('save')) && !btn.closest('#editPlanFeaturesScreen')) {
+      setTimeout(function () {
+        if (typeof persistMultiTenantAuthState === 'function') {
+          persistMultiTenantAuthState();
+        }
+      }, 100);
+    }
+  }, true);
+})();
+</script>
