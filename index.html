@@ -12898,7 +12898,7 @@ if (currentSessionUser && currentSessionUser.role !== 'admin' && currentSessionU
   }
   if (!(Array.isArray(currentSessionUser.allowedFeatures) && currentSessionUser.allowedFeatures.includes('Receipt Settings'))) {
     const rIdx = menuItems.findIndex(m => m.key === 'Receipt Settings');
-    if (rIdx !== -1) menuItems.splice(rIdx, 1);
+  //  if (rIdx !== -1) menuItems.splice(rIdx, 1);
   }
 }
     const renderToggleRow = (label, sublabel, isOn, onClickCode) => `
