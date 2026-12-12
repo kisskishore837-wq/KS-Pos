@@ -12896,11 +12896,11 @@ if (currentSessionUser && currentSessionUser.role !== 'admin' && currentSessionU
       if (data && Array.isArray(data.allowed_features)) { currentSessionUser.allowedFeatures = data.allowed_features; }
     });
   }
-  if (!(Array.isArray(currentSessionUser.allowedFeatures) && currentSessionUser.allowedFeatures.includes('Receipt Settings'))) {
-    const rIdx = menuItems.findIndex(m => m.key === 'Receipt Settings');
-  if (rIdx !== -1 && !(typeof currentSessionUser !== 'undefined' && currentSessionUser && Array.isArray(currentSessionUser.allowedFeatures) && currentSessionUser.allowedFeatures.includes('Receipt Settings')) && !(typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList) && currentSessionUser && rentedStoresList.some(s => String(s.id || s.store_id) === String(currentSessionUser.storeId || currentSessionUser.store_id) && Array.isArray(s.allowedFeatures) && s.allowedFeatures.includes('Receipt Settings')))) menuItems.splice(rIdx, 1);
-  }
-}
+const _liveSt = (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList) && typeof currentSessionUser !== 'undefined' && currentSessionUser)
+  ? rentedStoresList.find(s => String(s.id || s.store_id) === String(currentSessionUser.storeId || currentSessionUser.store_id) || String(s.username || '').toLowerCase() === String(currentSessionUser.username || '').toLowerCase())
+  : null;
+const _hasRec = (Array.isArray(_liveSt?.allowedFeatures) && _liveSt.allowedFeatures.includes('Receipt Settings')) || (typeof currentSessionUser !== 'undefined' && currentSessionUser && Array.isArray(currentSessionUser.allowedFeatures) && currentSessionUser.allowedFeatures.includes('Receipt Settings'));
+if (!_hasRec) { const rIdx = menuItems.findIndex(m => m.key === 'Receipt Settings'); if (rIdx !== -1) menuItems.splice(rIdx, 1); }}
     const renderToggleRow = (label, sublabel, isOn, onClickCode) => `
         <div class="p-3.5 rounded-2xl border border-sky-100 bg-sky-50/40 flex items-center justify-between gap-3">
             <div class="min-w-0">
