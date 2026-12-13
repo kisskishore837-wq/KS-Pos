@@ -2235,10 +2235,12 @@
                 if (Array.isArray(idbStores) && idbStores.length > 0) {
                     const existingMap = {};
                     rentedStoresList.forEach(s => {
-                        if (s && s.username) existingMap[s.username.toLowerCase()] = s;
+                        if (s && s.username) existingMap[s.username.</body>
+</html>
                     });
                     idbStores.forEach(s => {
-                        if (s && s.username && !existingMap[s.username.toLowerCase()]) {
+                        if (s && s.username && !existingMap[s.username.</body>
+</html>
                             rentedStoresList.push(s);
                         }
                     });
@@ -2284,14 +2286,16 @@
                 if (!storesErr && Array.isArray(storesData)) {
                     const localByUser = {};
                     rentedStoresList.forEach(st => {
-                        if (st && st.username) localByUser[st.username.toLowerCase()] = st;
+                        if (st && st.username) localByUser[st.username.</body>
+</html>
                     });
 
                     const cloudStores = [];
                     storesData.forEach((row, idx) => {
                         const uname = (row.username || row.email || '').trim();
                         if (!uname) return;
-                        const key = uname.toLowerCase();
+                        const key = uname.</body>
+</html>
                         const hasAllNineFromOldDbDefault = Array.isArray(row.allowed_features) && row.allowed_features.length >= DEFAULT_ALL_FEATURES.length && !row.features_customized;
                         const parsedFeatures = (Array.isArray(row.allowed_features) && row.allowed_features.length > 0 && !hasAllNineFromOldDbDefault)
                             ? row.allowed_features
@@ -2321,8 +2325,10 @@
                         });
                     });
 
-                    const cloudUserSet = new Set(cloudStores.map(s => s.username.toLowerCase()));
-                    const localOnlyStores = rentedStoresList.filter(s => s && s.username && !cloudUserSet.has(s.username.toLowerCase()));
+                    const cloudUserSet = new Set(cloudStores.map(s => s.username.</body>
+</html>
+                    const localOnlyStores = rentedStoresList.filter(s => s && s.username && !cloudUserSet.has(s.username.</body>
+</html>
                     rentedStoresList = [...cloudStores, ...localOnlyStores];
 
                     persistMultiTenantAuthState();
@@ -2346,7 +2352,8 @@
                     }
 
                     if (currentSessionUser.role === 'store') {
-                        const activeStore = rentedStoresList.find(s => s.username.toLowerCase() === currentSessionUser.username.toLowerCase());
+                        const activeStore = rentedStoresList.find(s => s.username.</body>
+</html>
                         if (activeStore) {
                             const remDays = getStoreRemainingTrialDays(activeStore);
                             if (!isAdminImpersonatingStore && (activeStore.status === 'Suspended' || activeStore.status === 'Expired' || remDays <= 0)) {
@@ -2361,7 +2368,8 @@
                     }
 
                     if (currentExpiredStoreObj) {
-                        const refreshedExpStore = rentedStoresList.find(s => s.username.toLowerCase() === currentExpiredStoreObj.username.toLowerCase());
+                        const refreshedExpStore = rentedStoresList.find(s => s.username.</body>
+</html>
                         if (refreshedExpStore) {
                             currentExpiredStoreObj = refreshedExpStore;
                             const remNow = getStoreRemainingTrialDays(refreshedExpStore);
@@ -2399,7 +2407,8 @@
                     if (!custErr && Array.isArray(custData) && custData.length > 0) {
                         const activeStoreTag = getStoreStorageSuffix();
                         custData.forEach(c => {
-                            const rowStoreTag = (c.store_username || 'admin').toLowerCase();
+                            const rowStoreTag = (c.store_username || 'admin').</body>
+</html>
                             if (rowStoreTag === activeStoreTag && c.phone && !registeredCustomersDatabase[c.phone]) {
                                 registeredCustomersDatabase[c.phone] = {
                                     isSaved: true,
@@ -2422,7 +2431,8 @@
                         const existingOrderIds = new Set(allCompletedOrders.map(o => o.orderId));
                         let hasNewCloudOrders = false;
                         ordData.forEach(o => {
-                            const rowStoreTag = (o.store_username || 'admin').toLowerCase();
+                            const rowStoreTag = (o.store_username || 'admin').</body>
+</html>
                             const oid = o.order_id || o.id;
                             if (rowStoreTag === activeStoreTag && oid && !existingOrderIds.has(oid)) {
                                 hasNewCloudOrders = true;
@@ -2470,7 +2480,8 @@
                         const existingShiftIds = new Set(pastShiftHistory.map(s => s.shiftId));
                         let hasNewCloudShifts = false;
                         shiftData.filter(s => s.status === 'closed').forEach(s => {
-                            const rowStoreTag = (s.store_username || 'admin').toLowerCase();
+                            const rowStoreTag = (s.store_username || 'admin').</body>
+</html>
                             const sid = s.shift_id || s.id;
                             if (rowStoreTag === activeStoreTag && sid && !existingShiftIds.has(sid)) {
                                 hasNewCloudShifts = true;
@@ -2502,7 +2513,8 @@
                                 });
                             }
                         });
-                        const cloudOpenShift = shiftData.find(s => (s.store_username || 'admin').toLowerCase() === activeStoreTag && s.status === 'open');
+                        const cloudOpenShift = shiftData.find(s => (s.store_username || 'admin').</body>
+</html>
                         if (cloudOpenShift && !activeShiftState.isOpen && activeStoreTag !== 'admin') {
                             activeShiftState = {
                                 ...createDefaultClosedShiftState(currentSessionUser?.storeName || currentSessionUser?.username || 'Store Cashier'),
@@ -2566,7 +2578,8 @@
                                         : row.setting_value;
                                     if (parsedStore && parsedStore.username) {
                                         const exists = rentedStoresList.some(
-                                            s => (s.username || '').toLowerCase() === parsedStore.username.toLowerCase()
+                                            s => (s.username || '').</body>
+</html>
                                         );
                                         if (!exists) {
                                             if (Array.isArray(parsedStore.allowedFeatures) && parsedStore.allowedFeatures.length >= DEFAULT_ALL_FEATURES.length && !parsedStore.featuresCustomized) {
@@ -2670,7 +2683,8 @@
             }
 
             let backupSaved = false;
-            const backupKey = `store_reg_${String(storePayload.username).trim().toLowerCase()}`;
+            const backupKey = `store_reg_${String(storePayload.username).trim().</body>
+</html>
             const backupRecord = {
                 storeId: storePayload.store_id,
                 storeName: storePayload.store_name,
@@ -2725,7 +2739,8 @@
                 return 'admin';
             }
             const uname = (currentSessionUser && currentSessionUser.username)
-                ? String(currentSessionUser.username).trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_')
+                ? String(currentSessionUser.username).trim().</body>
+</html>
                 : 'default';
             return uname || 'default';
         }
@@ -3254,7 +3269,8 @@
         async function checkRenewalApprovalNow() {
             if (!currentExpiredStoreObj) return;
             await syncInitialDataFromSupabase(false);
-            const refreshed = rentedStoresList.find(s => s.username.toLowerCase() === currentExpiredStoreObj.username.toLowerCase());
+            const refreshed = rentedStoresList.find(s => s.username.</body>
+</html>
             if (refreshed) {
                 currentExpiredStoreObj = refreshed;
                 const rem = getStoreRemainingTrialDays(refreshed);
@@ -3441,11 +3457,13 @@
             const targetStoreName = store.storeName;
             const targetStoreId = store.storeId;
 
-            rentedStoresList = rentedStoresList.filter(s => s.storeId !== targetStoreId && (s.username || '').toLowerCase() !== targetUsername.toLowerCase());
+            rentedStoresList = rentedStoresList.filter(s => s.storeId !== targetStoreId && (s.username || '').</body>
+</html>
             persistMultiTenantAuthState();
 
             const client = getSupabaseClient();
-            const backupKey = `store_reg_${String(targetUsername).trim().toLowerCase()}`;
+            const backupKey = `store_reg_${String(targetUsername).trim().</body>
+</html>
 
             if (client) {
                 try {
@@ -3540,7 +3558,8 @@
                     const legacyList = JSON.parse(legacyRaw);
                     if (Array.isArray(legacyList)) {
                         legacyList.forEach(st => {
-                            if (st && st.username && !rentedStoresList.some(x => (x.username || '').toLowerCase() === st.username.toLowerCase())) {
+                            if (st && st.username && !rentedStoresList.some(x => (x.username || '').</body>
+</html>
                                 rentedStoresList.push(st);
                             }
                         });
@@ -3749,11 +3768,13 @@ window.addEventListener('DOMContentLoaded', () => {
                 if (Array.isArray(vaultStores) && vaultStores.length > 0) {
                     const existingMap = {};
                     rentedStoresList.forEach(s => {
-                        if (s && s.username) existingMap[s.username.toLowerCase()] = s;
+                        if (s && s.username) existingMap[s.username.</body>
+</html>
                     });
                     let addedFromVault = false;
                     vaultStores.forEach(s => {
-                        if (s && s.username && !existingMap[s.username.toLowerCase()]) {
+                        if (s && s.username && !existingMap[s.username.</body>
+</html>
                             rentedStoresList.push(s);
                             addedFromVault = true;
                         }
@@ -3883,7 +3904,8 @@ window.addEventListener('DOMContentLoaded', () => {
         async function processScannedBarcodeCode(rawCode) {
             const cleaned = String(rawCode || '').trim();
             if (!cleaned) return false;
-            const cleanedLower = cleaned.toLowerCase();
+            const cleanedLower = cleaned.</body>
+</html>
             const normalizedDigits = cleanedLower.replace(/^ks-?/i, '');
 
             if (cameraScannerTargetMode === 'inventory') {
@@ -3894,7 +3916,8 @@ window.addEventListener('DOMContentLoaded', () => {
             }
 
             let matchedProduct = samplePOSProducts.find(p => {
-                const pSkuFull = String(p.sku || '').toLowerCase().trim();
+                const pSkuFull = String(p.sku || '').</body>
+</html>
                 if (!pSkuFull) return false;
                 const pSkuDigits = pSkuFull.replace(/^ks-?/i, '');
                 return pSkuFull === cleanedLower || (pSkuDigits.length >= 4 && pSkuDigits === normalizedDigits);
@@ -4147,8 +4170,10 @@ window.addEventListener('DOMContentLoaded', () => {
 
             setTimeout(() => {
                 try {
-                    const cleanUser = usernameVal.toLowerCase().replace(/\s+/g, ' ');
-                    const savedAdminUser = (adminCredentials.username || 'KS POS').toLowerCase().replace(/\s+/g, ' ');
+                    const cleanUser = usernameVal.</body>
+</html>
+                    const savedAdminUser = (adminCredentials.username || 'KS POS').</body>
+</html>
                     const validAdminUsers = [savedAdminUser, 'ks pos', 'kspos', 'ks bose', 'admin'];
                     const validAdminPass = adminCredentials.password || 'ks@8804';
 
@@ -4183,7 +4208,8 @@ window.addEventListener('DOMContentLoaded', () => {
                     }
 
                     const matchedStore = (rentedStoresList || []).find(
-                        s => (s.username || '').toLowerCase() === cleanUser && s.password === passwordVal
+                        s => (s.username || '').</body>
+</html>
                     );
 
                     if (matchedStore) {
@@ -4479,7 +4505,8 @@ window.addEventListener('DOMContentLoaded', () => {
 
         function connectLiveSupportChannel(storeUsername, isController = false) {
             disconnectLiveSupportChannel();
-            const cleanRoom = String(storeUsername || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+            const cleanRoom = String(storeUsername || '').trim().</body>
+</html>
             if (!cleanRoom) return;
             const client = getSupabaseClient();
             if (!client || typeof client.channel !== 'function') return;
@@ -4699,7 +4726,8 @@ window.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            if (regUser.toLowerCase() === adminCredentials.username.toLowerCase() || rentedStoresList.some(s => s.username.toLowerCase() === regUser.toLowerCase())) {
+            if (regUser.</body>
+</html>
                 showNotification('Username already exists. Please choose another username.', 'warning');
                 return;
             }
@@ -4887,7 +4915,8 @@ window.addEventListener('DOMContentLoaded', () => {
             } catch (e) {}
 
             try {
-                const backupKey = `store_reg_${String(store.username).trim().toLowerCase()}`;
+                const backupKey = `store_reg_${String(store.username).trim().</body>
+</html>
                 const backupRecord = {
                     storeId: store.storeId,
                     storeName: store.storeName,
@@ -4977,7 +5006,8 @@ window.addEventListener('DOMContentLoaded', () => {
             const isMainSuperAdmin = currentSessionUser.role === 'admin' && !isAdminImpersonatingStore;
             if (isMainSuperAdmin) return isDeleteOrderEnabled;
             if (currentSessionUser.role === 'store') {
-                const liveStore = rentedStoresList.find(s => (s.username || '').toLowerCase() === (currentSessionUser.username || '').toLowerCase());
+                const liveStore = rentedStoresList.find(s => (s.username || '').</body>
+</html>
                 const feats = Array.isArray(liveStore?.allowedFeatures) ? liveStore.allowedFeatures : (currentSessionUser.allowedFeatures || []);
                 return feats.includes('Delete Order');
             }
@@ -5325,8 +5355,10 @@ window.addEventListener('DOMContentLoaded', () => {
             if (record.fromStoreTag) {
                 return record.fromStoreTag === currentTag;
             }
-            const storeNameLower = (currentSessionUser?.storeName || '').toLowerCase().trim();
-            const fromLower = (record.fromBranch || '').toLowerCase();
+            const storeNameLower = (currentSessionUser?.storeName || '').</body>
+</html>
+            const fromLower = (record.fromBranch || '').</body>
+</html>
             if (currentTag === 'admin') {
                 return fromLower.includes('main store') || fromLower.includes('hyderabad');
             }
@@ -5336,9 +5368,12 @@ window.addEventListener('DOMContentLoaded', () => {
         function isCurrentStoreTransferReceiver(record) {
             if (!record) return false;
             const currentTag = getStoreStorageSuffix();
-            const storeNameLower = (currentSessionUser?.storeName || '').toLowerCase().trim();
-            const usernameLower = (currentSessionUser?.username || '').toLowerCase().trim();
-            const toLower = (record.toBranch || '').toLowerCase();
+            const storeNameLower = (currentSessionUser?.storeName || '').</body>
+</html>
+            const usernameLower = (currentSessionUser?.username || '').</body>
+</html>
+            const toLower = (record.toBranch || '').</body>
+</html>
             if (currentTag === 'admin') {
                 return toLower.includes('main store') || toLower.includes('ks pos') || toLower.includes('hyderabad');
             }
@@ -7590,8 +7625,10 @@ window.addEventListener('DOMContentLoaded', () => {
         }
 
         function filterInlineStaffList(query) {
-            const q = query.toLowerCase().trim();
-            const filtered = staffMembers.filter(s => s.toLowerCase().includes(q));
+            const q = query.</body>
+</html>
+            const filtered = staffMembers.filter(s => s.</body>
+</html>
             renderInlineStaffList(filtered);
         }
 
@@ -7822,7 +7859,8 @@ window.addEventListener('DOMContentLoaded', () => {
             const locText = document.getElementById('dashboardLocationText');
             const sideLocText = document.getElementById('sidebarLocationText');
             if (currentSessionUser.role === 'store') {
-                const activeStore = rentedStoresList.find(s => s.username.toLowerCase() === currentSessionUser.username.toLowerCase());
+                const activeStore = rentedStoresList.find(s => s.username.</body>
+</html>
                 if (activeStore && activeStore.location && locText) {
                     locText.textContent = `${activeStore.location}${activeStore.pincode ? ' - ' + activeStore.pincode : ''}`;
                 }
@@ -7946,9 +7984,11 @@ window.addEventListener('DOMContentLoaded', () => {
         }
 
         function filterTransferLocations(q) {
-            const term = (q || '').toLowerCase().trim();
+            const term = (q || '').</body>
+</html>
             const allLocs = getAllRealTimeBranchLocations();
-            const filtered = allLocs.filter(loc => loc.toLowerCase().includes(term));
+            const filtered = allLocs.filter(loc => loc.</body>
+</html>
             renderTransferLocationsList(filtered);
         }
 
@@ -8495,7 +8535,8 @@ window.addEventListener('DOMContentLoaded', () => {
         }
 
         function filterOrderHistorySearch(val) {
-            orderHistorySearchQuery = (val || '').trim().toLowerCase();
+            orderHistorySearchQuery = (val || '').trim().</body>
+</html>
             orderHistoryCurrentPage = 1;
             const clearBtn = document.getElementById('clearOrderHistorySearchBtn');
             if (clearBtn) {
@@ -8585,13 +8626,19 @@ window.addEventListener('DOMContentLoaded', () => {
                 if (!orderHistorySearchQuery) return true;
 
                 const q = orderHistorySearchQuery;
-                const inOrderId = (o.orderId || '').toLowerCase().includes(q);
-                const inCustName = (o.customerName || '').toLowerCase().includes(q);
-                const inCustPhone = (o.customerPhone || '').toLowerCase().includes(q);
-                const inEmail = (o.userEmail || '').toLowerCase().includes(q);
+                const inOrderId = (o.orderId || '').</body>
+</html>
+                const inCustName = (o.customerName || '').</body>
+</html>
+                const inCustPhone = (o.customerPhone || '').</body>
+</html>
+                const inEmail = (o.userEmail || '').</body>
+</html>
                 const inSkus = (o.items || []).some(item =>
-                    (item.sku || '').toLowerCase().includes(q) ||
-                    (item.name || '').toLowerCase().includes(q)
+                    (item.sku || '').</body>
+</html>
+                    (item.name || '').</body>
+</html>
                 );
                 return inOrderId || inCustName || inCustPhone || inEmail || inSkus;
             });
@@ -8668,14 +8715,19 @@ window.addEventListener('DOMContentLoaded', () => {
         function mergeCloudStockTransfersIntoActiveStore(globalList) {
             if (!Array.isArray(globalList)) return;
             const isMainAdmin = currentSessionUser && currentSessionUser.role === 'admin' && !isAdminImpersonatingStore;
-            const storeNameLower = (currentSessionUser?.storeName || '').toLowerCase().trim();
-            const usernameLower = (currentSessionUser?.username || '').toLowerCase().trim();
-            const dashLocLower = (document.getElementById('dashboardLocationText')?.textContent || '').toLowerCase().trim();
+            const storeNameLower = (currentSessionUser?.storeName || '').</body>
+</html>
+            const usernameLower = (currentSessionUser?.username || '').</body>
+</html>
+            const dashLocLower = (document.getElementById('dashboardLocationText')?.textContent || '').</body>
+</html>
 
             globalList.forEach(tr => {
                 if (!tr || !tr.transferId) return;
-                const toBranchLower = (tr.toBranch || '').toLowerCase();
-                const fromBranchLower = (tr.fromBranch || '').toLowerCase();
+                const toBranchLower = (tr.toBranch || '').</body>
+</html>
+                const fromBranchLower = (tr.fromBranch || '').</body>
+</html>
                 const matchesStore = isMainAdmin ||
                     (storeNameLower && (toBranchLower.includes(storeNameLower) || fromBranchLower.includes(storeNameLower))) ||
                     (usernameLower && (toBranchLower.includes(usernameLower) || fromBranchLower.includes(usernameLower))) ||
@@ -9192,7 +9244,8 @@ window.addEventListener('DOMContentLoaded', () => {
                     bodyEl.innerHTML = `
                         <div class="w-full rounded-2xl border border-sky-200 bg-sky-50/50 p-6 text-center space-y-2">
                             <h3 class="text-base font-bold text-slate-900">${sectionName}</h3>
-                            <p class="text-xs sm:text-sm text-slate-600">Manage your store ${sectionName.toLowerCase()} preferences and real-time reports.</p>
+                            <p class="text-xs sm:text-sm text-slate-600">Manage your store ${sectionName.</body>
+</html>
                         </div>
                     `;
                 }
@@ -9851,7 +9904,8 @@ window.addEventListener('DOMContentLoaded', () => {
         }
 
         function filterPOSProducts(query) {
-            const q = query.toLowerCase().trim();
+            const q = query.</body>
+</html>
             const clearBtn = document.getElementById('clearProductSearchBtn');
             if (clearBtn) {
                 if (query.length > 0) {
@@ -9860,7 +9914,8 @@ window.addEventListener('DOMContentLoaded', () => {
                     clearBtn.classList.add('hidden');
                 }
             }
-            const filtered = samplePOSProducts.filter(p => p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q));
+            const filtered = samplePOSProducts.filter(p => p.name.</body>
+</html>
             renderPOSProducts(filtered);
         }
 
@@ -10069,7 +10124,8 @@ window.addEventListener('DOMContentLoaded', () => {
                         }
                     } catch (gErr) {}
                     if (currentSessionUser.role === 'store' && currentSessionUser.username) {
-                        const latestStore = rentedStoresList.find(s => (s.username || '').toLowerCase() === currentSessionUser.username.toLowerCase());
+                        const latestStore = rentedStoresList.find(s => (s.username || '').</body>
+</html>
                         if (latestStore && Array.isArray(latestStore.allowedFeatures)) {
                             currentSessionUser.allowedFeatures = [...latestStore.allowedFeatures];
                             persistAppStateToLocal();
@@ -10516,7 +10572,8 @@ window.addEventListener('DOMContentLoaded', () => {
             const locs = [currentStoreLoc];
             const otherLocations = getAllRealTimeBranchLocations();
             otherLocations.forEach(loc => {
-                if (loc && !locs.some(existing => existing.toLowerCase() === loc.toLowerCase())) {
+                if (loc && !locs.some(existing => existing.</body>
+</html>
                     locs.push(loc);
                 }
             });
@@ -10670,14 +10727,17 @@ window.addEventListener('DOMContentLoaded', () => {
 
             // Auto-read title/SKU as user types & auto-search within 400ms
             ksInventoryAutoSearchTimer = setTimeout(() => {
-                const qLower = trimmed.toLowerCase();
+                const qLower = trimmed.</body>
+</html>
                 const qDigits = qLower.replace(/^ks-?/i, '');
                 const groups = buildKSInventoryProductGroups();
 
                 const matchedGroup = groups.find(g => {
-                    if (g.title.toLowerCase().includes(qLower)) return true;
+                    if (g.title.</body>
+</html>
                     return g.variants.some(v => {
-                        const vSku = String(v.sku || '').toLowerCase();
+                        const vSku = String(v.sku || '').</body>
+</html>
                         const vDigits = vSku.replace(/^ks-?/i, '');
                         return vSku.includes(qLower) || (qDigits.length > 0 && vDigits.includes(qDigits));
                     });
@@ -10745,14 +10805,17 @@ window.addEventListener('DOMContentLoaded', () => {
 
             setTimeout(() => {
                 ksInventoryIsSearching = false;
-                const qLower = rawQ.toLowerCase();
+                const qLower = rawQ.</body>
+</html>
                 const qDigits = qLower.replace(/^ks-?/i, '');
                 const groups = buildKSInventoryProductGroups();
 
                 const matchedGroup = groups.find(g => {
-                    if (g.title.toLowerCase().includes(qLower)) return true;
+                    if (g.title.</body>
+</html>
                     return g.variants.some(v => {
-                        const vSku = String(v.sku || '').toLowerCase();
+                        const vSku = String(v.sku || '').</body>
+</html>
                         const vDigits = vSku.replace(/^ks-?/i, '');
                         return vSku.includes(qLower) || (qDigits.length > 0 && vDigits.includes(qDigits));
                     });
@@ -10863,8 +10926,10 @@ window.addEventListener('DOMContentLoaded', () => {
                 if (ord && ord.isRefundExchange && (ord.totalExchangeValue || 0) <= 0) return;
                 (ord.items || []).forEach(it => {
                     const qty = Math.max(0, Number(it.qty) || 0);
-                    const skuKey = String(it.sku || '').toLowerCase().trim();
-                    const nameKey = String(it.name || '').toLowerCase().trim();
+                    const skuKey = String(it.sku || '').</body>
+</html>
+                    const nameKey = String(it.name || '').</body>
+</html>
                     if (skuKey) soldBySku[skuKey] = (soldBySku[skuKey] || 0) + qty;
                     if (nameKey) soldByProductName[nameKey] = (soldByProductName[nameKey] || 0) + qty;
                 });
@@ -10872,7 +10937,8 @@ window.addEventListener('DOMContentLoaded', () => {
 
             // Rank variants of the selected product for Fast-Moving Size & Stock-Market Graph
             const variantMetrics = variants.map((v, idx) => {
-                const skuLower = String(v.sku || '').toLowerCase().trim();
+                const skuLower = String(v.sku || '').</body>
+</html>
                 const realSold = soldBySku[skuLower] || 0;
                 let seed = 0;
                 for (let i = 0; i < skuLower.length; i++) seed = ((seed << 5) - seed) + skuLower.charCodeAt(i);
@@ -10891,8 +10957,10 @@ window.addEventListener('DOMContentLoaded', () => {
 
             // Rank all catalog items for Top Selling Item & Slow Moving Item
             const allCatalogItems = (samplePOSProducts || []).map((p, idx) => {
-                const pNameLower = String(p.name || '').toLowerCase().trim();
-                const pSkuLower = String(p.sku || '').toLowerCase().trim();
+                const pNameLower = String(p.name || '').</body>
+</html>
+                const pSkuLower = String(p.sku || '').</body>
+</html>
                 const realQty = (soldBySku[pSkuLower] || soldByProductName[pNameLower] || 0);
                 const fallbackQty = Math.max(2, 42 - (idx * 6));
                 return {
@@ -11007,11 +11075,14 @@ window.addEventListener('DOMContentLoaded', () => {
             const hasText = (ksInventorySearchQuery || '').length > 0;
 
             // Instant live autocomplete dropdown suggestions while typing
-            const qLowerLive = (ksInventorySearchQuery || '').trim().toLowerCase();
+            const qLowerLive = (ksInventorySearchQuery || '').trim().</body>
+</html>
             const matchingSuggestions = qLowerLive.length > 0
                 ? groups.filter(g =>
-                    g.title.toLowerCase().includes(qLowerLive) &&
-                    g.title.toLowerCase() !== qLowerLive
+                    g.title.</body>
+</html>
+                    g.title.</body>
+</html>
                 ).slice(0, 5)
                 : [];
 
@@ -11569,7 +11640,8 @@ window.addEventListener('DOMContentLoaded', () => {
                 if (canAdminSwitchLocation && ksAnalyticsSelectedLocation && ksAnalyticsSelectedLocation !== 'ADMIN_MAIN') {
                     const targetStore = (rentedStoresList || []).find(s => s.username === ksAnalyticsSelectedLocation);
                     if (targetStore) {
-                        const suffix = String(targetStore.username).trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+                        const suffix = String(targetStore.username).trim().</body>
+</html>
                         try {
                             const raw = localStorage.getItem(`kspos_orders_v2_${suffix}`);
                             const parsed = raw ? JSON.parse(raw) : [];
@@ -11671,7 +11743,8 @@ window.addEventListener('DOMContentLoaded', () => {
 
             const isMainSuperAdmin = currentSessionUser.role === 'admin' && !isAdminImpersonatingStore;
             const activeStoreObj = !isMainSuperAdmin
-                ? (rentedStoresList || []).find(s => (s.username || '').toLowerCase() === (currentSessionUser.username || '').toLowerCase())
+                ? (rentedStoresList || []).find(s => (s.username || '').</body>
+</html>
                 : null;
             const storeAllowedFeatures = Array.isArray(activeStoreObj?.allowedFeatures)
                 ? activeStoreObj.allowedFeatures
@@ -12741,7 +12814,8 @@ function testKSSettingsPrinterConnection() {
                 showNotification('Please enter staff member name', 'warning');
                 return;
             }
-            if (staffMembers.some(s => s.toLowerCase() === nameVal.toLowerCase())) {
+            if (staffMembers.some(s => s.</body>
+</html>
                 showNotification('Staff member already exists', 'warning');
                 return;
             }
@@ -12897,7 +12971,8 @@ if (currentSessionUser && currentSessionUser.role !== 'admin' && currentSessionU
     });
   }
 const _liveSt = (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList) && typeof currentSessionUser !== 'undefined' && currentSessionUser)
-  ? rentedStoresList.find(s => String(s.id || s.store_id) === String(currentSessionUser.storeId || currentSessionUser.store_id) || String(s.username || '').toLowerCase() === String(currentSessionUser.username || '').toLowerCase())
+  ? rentedStoresList.find(s => String(s.id || s.store_id) === String(currentSessionUser.storeId || currentSessionUser.store_id) || String(s.username || '').</body>
+</html>
   : null;
 const _hasRec = (Array.isArray(_liveSt?.allowedFeatures) && _liveSt.allowedFeatures.includes('Receipt Settings')) || (typeof currentSessionUser !== 'undefined' && currentSessionUser && Array.isArray(currentSessionUser.allowedFeatures) && currentSessionUser.allowedFeatures.includes('Receipt Settings'));
 if (!_hasRec) { const rIdx = menuItems.findIndex(m => m.key === 'Receipt Settings'); if (rIdx !== -1) menuItems.splice(rIdx, 1); }}
@@ -13111,7 +13186,8 @@ if (!_hasRec) { const rIdx = menuItems.findIndex(m => m.key === 'Receipt Setting
     } else if (ksSettingsActiveSection === 'Account Settings') {
         const isStore = currentSessionUser.role === 'store';
         const activeStore = isStore
-            ? (rentedStoresList || []).find(s => (s.username || '').toLowerCase() === (currentSessionUser.username || '').toLowerCase())
+            ? (rentedStoresList || []).find(s => (s.username || '').</body>
+</html>
             : null;
         sectionBodyHtml = `
             <div class="space-y-4">
@@ -13900,7 +13976,8 @@ window.saveKSPrinterOnlyForm = function(e) {
                         <div style="font-weight:700;margin-bottom:2px;">Transactions</div>
                         <div style="display:flex;justify-content:space-between;gap:4px;">
                             <span>${o.dateStr || ''}</span>
-                            <span>${String(o.paymentMode || 'cash').toLowerCase()}</span>
+                            <span>${String(o.paymentMode || 'cash').</body>
+</html>
                             <span>SALE</span>
                             <span style="font-weight:700;">₹${Number(o.total || 0).toFixed(2)}</span>
                         </div>
@@ -14218,7 +14295,8 @@ window.saveKSPrinterOnlyForm = function(e) {
             const clean = String(val || '').trim();
             if (/^#?\d{3,}$/.test(clean) && Array.isArray(allCompletedOrders)) {
                 const targetId = clean.startsWith('#') ? clean : `#${clean}`;
-                const exactOrder = allCompletedOrders.find(o => String(o.orderId).toLowerCase() === targetId.toLowerCase());
+                const exactOrder = allCompletedOrders.find(o => String(o.orderId).</body>
+</html>
                 if (exactOrder && typeof openSavedOrderDetails === 'function') {
                     openSavedOrderDetails(exactOrder.orderId);
                 }
@@ -14443,7 +14521,8 @@ window.saveKSPrinterOnlyForm = function(e) {
         const exchangeQty = Number(o.exchangeItemCount || o.exchangeQty || itemCountVal);
 
         let refundRowHtml = '';
-        if (refundVal > 0 || String(o.fulfillmentStatus || '').toLowerCase() === 'refunded' || String(o.fulfillmentStatus || '').toLowerCase() === 'exchanged') {
+        if (refundVal > 0 || String(o.fulfillmentStatus || '').</body>
+</html>
             if (refundVal > 0) {
                 const refQtyPart = refundQty > 0 ? ` (${refundQty})` : '';
                 const refFromPart = originRefId ? ` from ${originRefId.startsWith('#') ? originRefId : '#' + originRefId}` : '';
@@ -14452,7 +14531,8 @@ window.saveKSPrinterOnlyForm = function(e) {
         }
 
         let exchangeRowHtml = '';
-        if (exchangeVal > 0 || String(o.fulfillmentStatus || '').toLowerCase() === 'exchanged') {
+        if (exchangeVal > 0 || String(o.fulfillmentStatus || '').</body>
+</html>
             const exAmount = exchangeVal > 0 ? exchangeVal : Number(o.subtotal || 0);
             if (exAmount > 0) {
                 const exQtyPart = exchangeQty > 0 ? ` (${exchangeQty})` : '';
@@ -14603,9 +14683,11 @@ window.saveKSPrinterOnlyForm = function(e) {
             exchangeLabelStr = (document.getElementById('odSummaryExchangeLabel')?.textContent || '').trim();
             exchangeAmountStr = (document.getElementById('odSummaryExchangeAmountText')?.textContent || '').trim();
         } else {
-            const eVal = Number(o.exchangeTotalValue || o.exchangeValue || o.exchangeAmount || (String(o.fulfillmentStatus || '').toLowerCase() === 'exchanged' ? Math.max(0, Number(o.subtotal || 0) - Number(o.discount || 0) + Number(o.tax || 0)) : 0));
+            const eVal = Number(o.exchangeTotalValue || o.exchangeValue || o.exchangeAmount || (String(o.fulfillmentStatus || '').</body>
+</html>
             const eQty = Number(o.exchangeItemCount || o.exchangeQty || itemCountVal);
-            if (eVal > 0 && String(o.fulfillmentStatus || '').toLowerCase() === 'exchanged') {
+            if (eVal > 0 && String(o.fulfillmentStatus || '').</body>
+</html>
                 exchangeLabelStr = `Total Exchange Value${eQty > 0 ? ` (${eQty})` : ''}`;
                 exchangeAmountStr = `₹${eVal.toFixed(2)}`;
             }
@@ -14967,7 +15049,8 @@ window.saveKSPrinterOnlyForm = function(e) {
         const months = { jan:0, feb:1, mar:2, apr:3, may:4, jun:5, jul:6, aug:7, sep:8, oct:9, nov:10, dec:11 };
         m = s.match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?/i);
         if (m) {
-            let day = parseInt(m[1], 10), mon = months[m[2].toLowerCase()] ?? 0, yr = parseInt(m[3], 10);
+            let day = parseInt(m[1], 10), mon = months[m[2].</body>
+</html>
             let hr = parseInt(m[4], 10), min = parseInt(m[5], 10), sec = parseInt(m[6] || '0', 10);
             const ap = (m[7] || '').toUpperCase();
             if (ap === 'PM' && hr < 12) hr += 12;
@@ -15014,14 +15097,16 @@ window.saveKSPrinterOnlyForm = function(e) {
         if (!tbody || !modal) return;
         const shiftOrders = getExactOrdersForViewedShift();
         const cashOrders = shiftOrders.filter(o => {
-            const pm = String(o.paymentMode || '').toLowerCase();
+            const pm = String(o.paymentMode || '').</body>
+</html>
             return pm.includes('cash') || Number(o.cashAmount || 0) > 0;
         });
 
         tbody.innerHTML = cashOrders.length === 0
             ? `<tr><td colspan="6" class="py-8 text-center text-slate-500">No cash transactions found in this shift.</td></tr>`
             : cashOrders.map(o => {
-                const isRef = String(o.fulfillmentStatus || '').toLowerCase() === 'refunded' || String(o.paymentMode || '').toLowerCase().includes('refund');
+                const isRef = String(o.fulfillmentStatus || '').</body>
+</html>
                 const amt = Number(o.cashAmount || o.total || 0);
                 return `
                     <tr onclick="closeSalesCashListModal(); openSavedOrderDetails('${o.orderId}')" class="hover:bg-sky-50 cursor-pointer">
@@ -15045,15 +15130,18 @@ window.saveKSPrinterOnlyForm = function(e) {
         if (!tbody || !modal) return;
         const shiftOrders = getExactOrdersForViewedShift();
         const scOrders = shiftOrders.filter(o => {
-            const pm = String(o.paymentMode || '').toLowerCase();
+            const pm = String(o.paymentMode || '').</body>
+</html>
             return pm.includes('store credit') || Number(o.storeCreditUsed || 0) > 0 || Number(o.storeCreditGiven || 0) > 0;
         });
 
         tbody.innerHTML = scOrders.length === 0
             ? `<tr><td colspan="6" class="py-8 text-center text-slate-500">No store credit transactions found in this shift.</td></tr>`
             : scOrders.map(o => {
-                const pm = String(o.paymentMode || '').toLowerCase();
-                const isGiven = Number(o.storeCreditGiven || 0) > 0 || (pm.includes('store credit') && String(o.fulfillmentStatus || '').toLowerCase() === 'refunded');
+                const pm = String(o.paymentMode || '').</body>
+</html>
+                const isGiven = Number(o.storeCreditGiven || 0) > 0 || (pm.includes('store credit') && String(o.fulfillmentStatus || '').</body>
+</html>
                 const amt = isGiven ? Number(o.storeCreditGiven || o.total || 0) : Number(o.storeCreditUsed || o.total || 0);
                 return `
                     <tr onclick="closeStoreCreditDetailModal(); openSavedOrderDetails('${o.orderId}')" class="hover:bg-sky-50 cursor-pointer">
@@ -15081,8 +15169,10 @@ window.saveKSPrinterOnlyForm = function(e) {
             ? `<tr><td colspan="7" class="py-8 text-center text-slate-500">No orders found in this shift.</td></tr>`
             : shiftOrders.map(o => {
                 const status = o.fulfillmentStatus || 'Fulfilled';
-                const isRef = status.toLowerCase() === 'refunded' || String(o.paymentMode || '').toLowerCase().includes('refund');
-                const catBadge = status.toLowerCase() === 'exchanged'
+                const isRef = status.</body>
+</html>
+                const catBadge = status.</body>
+</html>
                     ? 'bg-amber-100 text-amber-800'
                     : (isRef ? 'bg-red-100 text-red-700' : 'bg-sky-100 text-sky-800');
                 return `
@@ -15170,8 +15260,10 @@ window.saveKSPrinterOnlyForm = function(e) {
     function buildColorCodedShiftOrderRows(orders, modeType) {
         const rowsHtml = [];
         orders.forEach(o => {
-            const statusLower = String(o.fulfillmentStatus || 'Fulfilled').toLowerCase();
-            const pmLower = String(o.paymentMode || '').toLowerCase();
+            const statusLower = String(o.fulfillmentStatus || 'Fulfilled').</body>
+</html>
+            const pmLower = String(o.paymentMode || '').</body>
+</html>
             const isExchanged = statusLower === 'exchanged';
             const isRefunded = statusLower === 'refunded' || pmLower.includes('refund');
 
@@ -15293,8 +15385,10 @@ window.saveKSPrinterOnlyForm = function(e) {
         const modal = document.getElementById('salesCashListModalOverlay');
         if (!tbody || !modal) return;
         const orders = getShiftOrdersWindowed().filter(o => {
-            const pm = String(o.paymentMode || '').toLowerCase();
-            return pm.includes('cash') || Number(o.cashAmount || 0) > 0 || String(o.fulfillmentStatus || '').toLowerCase() === 'exchanged';
+            const pm = String(o.paymentMode || '').</body>
+</html>
+            return pm.includes('cash') || Number(o.cashAmount || 0) > 0 || String(o.fulfillmentStatus || '').</body>
+</html>
         });
         tbody.innerHTML = orders.length === 0
             ? `<tr><td colspan="6" class="py-8 text-center text-slate-500">No cash transactions found in this shift.</td></tr>`
@@ -15308,7 +15402,8 @@ window.saveKSPrinterOnlyForm = function(e) {
         const modal = document.getElementById('storeCreditDetailModalOverlay');
         if (!tbody || !modal) return;
         const orders = getShiftOrdersWindowed().filter(o => {
-            const pm = String(o.paymentMode || '').toLowerCase();
+            const pm = String(o.paymentMode || '').</body>
+</html>
             return pm.includes('store credit') || Number(o.storeCreditUsed || 0) > 0 || Number(o.storeCreditGiven || 0) > 0;
         });
         tbody.innerHTML = orders.length === 0
@@ -15385,9 +15480,11 @@ window.saveKSPrinterOnlyForm = function(e) {
     function buildCompactPairedShiftRows(orders, modeType) {
         const rows = [];
         orders.forEach(o => {
-            const statusLower = String(o.fulfillmentStatus || 'Fulfilled').toLowerCase();
+            const statusLower = String(o.fulfillmentStatus || 'Fulfilled').</body>
+</html>
             const pmRaw = String(o.paymentMode || 'Cash').trim();
-            const pmLower = pmRaw.toLowerCase();
+            const pmLower = pmRaw.</body>
+</html>
             const isExchanged = statusLower === 'exchanged';
             const isRefunded = statusLower === 'refunded' || pmLower.includes('refund');
 
@@ -15521,7 +15618,8 @@ window.saveKSPrinterOnlyForm = function(e) {
         const tbody = document.getElementById('salesCashListTableBody');
         const modal = document.getElementById('salesCashListModalOverlay');
         if (!tbody || !modal) return;
-        const orders = getShiftOrdersList().filter(o => String(o.paymentMode || '').toLowerCase().includes('cash') || Number(o.cashAmount || 0) > 0 || String(o.fulfillmentStatus || '').toLowerCase() === 'exchanged');
+        const orders = getShiftOrdersList().filter(o => String(o.paymentMode || '').</body>
+</html>
         tbody.innerHTML = orders.length === 0 ? `<tr><td colspan="6" class="py-6 text-center text-slate-500 text-xs">No cash transactions found in this shift.</td></tr>` : buildCompactPairedShiftRows(orders, 'salesCash');
         modal.classList.remove('hidden');
         if (window.lucide) lucide.createIcons();
@@ -15531,7 +15629,8 @@ window.saveKSPrinterOnlyForm = function(e) {
         const tbody = document.getElementById('storeCreditDetailTableBody');
         const modal = document.getElementById('storeCreditDetailModalOverlay');
         if (!tbody || !modal) return;
-        const orders = getShiftOrdersList().filter(o => String(o.paymentMode || '').toLowerCase().includes('store credit') || Number(o.storeCreditUsed || 0) > 0 || Number(o.storeCreditGiven || 0) > 0);
+        const orders = getShiftOrdersList().filter(o => String(o.paymentMode || '').</body>
+</html>
         tbody.innerHTML = orders.length === 0 ? `<tr><td colspan="6" class="py-6 text-center text-slate-500 text-xs">No store credit transactions found in this shift.</td></tr>` : buildCompactPairedShiftRows(orders, 'storeCredit');
         modal.classList.remove('hidden');
         if (window.lucide) lucide.createIcons();
@@ -15589,9 +15688,11 @@ window.saveKSPrinterOnlyForm = function(e) {
     function buildChronologicalPairedShiftRows(orders, modeType) {
         const rows = [];
         orders.forEach(o => {
-            const statusLower = String(o.fulfillmentStatus || 'Fulfilled').toLowerCase();
+            const statusLower = String(o.fulfillmentStatus || 'Fulfilled').</body>
+</html>
             const pmRaw = String(o.paymentMode || 'Cash').trim();
-            const pmLower = pmRaw.toLowerCase();
+            const pmLower = pmRaw.</body>
+</html>
             const isExchanged = statusLower === 'exchanged';
             const isRefunded = statusLower === 'refunded' || pmLower.includes('refund');
 
@@ -15719,7 +15820,8 @@ window.saveKSPrinterOnlyForm = function(e) {
         const tbody = document.getElementById('salesCashListTableBody');
         const modal = document.getElementById('salesCashListModalOverlay');
         if (!tbody || !modal) return;
-        const orders = getChronologicalShiftOrders().filter(o => String(o.paymentMode || '').toLowerCase().includes('cash') || Number(o.cashAmount || 0) > 0 || String(o.fulfillmentStatus || '').toLowerCase() === 'exchanged');
+        const orders = getChronologicalShiftOrders().filter(o => String(o.paymentMode || '').</body>
+</html>
         tbody.innerHTML = orders.length === 0 ? `<tr><td colspan="6" class="py-8 text-center text-slate-500 text-xs">No cash transactions found in this shift.</td></tr>` : buildChronologicalPairedShiftRows(orders, 'salesCash');
         modal.classList.remove('hidden');
         if (window.lucide) lucide.createIcons();
@@ -15730,7 +15832,8 @@ window.saveKSPrinterOnlyForm = function(e) {
         const tbody = document.getElementById('storeCreditDetailTableBody');
         const modal = document.getElementById('storeCreditDetailModalOverlay');
         if (!tbody || !modal) return;
-        const orders = getChronologicalShiftOrders().filter(o => String(o.paymentMode || '').toLowerCase().includes('store credit') || Number(o.storeCreditUsed || 0) > 0 || Number(o.storeCreditGiven || 0) > 0);
+        const orders = getChronologicalShiftOrders().filter(o => String(o.paymentMode || '').</body>
+</html>
         tbody.innerHTML = orders.length === 0 ? `<tr><td colspan="6" class="py-8 text-center text-slate-500 text-xs">No store credit transactions found in this shift.</td></tr>` : buildChronologicalPairedShiftRows(orders, 'storeCredit');
         modal.classList.remove('hidden');
         if (window.lucide) lucide.createIcons();
@@ -15781,7 +15884,8 @@ window.saveKSPrinterOnlyForm = function(e) {
         const months = { jan:0, feb:1, mar:2, apr:3, may:4, jun:5, jul:6, aug:7, sep:8, oct:9, nov:10, dec:11 };
         let m = s.match(/^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?/i);
         if (m) {
-            let day = parseInt(m[1], 10), mon = months[m[2].toLowerCase()] ?? 0, yr = parseInt(m[3], 10);
+            let day = parseInt(m[1], 10), mon = months[m[2].</body>
+</html>
             let hr = parseInt(m[4], 10), min = parseInt(m[5], 10), sec = parseInt(m[6] || '0', 10);
             const ap = (m[7] || '').toUpperCase();
             if (ap === 'PM' && hr < 12) hr += 12;
@@ -15816,9 +15920,11 @@ window.saveKSPrinterOnlyForm = function(e) {
     function buildLatestFirstPairedRows(orders, modeType) {
         const rows = [];
         orders.forEach(o => {
-            const statusLower = String(o.fulfillmentStatus || 'Fulfilled').toLowerCase();
+            const statusLower = String(o.fulfillmentStatus || 'Fulfilled').</body>
+</html>
             const pmRaw = String(o.paymentMode || 'Cash').trim();
-            const pmLower = pmRaw.toLowerCase();
+            const pmLower = pmRaw.</body>
+</html>
             const isExchanged = statusLower === 'exchanged';
             const isRefunded = statusLower === 'refunded' || pmLower.includes('refund');
 
@@ -15945,7 +16051,8 @@ window.saveKSPrinterOnlyForm = function(e) {
         const tbody = document.getElementById('salesCashListTableBody');
         const modal = document.getElementById('salesCashListModalOverlay');
         if (!tbody || !modal) return;
-        const orders = getLatestFirstShiftOrders().filter(o => String(o.paymentMode || '').toLowerCase().includes('cash') || Number(o.cashAmount || 0) > 0 || String(o.fulfillmentStatus || '').toLowerCase() === 'exchanged');
+        const orders = getLatestFirstShiftOrders().filter(o => String(o.paymentMode || '').</body>
+</html>
         tbody.innerHTML = orders.length === 0 ? `<tr><td colspan="6" class="py-8 text-center text-slate-500 text-xs">No cash transactions found in this shift.</td></tr>` : buildLatestFirstPairedRows(orders, 'salesCash');
         modal.classList.remove('hidden');
         if (window.lucide) lucide.createIcons();
@@ -15955,7 +16062,8 @@ window.saveKSPrinterOnlyForm = function(e) {
         const tbody = document.getElementById('storeCreditDetailTableBody');
         const modal = document.getElementById('storeCreditDetailModalOverlay');
         if (!tbody || !modal) return;
-        const orders = getLatestFirstShiftOrders().filter(o => String(o.paymentMode || '').toLowerCase().includes('store credit') || Number(o.storeCreditUsed || 0) > 0 || Number(o.storeCreditGiven || 0) > 0);
+        const orders = getLatestFirstShiftOrders().filter(o => String(o.paymentMode || '').</body>
+</html>
         tbody.innerHTML = orders.length === 0 ? `<tr><td colspan="6" class="py-8 text-center text-slate-500 text-xs">No store credit transactions found in this shift.</td></tr>` : buildLatestFirstPairedRows(orders, 'storeCredit');
         modal.classList.remove('hidden');
         if (window.lucide) lucide.createIcons();
@@ -17420,11 +17528,13 @@ window.saveKSPrinterOnlyForm = function(e) {
         document.addEventListener('click', function(e) {
             const btn = e.target.closest('button');
             if (!btn) return;
-            const txt = (btn.textContent || '').trim().toLowerCase();
+            const txt = (btn.textContent || '').trim().</body>
+</html>
             if (txt.includes('proceed') && !txt.includes('proceed to pay')) {
                 const custDisplay = document.querySelector('#selectedCustomerName, #saleCustomerName, [data-selected-customer]');
                 const custInput = document.querySelector('#saleCustomerInput, #customerSearchInput');
-                const hasCustomer = (custDisplay && custDisplay.textContent.trim() && !custDisplay.textContent.toLowerCase().includes('select') && !custDisplay.textContent.toLowerCase().includes('add customer'))
+                const hasCustomer = (custDisplay && custDisplay.textContent.trim() && !custDisplay.textContent.</body>
+</html>
                     || (custInput && custInput.dataset.customerId);
 
                 // Check if any toast became visible within 80ms; if not, trigger warning cleanly
@@ -17619,7 +17729,8 @@ window.saveKSPrinterOnlyForm = function(e) {
             const r = el.getBoundingClientRect();
             const style = window.getComputedStyle(el);
             // If it's a container holding multiple cards, bind each child card individually
-            if (el.children.length > 0 && (el.id.toLowerCase().includes('container') || el.className.toString().toLowerCase().includes('container') || r.height > 140)) {
+            if (el.children.length > 0 && (el.id.</body>
+</html>
                 el.style.background = 'transparent';
                 el.style.boxShadow = 'none';
                 el.style.backdropFilter = 'none';
@@ -17673,7 +17784,8 @@ window.saveKSPrinterOnlyForm = function(e) {
         document.addEventListener('click', function(e) {
             const btn = e.target.closest('button, [role="button"]');
             if (!btn) return;
-            const txt = (btn.textContent || '').trim().toLowerCase();
+            const txt = (btn.textContent || '').trim().</body>
+</html>
             if (txt.includes('close shift') || txt.includes('end shift') || txt.includes('confirm close')) {
                 setTimeout(() => saveExplicitShiftState(false), 120);
             } else if (txt.includes('open shift') || txt.includes('start shift')) {
@@ -17797,8 +17909,10 @@ window.saveKSPrinterOnlyForm = function(e) {
             const allButtons = Array.from(document.querySelectorAll('button'));
             const redDotsBtn = allButtons.find(btn => {
                 if (header.contains(btn)) return false;
-                const cls = (btn.className || '').toString().toLowerCase();
-                const styleAttr = (btn.getAttribute('style') || '').toLowerCase();
+                const cls = (btn.className || '').toString().</body>
+</html>
+                const styleAttr = (btn.getAttribute('style') || '').</body>
+</html>
                 const computedColor = window.getComputedStyle(btn).color;
                 const isRed = cls.includes('red') || cls.includes('danger') || cls.includes('rose')
                     || styleAttr.includes('red') || styleAttr.includes('#ef4444') || styleAttr.includes('#dc2626')
@@ -17867,7 +17981,8 @@ window.saveKSPrinterOnlyForm = function(e) {
     // Find sidebar Log Out button (not settings screen Log Out)
     const buttons = document.querySelectorAll('aside button, nav button, [id*="sidebar" i] button, [class*="sidebar" i] button');
     buttons.forEach(btn => {
-      if ((btn.textContent || '').trim().toLowerCase().includes('log out')) {
+      if ((btn.textContent || '').trim().</body>
+</html>
         const parent = btn.parentElement;
         if (parent && !parent.querySelector('.kspos-sidebar-version-tag')) {
           const tag = document.createElement('div');
@@ -17997,7 +18112,8 @@ window.saveKSPrinterOnlyForm = function(e) {
   document.addEventListener('click', function (e) {
     const btn = e.target.closest('button');
     if (!btn) return;
-    const label = (btn.textContent || '').trim().toLowerCase();
+    const label = (btn.textContent || '').trim().</body>
+</html>
     const inPlanScreen = btn.closest('#editPlanFeaturesScreen, #plansScreen, [id*="Plan" i]');
     if (inPlanScreen && (label.includes('save') || label.includes('update plan') || label.includes('delete'))) {
       setTimeout(publishPlansAndVersionToSupabase, 450);
@@ -18042,7 +18158,8 @@ window.saveKSPrinterOnlyForm = function(e) {
   document.addEventListener('click', function (e) {
     const btn = e.target.closest('button');
     if (!btn) return;
-    const text = (btn.textContent || '').trim().toLowerCase();
+    const text = (btn.textContent || '').trim().</body>
+</html>
     if (text.includes('start selling') || text.includes('see store')) {
       setTimeout(triggerProfessionalLoadingNote, 80);
     }
@@ -18408,8 +18525,10 @@ window.saveKSPrinterOnlyForm = function(e) {
     for (let i = 0; i < keys.length; i++) {
       const k = keys[i];
       if (perms[k] === true) {
-        if (ctx.storeId && k.toLowerCase() === ctx.storeId.toLowerCase()) return true;
-        if (ctx.storeName && (k.toLowerCase() === ctx.storeName.toLowerCase() || k.toLowerCase().startsWith(ctx.storeName.toLowerCase()))) return true;
+        if (ctx.storeId && k.</body>
+</html>
+        if (ctx.storeName && (k.</body>
+</html>
       }
     }
     return false;
@@ -18436,7 +18555,8 @@ window.saveKSPrinterOnlyForm = function(e) {
     });
 
     // 2. Scrub any leaked Main Admin receipt values inside the dynamic Receipt Settings form
-    const storeKey = 'kspos_isolated_receipt_' + (ctx.storeId || ctx.storeName || 'store').toLowerCase();
+    const storeKey = 'kspos_isolated_receipt_' + (ctx.storeId || ctx.storeName || 'store').</body>
+</html>
     let savedMap = {};
     try { savedMap = JSON.parse(localStorage.getItem(storeKey) || '{}') || {}; } catch (e) {}
 
@@ -18452,7 +18572,8 @@ window.saveKSPrinterOnlyForm = function(e) {
         inp.addEventListener('input', function () {
           const cur = detectActiveStoreContext();
           if (!cur.isRestrictedStore) return;
-          const k = 'kspos_isolated_receipt_' + (cur.storeId || cur.storeName || 'store').toLowerCase();
+          const k = 'kspos_isolated_receipt_' + (cur.storeId || cur.storeName || 'store').</body>
+</html>
           let data = {};
           try { data = JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) {}
           data[labelTxt] = inp.value;
@@ -18546,7 +18667,8 @@ window.saveKSPrinterOnlyForm = function(e) {
   document.addEventListener('click', function (e) {
     const btn = e.target.closest('button');
     if (!btn) return;
-    const txt = (btn.textContent || '').trim().toLowerCase();
+    const txt = (btn.textContent || '').trim().</body>
+</html>
 
     if (txt.includes('save') && !btn.closest('#editPlanFeaturesScreen')) {
       setTimeout(pushReceiptPermissionsOnSave, 150);
@@ -18623,7 +18745,8 @@ window.saveKSPrinterOnlyForm = function(e) {
     if (typeof rentedStoresList === 'undefined' || !Array.isArray(rentedStoresList)) return;
     rentedStoresList.forEach(st => {
       const sid = String(st.id || st.store_id || '').trim();
-      const sname = String(st.store_name || st.storeName || st.name || '').trim().toLowerCase();
+      const sname = String(st.store_name || st.storeName || st.name || '').trim().</body>
+</html>
       const isOn = Boolean((sid && stateMap[sid] === true) || (sname && stateMap[sname] === true));
 
       const arr = st.allowedFeatures || st.allowed_features;
@@ -18651,12 +18774,14 @@ window.saveKSPrinterOnlyForm = function(e) {
     card.querySelectorAll('h2, h3, h4, .font-bold, .font-extrabold').forEach(h => {
       const t = (h.textContent || '').trim();
       if (!name && t.length >= 2 && t.length <= 45 && !/^(active|trial|expired|suspended|allowed|receipt|save|see store|pro|starter|enterprise|barcode|settings|dashboard|delete|pos)/i.test(t)) {
-        name = t.toLowerCase();
+        name = t.</body>
+</html>
       }
     });
 
     if (!id && name && typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) {
-      const found = rentedStoresList.find(s => String(s.store_name || s.storeName || s.name || '').trim().toLowerCase() === name);
+      const found = rentedStoresList.find(s => String(s.store_name || s.storeName || s.name || '').trim().</body>
+</html>
       if (found) id = String(found.id || found.store_id || '').trim();
     }
     return { id, name };
@@ -18683,7 +18808,8 @@ window.saveKSPrinterOnlyForm = function(e) {
     }
 
     // B: Admin tapped "SAVE" -> Push to Supabase immediately
-    const txt = (btn.textContent || '').trim().toLowerCase();
+    const txt = (btn.textContent || '').trim().</body>
+</html>
     if ((txt === 'save' || txt.includes('save')) && !btn.closest('#editPlanFeaturesScreen')) {
       syncAdminListMemory();
       pushMasterToCloud();
@@ -18729,14 +18855,16 @@ window.saveKSPrinterOnlyForm = function(e) {
       document.querySelectorAll('div, span, p').forEach(el => {
         const t = (el.textContent || '').trim();
         if (t && t.length <= 55 && /\(liv/i.test(t)) {
-          activeName = t.replace(/\(liv.*$/i, '').replace(/\.{3}$/, '').trim().toLowerCase();
+          activeName = t.replace(/\(liv.*$/i, '').replace(/\.{3}$/, '').trim().</body>
+</html>
         }
       });
     } else if (typeof currentSessionUser !== 'undefined' && currentSessionUser) {
       if (currentSessionUser.role !== 'admin' && currentSessionUser.role !== 'superadmin') {
         isRestricted = true;
         activeId = String(currentSessionUser.storeId || currentSessionUser.store_id || '').trim();
-        activeName = String(currentSessionUser.storeName || currentSessionUser.store_name || '').trim().toLowerCase();
+        activeName = String(currentSessionUser.storeName || currentSessionUser.store_name || '').trim().</body>
+</html>
       }
     }
 
@@ -18844,12 +18972,14 @@ window.saveKSPrinterOnlyForm = function(e) {
     card.querySelectorAll('h2, h3, h4, .font-bold, .font-extrabold').forEach(h => {
       const t = (h.textContent || '').trim();
       if (!name && t.length >= 2 && t.length <= 45 && !/^(active|trial|expired|suspended|allowed|receipt|save|see store|pro|starter|enterprise|barcode|settings|dashboard|delete|pos)/i.test(t)) {
-        name = t.toLowerCase();
+        name = t.</body>
+</html>
       }
     });
 
     if (!id && name && typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) {
-      const found = rentedStoresList.find(s => String(s.store_name || s.storeName || s.name || '').trim().toLowerCase() === name);
+      const found = rentedStoresList.find(s => String(s.store_name || s.storeName || s.name || '').trim().</body>
+</html>
       if (found) id = String(found.id || found.store_id || '').trim();
     }
     return { id, name };
@@ -18875,7 +19005,8 @@ window.saveKSPrinterOnlyForm = function(e) {
     }
 
     // 2. User clicked SAVE -> Push to Supabase cleanly
-    const txt = (btn.textContent || '').trim().toLowerCase();
+    const txt = (btn.textContent || '').trim().</body>
+</html>
     if ((txt === 'save' || txt.includes('save')) && !btn.closest('#editPlanFeaturesScreen')) {
       saveToSupabase();
       return;
@@ -18908,14 +19039,16 @@ window.saveKSPrinterOnlyForm = function(e) {
       document.querySelectorAll('div, span, p').forEach(el => {
         const t = (el.textContent || '').trim();
         if (t && t.length <= 55 && /\(liv/i.test(t)) {
-          activeName = t.replace(/\(liv.*$/i, '').replace(/\.{3}$/, '').trim().toLowerCase();
+          activeName = t.replace(/\(liv.*$/i, '').replace(/\.{3}$/, '').trim().</body>
+</html>
         }
       });
     } else if (typeof currentSessionUser !== 'undefined' && currentSessionUser) {
       if (currentSessionUser.role !== 'admin' && currentSessionUser.role !== 'superadmin') {
         isRestricted = true;
         activeId = String(currentSessionUser.storeId || currentSessionUser.store_id || '').trim();
-        activeName = String(currentSessionUser.storeName || currentSessionUser.store_name || '').trim().toLowerCase();
+        activeName = String(currentSessionUser.storeName || currentSessionUser.store_name || '').trim().</body>
+</html>
       }
     }
 
@@ -19024,12 +19157,14 @@ window.saveKSPrinterOnlyForm = function(e) {
     card.querySelectorAll('h2, h3, h4, .font-bold, .font-extrabold').forEach(h => {
       const t = (h.textContent || '').trim();
       if (!name && t.length >= 2 && t.length <= 45 && !/^(active|trial|expired|suspended|allowed|receipt|save|see store|pro|starter|enterprise|barcode|settings|dashboard|delete|pos)/i.test(t)) {
-        name = t.toLowerCase();
+        name = t.</body>
+</html>
       }
     });
 
     if (!id && name && typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) {
-      const found = rentedStoresList.find(s => String(s.store_name || s.storeName || s.name || '').trim().toLowerCase() === name);
+      const found = rentedStoresList.find(s => String(s.store_name || s.storeName || s.name || '').trim().</body>
+</html>
       if (found) id = String(found.id || found.store_id || '').trim();
     }
     return { id, name };
@@ -19054,7 +19189,8 @@ window.saveKSPrinterOnlyForm = function(e) {
     }
 
     // Case B: Admin clicked SAVE -> Push immediately to Supabase!
-    const txt = (btn.textContent || '').trim().toLowerCase();
+    const txt = (btn.textContent || '').trim().</body>
+</html>
     if ((txt === 'save' || txt.includes('save')) && !btn.closest('#editPlanFeaturesScreen')) {
       pushMapToSupabase();
       setTimeout(pushMapToSupabase, 200);
@@ -19109,14 +19245,16 @@ window.saveKSPrinterOnlyForm = function(e) {
       document.querySelectorAll('div, span, p').forEach(el => {
         const t = (el.textContent || '').trim();
         if (t && t.length <= 55 && /\(liv/i.test(t)) {
-          activeName = t.replace(/\(liv.*$/i, '').replace(/\.{3}$/, '').trim().toLowerCase();
+          activeName = t.replace(/\(liv.*$/i, '').replace(/\.{3}$/, '').trim().</body>
+</html>
         }
       });
     } else if (typeof currentSessionUser !== 'undefined' && currentSessionUser) {
       if (currentSessionUser.role !== 'admin' && currentSessionUser.role !== 'superadmin') {
         isRestricted = true;
         activeId = String(currentSessionUser.storeId || currentSessionUser.store_id || '').trim();
-        activeName = String(currentSessionUser.storeName || currentSessionUser.store_name || '').trim().toLowerCase();
+        activeName = String(currentSessionUser.storeName || currentSessionUser.store_name || '').trim().</body>
+</html>
       }
     }
 
@@ -19189,12 +19327,15 @@ window.saveKSPrinterOnlyForm = function(e) {
       .replace(/\(liv.*$/i, '')
       .replace(/\.{3}$/, '')
       .trim()
-      .toLowerCase();
+      .</body>
+</html>
 
     if (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) {
       const match = rentedStoresList.find(s => {
-        const sn = String(s.store_name || s.storeName || s.name || s.business_name || '').trim().toLowerCase();
-        const sid = String(s.id || s.store_id || '').trim().toLowerCase();
+        const sn = String(s.store_name || s.storeName || s.name || s.business_name || '').trim().</body>
+</html>
+        const sid = String(s.id || s.store_id || '').trim().</body>
+</html>
         return (clean && (sn === clean || sn.startsWith(clean) || clean.startsWith(sn) || sid === clean));
       });
       if (match && (match.id || match.store_id)) {
@@ -19353,7 +19494,8 @@ window.saveKSPrinterOnlyForm = function(e) {
     hookOpenStoreApp();
     const btn = e.target.closest('button');
     if (btn) {
-      const txt = (btn.textContent || '').trim().toLowerCase();
+      const txt = (btn.textContent || '').trim().</body>
+</html>
       if (txt.includes('save') && !btn.closest('#editPlanFeaturesScreen')) {
         setTimeout(commitStoreIdPermissionsToCloud, 120);
       } else if (txt.includes('see store')) {
@@ -19688,7 +19830,8 @@ window.saveKSPrinterOnlyForm = function(e) {
   document.addEventListener('click', function (e) {
     const btn = e.target.closest('button');
     if (btn) {
-      const txt = (btn.textContent || '').trim().toLowerCase();
+      const txt = (btn.textContent || '').trim().</body>
+</html>
       if (txt.includes('save') && !btn.closest('#editPlanFeaturesScreen')) {
         setTimeout(saveExplicitReceiptSettingsToSupabase, 150);
       } else if (txt.includes('see store')) {
@@ -19735,7 +19878,8 @@ window.saveKSPrinterOnlyForm = function(e) {
     const map = getEnabledStoresMap();
     rentedStoresList.forEach(st => {
       const sid = String(st.id || st.store_id || '').trim();
-      const sname = String(st.store_name || st.storeName || st.name || '').trim().toLowerCase();
+      const sname = String(st.store_name || st.storeName || st.name || '').trim().</body>
+</html>
       const arr = st.allowedFeatures || st.allowed_features;
       if (Array.isArray(arr)) {
         const isAllowed = map[sid] === true || (sname && map[sname] === true);
@@ -19756,7 +19900,8 @@ window.saveKSPrinterOnlyForm = function(e) {
         let sname = '';
         if (arg && typeof arg === 'object') {
           sid = String(arg.id || arg.store_id || '').trim();
-          sname = String(arg.store_name || arg.storeName || arg.name || '').trim().toLowerCase();
+          sname = String(arg.store_name || arg.storeName || arg.name || '').trim().</body>
+</html>
         } else if (arg !== undefined && arg !== null) {
           const val = String(arg).trim();
           sid = val;
@@ -19764,7 +19909,8 @@ window.saveKSPrinterOnlyForm = function(e) {
             const st = rentedStoresList.find((s, i) => String(s.id || s.store_id) === val || String(i) === val);
             if (st) {
               sid = String(st.id || st.store_id || val).trim();
-              sname = String(st.store_name || st.storeName || st.name || '').trim().toLowerCase();
+              sname = String(st.store_name || st.storeName || st.name || '').trim().</body>
+</html>
             }
           }
         }
@@ -19783,7 +19929,8 @@ window.saveKSPrinterOnlyForm = function(e) {
       if (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) {
         rentedStoresList.forEach(st => {
           const sid = String(st.id || st.store_id || '').trim();
-          const sname = String(st.store_name || st.storeName || st.name || '').trim().toLowerCase();
+          const sname = String(st.store_name || st.storeName || st.name || '').trim().</body>
+</html>
           const arr = st.allowedFeatures || st.allowed_features || [];
           const hasFeature = Array.isArray(arr) && arr.includes('Receipt Settings');
           if (sid) map[sid] = hasFeature;
@@ -19840,7 +19987,8 @@ window.saveKSPrinterOnlyForm = function(e) {
       document.querySelectorAll('div, span, p').forEach(el => {
         const t = (el.textContent || '').trim();
         if (t && t.length <= 50 && /\(liv/i.test(t)) {
-          activeName = t.replace(/\(liv.*$/i, '').replace(/\.{3}$/, '').trim().toLowerCase();
+          activeName = t.replace(/\(liv.*$/i, '').replace(/\.{3}$/, '').trim().</body>
+</html>
         }
       });
     } else {
@@ -19851,7 +19999,8 @@ window.saveKSPrinterOnlyForm = function(e) {
         if (u && u.role !== 'admin' && u.role !== 'superadmin') {
           isRestricted = true;
           activeId = String(u.store_id || u.storeId || u.id || '').trim();
-          activeName = String(u.store_name || u.storeName || u.business_name || '').trim().toLowerCase();
+          activeName = String(u.store_name || u.storeName || u.business_name || '').trim().</body>
+</html>
         }
       } catch (e) {}
     }
@@ -19882,7 +20031,8 @@ window.saveKSPrinterOnlyForm = function(e) {
     if (!allowed && typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) {
       const st = rentedStoresList.find(s => {
         const sid = String(s.id || s.store_id || '').trim();
-        const sn = String(s.store_name || s.storeName || s.name || '').trim().toLowerCase();
+        const sn = String(s.store_name || s.storeName || s.name || '').trim().</body>
+</html>
         return (activeId && sid === activeId) || (activeName && sn && (sn === activeName || sn.startsWith(activeName)));
       });
       if (st && Array.isArray(st.allowedFeatures || st.allowed_features)) {
@@ -19905,7 +20055,8 @@ window.saveKSPrinterOnlyForm = function(e) {
     wrapOpenStoreAppFinal();
     const btn = e.target.closest('button');
     if (btn) {
-      const txt = (btn.textContent || '').trim().toLowerCase();
+      const txt = (btn.textContent || '').trim().</body>
+</html>
       if (txt.includes('save') && !btn.closest('#editPlanFeaturesScreen')) {
         setTimeout(saveReceiptTogglesV3, 120);
       } else if (txt.includes('see store')) {
@@ -19967,7 +20118,8 @@ window.saveKSPrinterOnlyForm = function(e) {
     const map = getAllowMap();
     rentedStoresList.forEach(st => {
       const sid = String(st.id || st.store_id || '').trim();
-      const sname = String(st.store_name || st.storeName || st.name || '').trim().toLowerCase();
+      const sname = String(st.store_name || st.storeName || st.name || '').trim().</body>
+</html>
       const arr = st.allowedFeatures || st.allowed_features;
       if (Array.isArray(arr)) {
         const isAllowed = (sid && map[sid] === true) || (sname && map[sname] === true);
@@ -19988,7 +20140,8 @@ window.saveKSPrinterOnlyForm = function(e) {
         let sname = '';
         if (arg && typeof arg === 'object') {
           sid = String(arg.id || arg.store_id || '').trim();
-          sname = String(arg.store_name || arg.storeName || arg.name || '').trim().toLowerCase();
+          sname = String(arg.store_name || arg.storeName || arg.name || '').trim().</body>
+</html>
         } else if (arg !== undefined && arg !== null) {
           const val = String(arg).trim();
           sid = val;
@@ -19996,7 +20149,8 @@ window.saveKSPrinterOnlyForm = function(e) {
             const st = rentedStoresList.find((s, i) => String(s.id || s.store_id) === val || String(i) === val);
             if (st) {
               sid = String(st.id || st.store_id || val).trim();
-              sname = String(st.store_name || st.storeName || st.name || '').trim().toLowerCase();
+              sname = String(st.store_name || st.storeName || st.name || '').trim().</body>
+</html>
             }
           }
         }
@@ -20017,7 +20171,8 @@ window.saveKSPrinterOnlyForm = function(e) {
       if (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) {
         rentedStoresList.forEach(st => {
           const sid = String(st.id || st.store_id || '').trim();
-          const sname = String(st.store_name || st.storeName || st.name || '').trim().toLowerCase();
+          const sname = String(st.store_name || st.storeName || st.name || '').trim().</body>
+</html>
           const arr = st.allowedFeatures || st.allowed_features || [];
           const enabled = Array.isArray(arr) && arr.includes('Receipt Settings');
           if (sid) map[sid] = enabled;
@@ -20093,7 +20248,8 @@ window.saveKSPrinterOnlyForm = function(e) {
       document.querySelectorAll('div, span, p').forEach(el => {
         const t = (el.textContent || '').trim();
         if (t && t.length <= 50 && /\(liv/i.test(t)) {
-          activeName = t.replace(/\(liv.*$/i, '').replace(/\.{3}$/, '').trim().toLowerCase();
+          activeName = t.replace(/\(liv.*$/i, '').replace(/\.{3}$/, '').trim().</body>
+</html>
         }
       });
     } else {
@@ -20104,7 +20260,8 @@ window.saveKSPrinterOnlyForm = function(e) {
         if (u && u.role !== 'admin' && u.role !== 'superadmin') {
           isRestricted = true;
           activeId = String(u.store_id || u.storeId || u.id || '').trim();
-          activeName = String(u.store_name || u.storeName || u.business_name || '').trim().toLowerCase();
+          activeName = String(u.store_name || u.storeName || u.business_name || '').trim().</body>
+</html>
         }
       } catch (e) {}
     }
@@ -20134,7 +20291,8 @@ window.saveKSPrinterOnlyForm = function(e) {
     if (!allowed && typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) {
       const st = rentedStoresList.find(s => {
         const sid = String(s.id || s.store_id || '').trim();
-        const sn = String(s.store_name || s.storeName || s.name || '').trim().toLowerCase();
+        const sn = String(s.store_name || s.storeName || s.name || '').trim().</body>
+</html>
         return (activeId && sid === activeId) || (activeName && sn && (sn === activeName || sn.startsWith(activeName)));
       });
       if (st && Array.isArray(st.allowedFeatures || st.allowed_features)) {
@@ -20158,7 +20316,8 @@ window.saveKSPrinterOnlyForm = function(e) {
     hookOpenStoreAppClean();
     const btn = e.target.closest('button');
     if (btn) {
-      const txt = (btn.textContent || '').trim().toLowerCase();
+      const txt = (btn.textContent || '').trim().</body>
+</html>
       if (txt === 'save' || txt.includes('save')) {
         if (!btn.closest('#editPlanFeaturesScreen')) {
           setTimeout(persistNativeReceiptOnSave, 120);
@@ -20215,12 +20374,14 @@ window.saveKSPrinterOnlyForm = function(e) {
     card.querySelectorAll('h2, h3, h4, .font-bold, .font-extrabold').forEach(h => {
       const t = (h.textContent || '').trim();
       if (!name && t.length >= 2 && t.length <= 45 && !/^(active|trial|expired|suspended|allowed|receipt|save|see store|pro|starter|enterprise|barcode|settings|dashboard)/i.test(t)) {
-        name = t.toLowerCase();
+        name = t.</body>
+</html>
       }
     });
 
     if (!id && name && typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) {
-      const st = rentedStoresList.find(s => String(s.store_name || s.storeName || s.name || '').trim().toLowerCase() === name);
+      const st = rentedStoresList.find(s => String(s.store_name || s.storeName || s.name || '').trim().</body>
+</html>
       if (st) id = String(st.id || st.store_id || '').trim();
     }
     return { id, name };
@@ -20246,7 +20407,8 @@ window.saveKSPrinterOnlyForm = function(e) {
         if (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) {
           rentedStoresList.forEach(st => {
             const sid = String(st.id || st.store_id || '').trim();
-            const sname = String(st.store_name || st.storeName || st.name || '').trim().toLowerCase();
+            const sname = String(st.store_name || st.storeName || st.name || '').trim().</body>
+</html>
             if ((ident.id && sid === ident.id) || (ident.name && sname === ident.name)) {
               const arr = st.allowedFeatures || st.allowed_features || [];
               if (Array.isArray(arr)) {
@@ -20318,7 +20480,8 @@ window.saveKSPrinterOnlyForm = function(e) {
     if (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) {
       rentedStoresList.forEach(st => {
         const sid = String(st.id || st.store_id || '').trim();
-        const sname = String(st.store_name || st.storeName || st.name || '').trim().toLowerCase();
+        const sname = String(st.store_name || st.storeName || st.name || '').trim().</body>
+</html>
         const desired = (sid in pending) ? pending[sid]
           : (sname in pending) ? pending[sname]
           : (sid in map) ? map[sid]
@@ -20353,7 +20516,8 @@ window.saveKSPrinterOnlyForm = function(e) {
       document.querySelectorAll('div, span, p').forEach(el => {
         const t = (el.textContent || '').trim();
         if (t && t.length <= 55 && /\(liv/i.test(t)) {
-          activeName = t.replace(/\(liv.*$/i, '').replace(/\.{3}$/, '').trim().toLowerCase();
+          activeName = t.replace(/\(liv.*$/i, '').replace(/\.{3}$/, '').trim().</body>
+</html>
         }
       });
     } else {
@@ -20364,7 +20528,8 @@ window.saveKSPrinterOnlyForm = function(e) {
         if (u && u.role !== 'admin' && u.role !== 'superadmin') {
           isRestricted = true;
           activeId = String(u.store_id || u.storeId || u.id || '').trim();
-          activeName = String(u.store_name || u.storeName || u.business_name || '').trim().toLowerCase();
+          activeName = String(u.store_name || u.storeName || u.business_name || '').trim().</body>
+</html>
         }
       } catch (e) {}
     }
@@ -20407,7 +20572,8 @@ window.saveKSPrinterOnlyForm = function(e) {
   document.addEventListener('click', function (e) {
     const btn = e.target.closest('button');
     if (btn) {
-      const txt = (btn.textContent || '').trim().toLowerCase();
+      const txt = (btn.textContent || '').trim().</body>
+</html>
       if ((txt === 'save' || txt.includes('save')) && !btn.closest('#editPlanFeaturesScreen')) {
         commitLockedReceiptPermissions();
         setTimeout(commitLockedReceiptPermissions, 200);
@@ -20598,7 +20764,8 @@ window.saveKSPrinterOnlyForm = function(e) {
 
   document.addEventListener('click', function (e) {
     const btn = e.target.closest('button');
-    if (btn && (btn.textContent || '').trim().toLowerCase().includes('see store')) {
+    if (btn && (btn.textContent || '').trim().</body>
+</html>
       setTimeout(fetchFreshStoreReceiptPermission, 250);
     }
     if (latestDbAllowed !== null) {
@@ -20640,7 +20807,8 @@ window.saveKSPrinterOnlyForm = function(e) {
   }
 
   document.addEventListener('click', (e) => {
-    const t = (e.target.closest('button')?.textContent || '').toLowerCase();
+    const t = (e.target.closest('button')?.textContent || '').</body>
+</html>
     if (t.includes('see store') || t.includes('settings') || t.includes('refresh')) {
       setTimeout(syncStoreReceiptFromDB, 150);
     }
@@ -20694,7 +20862,8 @@ window.saveKSPrinterOnlyForm = function(e) {
     if (typeof rentedStoresList === 'undefined' || !Array.isArray(rentedStoresList)) return;
     rentedStoresList.forEach(st => {
       const sid = String(st.id || st.store_id || '').trim();
-      const sname = String(st.store_name || st.storeName || st.name || '').trim().toLowerCase();
+      const sname = String(st.store_name || st.storeName || st.name || '').trim().</body>
+</html>
       const isOn = Boolean((sid && stateMap[sid] === true) || (sname && stateMap[sname] === true));
       const arr = st.allowedFeatures || st.allowed_features;
       if (Array.isArray(arr)) {
@@ -20718,11 +20887,13 @@ window.saveKSPrinterOnlyForm = function(e) {
     card.querySelectorAll('h2, h3, h4, .font-bold, .font-extrabold').forEach(h => {
       const t = (h.textContent || '').trim();
       if (!name && t.length >= 2 && t.length <= 45 && !/^(active|trial|expired|suspended|allowed|receipt|save|see store|pro|starter|enterprise|barcode|settings|dashboard|delete|pos)/i.test(t)) {
-        name = t.toLowerCase();
+        name = t.</body>
+</html>
       }
     });
     if (!id && name && typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) {
-      const found = rentedStoresList.find(s => String(s.store_name || s.storeName || s.name || '').trim().toLowerCase() === name);
+      const found = rentedStoresList.find(s => String(s.store_name || s.storeName || s.name || '').trim().</body>
+</html>
       if (found) id = String(found.id || found.store_id || '').trim();
     }
     return { id, name };
@@ -20746,7 +20917,8 @@ window.saveKSPrinterOnlyForm = function(e) {
       return;
     }
 
-    const txt = (btn.textContent || '').trim().toLowerCase();
+    const txt = (btn.textContent || '').trim().</body>
+</html>
     if ((txt === 'save' || txt.includes('save')) && !btn.closest('#editPlanFeaturesScreen')) {
       syncAdminListMemory();
       pushMasterToCloud();
@@ -20788,14 +20960,16 @@ window.saveKSPrinterOnlyForm = function(e) {
       document.querySelectorAll('div, span, p').forEach(el => {
         const t = (el.textContent || '').trim();
         if (t && t.length <= 55 && /\(liv/i.test(t)) {
-          activeName = t.replace(/\(liv.*$/i, '').replace(/\.{3}$/, '').trim().toLowerCase();
+          activeName = t.replace(/\(liv.*$/i, '').replace(/\.{3}$/, '').trim().</body>
+</html>
         }
       });
     } else if (typeof currentSessionUser !== 'undefined' && currentSessionUser) {
       if (currentSessionUser.role !== 'admin' && currentSessionUser.role !== 'superadmin') {
         isRestricted = true;
         activeId = String(currentSessionUser.storeId || currentSessionUser.store_id || '').trim();
-        activeName = String(currentSessionUser.storeName || currentSessionUser.store_name || '').trim().toLowerCase();
+        activeName = String(currentSessionUser.storeName || currentSessionUser.store_name || '').trim().</body>
+</html>
       }
     }
 
@@ -20861,7 +21035,8 @@ window.saveKSPrinterOnlyForm = function(e) {
         : JSON.parse(localStorage.getItem('kspos_current_user') || localStorage.getItem('currentUser') || 'null');
       if (u) {
         id = String(u.storeId || u.store_id || u.id || '').trim();
-        name = String(u.storeName || u.store_name || u.business_name || '').trim().toLowerCase();
+        name = String(u.storeName || u.store_name || u.business_name || '').trim().</body>
+</html>
       }
     } catch (e) {}
     return { id, name };
@@ -20979,7 +21154,8 @@ window.saveKSPrinterOnlyForm = function(e) {
   document.addEventListener('click', function (e) {
     const btn = e.target.closest('button');
     if (!btn) return;
-    const txt = (btn.textContent || '').trim().toLowerCase();
+    const txt = (btn.textContent || '').trim().</body>
+</html>
 
     // When Admin clicks SAVE, force native persistMultiTenantAuthState() to save rentedStoresList (with 'Receipt Settings') into Supabase kspos_rented_stores!
     if ((txt === 'save' || txt.includes('save')) && !btn.closest('#editPlanFeaturesScreen')) {
@@ -21013,7 +21189,8 @@ window.saveKSPrinterOnlyForm = function(e) {
 </html>
     const btn = e.target.closest('button');
     if (!btn) return;
-    const txt = (btn.textContent || '').trim().toLowerCase();
+    const txt = (btn.textContent || '').trim().</body>
+</html>
     if ((txt === 'save' || txt.includes('save')) && !btn.closest('#editPlanFeaturesScreen')) {
       setTimeout(function () {
         if (typeof persistMultiTenantAuthState === 'function') {
@@ -21042,7 +21219,8 @@ window.saveKSPrinterOnlyForm = function(e) {
         : JSON.parse(localStorage.getItem('kspos_current_user') || localStorage.getItem('currentUser') || 'null');
       if (u) {
         id = String(u.storeId || u.store_id || u.id || '').trim();
-        name = String(u.storeName || u.store_name || u.business_name || '').trim().toLowerCase();
+        name = String(u.storeName || u.store_name || u.business_name || '').trim().</body>
+</html>
       }
     } catch (e) {}
     return { id, name };
