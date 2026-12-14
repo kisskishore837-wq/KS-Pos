@@ -20585,9 +20585,252 @@ window.saveKSPrinterOnlyForm = function(e) {
 </script>
 <!-- ========================================================================= -->
 <!-- KS POS: EXACT 1-TO-1 RECEIPT SETTINGS PERMISSION ENGINE (LIKE DELETE ORDER) -->
-<!-- Paste this entire block right above </body> at the very end of index.html  -->
+<!-- Replace your bottom <script> block (lines 20586-end above </body>) with this -->
 <!-- ========================================================================= -->
 <script>
+(function () {
+    'use strict';
+
+    /**
+     * Exact 1-to-1 mirror of canCurrentUserDeleteOrders() from index.html (lines 4976-4985).
+     * Checks liveStore.allowedFeatures.includes('Receipt Settings') for store role users.
+     */
+    function canCurrentUserReceiptSettings() {
+        try {
+            if (typeof currentSessionUser === 'undefined' || !currentSessionUser) {
+                return false;
+            }
+            const isMainSuperAdmin = currentSessionUser.role === 'admin' && !currentSessionUser.storeId;
+            if (isMainSuperAdmin) {
+                return true;
+            }
+            if (currentSessionUser.role === 'store') {
+                const stores = (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList))
+                    ? rentedStoresList
+                    : [];
+                const sessionUsername = String(currentSessionUser.username || '').trim().toLowerCase();
+                const sessionStoreId = String(currentSessionUser.storeId || currentSessionUser.id || '').trim();
+
+                const liveStore = stores.find(function (s) {
+                    if (!s) return false;
+                    const uMatch = sessionUsername && String(s.username || '').trim().toLowerCase() === sessionUsername;
+                    const idMatch = sessionStoreId && String(s.id || '').trim() === sessionStoreId;
+                    return uMatch || idMatch;
+                });
+
+                const feats = Array.isArray(liveStore && liveStore.allowedFeatures)
+                    ? liveStore.allowedFeatures
+                    : [];
+                return feats.includes('Receipt Settings');
+            }
+            return false;
+        } catch (err) {
+            console.error('[KS-POS] Receipt Settings permission check error:', err);
+            return false;
+        }
+    }
+
+    window.canCurrentUserReceiptSettings = canCurrentUserReceiptSettings;
+
+    /**
+     * Finds the exact Receipt Settings section card/container inside Settings screen
+     * (identified by #ksSetReceiptHeader / #ksSaveReceiptBtn or "Receipt Settings" card header),
+     * while NEVER touching the Admin Panel "Manage Store Permissions" toggle row.
+     */
+    function getReceiptSettingsSectionElements() {
+        const results = new Set();
+
+        // 1. Direct match via the actual Receipt Settings form inputs/buttons found in index.html
+        const anchorIds = ['ksSetReceiptHeader', 'ksSetReceiptGstin', 'ksSetReceiptTagline', 'ksSetReceiptFooter', 'ksSaveReceiptBtn'];
+        anchorIds.forEach(function (id) {
+            const inputEl = document.getElementById(id);
+            if (!inputEl) return;
+
+            // Walk up to find the enclosing section card inside #sidebarModuleBodyContainer
+            let card = inputEl.parentElement;
+            while (card && card !== document.body) {
+                if (card.querySelector('input[type="checkbox"]')) break;
+                const txt = (card.textContent || '');
+                if (
+                    txt.includes('Receipt Settings') &&
+                    card.parentElement &&
+                    card.parentElement.id === 'sidebarModuleBodyContainer'
+                ) {
+                    results.add(card);
+                    break;
+                }
+                // Also check if card has rounded border/shadow card classes directly wrapping the section
+                if (
+                    txt.includes('Receipt Settings') &&
+                    (card.className || '').includes('rounded') &&
+                    card.parentElement &&
+                    !card.parentElement.textContent.includes('Printer')
+                ) {
+                    results.add(card);
+                    break;
+                }
+                card = card.parentElement;
+            }
+        });
+
+        // 2. Match any standalone Receipt Settings tab/button/header card (outside Admin permission checkboxes)
+        const allNodes = document.querySelectorAll('button, a, [role="button"], [onclick], h2, h3, h4, div, span');
+        for (let i = 0; i < allNodes.length; i++) {
+            const el = allNodes[i];
+            if (!el || el.nodeType !== 1) continue;
+
+            // Never hide the Admin Panel permission toggle switch row
+            if (el.querySelector('input[type="checkbox"]') || el.closest('label')) continue;
+
+            const onclickAttr = (el.getAttribute('onclick') || '').toLowerCase();
+            const id = (el.id || '').toLowerCase();
+            const cleanText = (el.textContent || '').replace(/\s+/g, ' ').trim();
+
+            if (
+                onclickAttr.includes('receipt settings') ||
+                onclickAttr.includes('receiptsetting') ||
+                id.includes('receiptsetting') ||
+                cleanText === 'Receipt Settings'
+            ) {
+                // If it's a section heading inside a card, hide the whole card container
+                let container = el;
+                let p = el.parentElement;
+                while (p && p !== document.body && p.id !== 'sidebarModuleBodyContainer') {
+                    if (p.querySelector('input[type="checkbox"]')) break;
+                    const pText = (p.textContent || '');
+                    // Ensure we don't accidentally grab the entire Settings page wrapper (which also contains Printer / Group)
+                    if (
+                        pText.includes('Receipt Settings') &&
+                        !pText.includes('Printer') &&
+                        !pText.includes('Group Settings') &&
+                        (p.className || '').includes('rounded')
+                    ) {
+                        container = p;
+                    }
+                    p = p.parentElement;
+                }
+                results.add(container);
+            }
+        }
+
+        return Array.from(results);
+    }
+
+    function updateReceiptSettingsVisibility() {
+        try {
+            if (typeof currentSessionUser === 'undefined' || !currentSessionUser || currentSessionUser.role !== 'store') {
+                return;
+            }
+
+            const allowed = canCurrentUserReceiptSettings();
+            const targets = getReceiptSettingsSectionElements();
+
+            for (let i = 0; i < targets.length; i++) {
+                const el = targets[i];
+                if (allowed) {
+                    if (el.dataset.ksReceiptHidden === '1') {
+                        el.style.display = el.dataset.ksReceiptPrevDisplay || '';
+                        delete el.dataset.ksReceiptHidden;
+                    }
+                } else {
+                    if (el.dataset.ksReceiptHidden !== '1') {
+                        el.dataset.ksReceiptPrevDisplay = el.style.display || '';
+                        el.dataset.ksReceiptHidden = '1';
+                    }
+                    el.style.display = 'none';
+                }
+            }
+        } catch (err) {
+            console.error('[KS-POS] updateReceiptSettingsVisibility error:', err);
+        }
+    }
+
+    window.updateReceiptSettingsVisibility = updateReceiptSettingsVisibility;
+
+    // Wrap saveKSSettingsSectionForm so saving 'Receipt Settings' is also blocked if disabled
+    function patchSaveKSSettingsSectionForm() {
+        if (typeof window.saveKSSettingsSectionForm === 'function' && !window.saveKSSettingsSectionForm.__ksReceiptGuarded) {
+            const origSave = window.saveKSSettingsSectionForm;
+            const guardedSave = function (sectionName) {
+                if (
+                    sectionName === 'Receipt Settings' &&
+                    typeof currentSessionUser !== 'undefined' &&
+                    currentSessionUser &&
+                    currentSessionUser.role === 'store' &&
+                    !canCurrentUserReceiptSettings()
+                ) {
+                    if (typeof showNotification === 'function') {
+                        showNotification('Receipt Settings permission is disabled for this store.', 'error');
+                    }
+                    return;
+                }
+                return origSave.apply(this, arguments);
+            };
+            guardedSave.__ksReceiptGuarded = true;
+            window.saveKSSettingsSectionForm = guardedSave;
+        }
+    }
+
+    // Hard click-guard in capture phase
+    document.addEventListener('click', function (e) {
+        try {
+            if (typeof currentSessionUser === 'undefined' || !currentSessionUser || currentSessionUser.role !== 'store') {
+                return;
+            }
+            if (canCurrentUserReceiptSettings()) {
+                return;
+            }
+            const btn = e.target && e.target.closest('button, a, [role="button"], [onclick]');
+            if (!btn || btn.querySelector('input[type="checkbox"]') || btn.closest('label')) {
+                return;
+            }
+            const txt = (btn.textContent || '').replace(/\s+/g, ' ').trim();
+            const oc = (btn.getAttribute('onclick') || '').toLowerCase();
+            if (txt === 'Receipt Settings' || txt === 'Save Receipt Settings' || oc.includes('receipt settings')) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                if (typeof showNotification === 'function') {
+                    showNotification('Receipt Settings permission is disabled for this store.', 'error');
+                }
+            }
+        } catch (_) {}
+    }, true);
+
+    let rafScheduled = false;
+    const observer = new MutationObserver(function () {
+        if (rafScheduled) return;
+        rafScheduled = true;
+        requestAnimationFrame(function () {
+            rafScheduled = false;
+            patchSaveKSSettingsSectionForm();
+            updateReceiptSettingsVisibility();
+        });
+    });
+
+    function initReceiptSettingsPermissionEngine() {
+        patchSaveKSSettingsSectionForm();
+        updateReceiptSettingsVisibility();
+        if (document.body) {
+            observer.observe(document.body, { childList: true, subtree: true });
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initReceiptSettingsPermissionEngine);
+    } else {
+        initReceiptSettingsPermissionEngine();
+    }
+
+    setTimeout(initReceiptSettingsPermissionEngine, 400);
+    setTimeout(initReceiptSettingsPermissionEngine, 1200);
+    setTimeout(initReceiptSettingsPermissionEngine, 2500);
+})();
+</script>
+ ========================================================================= -->
+<!-- KS POS: EXACT 1-TO-1 RECEIPT SETTINGS PERMISSION ENGINE (LIKE DELETE ORDER) -->
+<!-- Paste this entire block right above </body> at the very end of index.html  -->
+<!-- ========================================================================= -->
+    
 (function () {
     'use strict';
 
