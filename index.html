@@ -20583,4 +20583,195 @@ window.saveKSPrinterOnlyForm = function(e) {
   window.addEventListener('load', () => setTimeout(syncStoreReceiptFromDB, 600));
 })();
 </script>
+<!-- ========================================================================= -->
+<!-- KS POS: EXACT 1-TO-1 RECEIPT SETTINGS PERMISSION ENGINE (LIKE DELETE ORDER) -->
+<!-- Paste this entire block right above </body> at the very end of index.html  -->
+<!-- ========================================================================= -->
+<script>
+(function () {
+    'use strict';
+
+    /**
+     * Exact 1-to-1 mirror of canCurrentUserDeleteOrders() from index.html (lines 4976-4985).
+     * Checks liveStore.allowedFeatures.includes('Receipt Settings') for store role users.
+     */
+    function canCurrentUserReceiptSettings() {
+        try {
+            if (typeof currentSessionUser === 'undefined' || !currentSessionUser) {
+                return false;
+            }
+            const isMainSuperAdmin = currentSessionUser.role === 'admin' && !currentSessionUser.storeId;
+            if (isMainSuperAdmin) {
+                return true;
+            }
+            if (currentSessionUser.role === 'store') {
+                const stores = (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList))
+                    ? rentedStoresList
+                    : [];
+                const sessionUsername = String(currentSessionUser.username || '').trim().toLowerCase();
+                const sessionStoreId = String(currentSessionUser.storeId || currentSessionUser.id || '').trim();
+
+                const liveStore = stores.find(function (s) {
+                    if (!s) return false;
+                    const uMatch = sessionUsername && String(s.username || '').trim().toLowerCase() === sessionUsername;
+                    const idMatch = sessionStoreId && String(s.id || '').trim() === sessionStoreId;
+                    return uMatch || idMatch;
+                });
+
+                const feats = Array.isArray(liveStore && liveStore.allowedFeatures)
+                    ? liveStore.allowedFeatures
+                    : [];
+                return feats.includes('Receipt Settings');
+            }
+            return false;
+        } catch (err) {
+            console.error('[KS-POS] Receipt Settings permission check error:', err);
+            return false;
+        }
+    }
+
+    // Expose globally so any inline handler or module can check it cleanly
+    window.canCurrentUserReceiptSettings = canCurrentUserReceiptSettings;
+
+    /**
+     * Identifies Receipt Settings trigger buttons, menu items, and cards in Store UI
+     * while strictly ignoring the Admin Panel "Manage Store Permissions" toggle row.
+     */
+    function isStoreReceiptSettingsControl(el) {
+        if (!el || el.nodeType !== 1) return false;
+
+        // Never hide the permission toggle switch inside the Admin Store Permissions modal/drawer
+        if (el.querySelector('input[type="checkbox"]') || el.closest('label')) {
+            return false;
+        }
+
+        const id = (el.id || '').toLowerCase();
+        const onclickAttr = (el.getAttribute('onclick') || '').toLowerCase();
+        const dataAction = (el.getAttribute('data-action') || el.getAttribute('data-screen') || '').toLowerCase();
+
+        if (
+            id.includes('receiptsetting') ||
+            id.includes('receipt-setting') ||
+            onclickAttr.includes('receiptsetting') ||
+            onclickAttr.includes('receipt-setting') ||
+            dataAction.includes('receiptsetting') ||
+            dataAction.includes('receipt-setting')
+        ) {
+            return true;
+        }
+
+        // Match clickable button/card/nav item whose visible label is specifically "Receipt Settings"
+        const tag = el.tagName;
+        const isClickable = (
+            tag === 'BUTTON' ||
+            tag === 'A' ||
+            el.getAttribute('role') === 'button' ||
+            el.hasAttribute('onclick') ||
+            el.classList.contains('cursor-pointer')
+        );
+
+        if (isClickable) {
+            const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+            if (text === 'Receipt Settings' || text.startsWith('Receipt Settings ')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Applies visibility to Receipt Settings UI triggers in real time (just like updateDeleteOrderButtonVisibility)
+     */
+    function updateReceiptSettingsVisibility() {
+        try {
+            // Only enforce hiding for logged-in Store users
+            if (typeof currentSessionUser === 'undefined' || !currentSessionUser || currentSessionUser.role !== 'store') {
+                return;
+            }
+
+            const allowed = canCurrentUserReceiptSettings();
+            const candidates = document.querySelectorAll(
+                'button, a, [role="button"], [onclick], [id*="receipt" i], [id*="Receipt"]'
+            );
+
+            for (let i = 0; i < candidates.length; i++) {
+                const el = candidates[i];
+                if (isStoreReceiptSettingsControl(el)) {
+                    if (allowed) {
+                        if (el.dataset.ksReceiptHidden === '1') {
+                            el.style.display = el.dataset.ksReceiptPrevDisplay || '';
+                            delete el.dataset.ksReceiptHidden;
+                        }
+                    } else {
+                        if (el.dataset.ksReceiptHidden !== '1') {
+                            el.dataset.ksReceiptPrevDisplay = el.style.display || '';
+                            el.dataset.ksReceiptHidden = '1';
+                        }
+                        el.style.display = 'none';
+                    }
+                }
+            }
+        } catch (err) {
+            console.error('[KS-POS] updateReceiptSettingsVisibility error:', err);
+        }
+    }
+
+    window.updateReceiptSettingsVisibility = updateReceiptSettingsVisibility;
+
+    // Hard click-guard in capture phase: blocks opening Receipt Settings if disabled for this store
+    document.addEventListener('click', function (e) {
+        try {
+            if (typeof currentSessionUser === 'undefined' || !currentSessionUser || currentSessionUser.role !== 'store') {
+                return;
+            }
+            if (canCurrentUserReceiptSettings()) {
+                return;
+            }
+            let node = e.target;
+            while (node && node !== document.body) {
+                if (isStoreReceiptSettingsControl(node)) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    if (typeof showNotification === 'function') {
+                        showNotification('Receipt Settings permission is disabled for this store.', 'error');
+                    }
+                    return;
+                }
+                node = node.parentElement;
+            }
+        } catch (_) {}
+    }, true);
+
+    // Observe dynamic DOM updates (opening Settings screen, switching tabs, saving store permissions)
+    let rafScheduled = false;
+    const observer = new MutationObserver(function () {
+        if (rafScheduled) return;
+        rafScheduled = true;
+        requestAnimationFrame(function () {
+            rafScheduled = false;
+            updateReceiptSettingsVisibility();
+        });
+    });
+
+    function initReceiptSettingsPermissionEngine() {
+        updateReceiptSettingsVisibility();
+        if (document.body) {
+            observer.observe(document.body, { childList: true, subtree: true });
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initReceiptSettingsPermissionEngine);
+    } else {
+        initReceiptSettingsPermissionEngine();
+    }
+
+    // Re-sync after initial data / Supabase store list loads
+    setTimeout(updateReceiptSettingsVisibility, 400);
+    setTimeout(updateReceiptSettingsVisibility, 1200);
+    setTimeout(updateReceiptSettingsVisibility, 2500);
+})();
+</script>
+</script>
 </html>
