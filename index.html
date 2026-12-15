@@ -21259,7 +21259,7 @@ window.saveKSPrinterOnlyForm = function(e) {
 <!-- KS POS: 100% CLEAN RECEIPT SETTINGS PERMISSION + DESKTOP FAVICON FIX      -->
 <!-- Paste this right above </html> in index.html                              -->
 <!-- ========================================================================= -->
-<script>
+<!--<script>
 (function () {
     'use strict';
 
@@ -21374,6 +21374,128 @@ window.saveKSPrinterOnlyForm = function(e) {
     }
 
     setInterval(applyReceiptSettingsVisibility, 800);
+})();
+</script>-->
+<!-- ========================================================================= -->
+<!-- KS POS: EXACT SIDEBAR TAB + SECTION PERMISSION + DESKTOP FAVICON FIX      -->
+<!-- Paste this right above </html> in index.html                              -->
+<!-- ========================================================================= -->
+<script>
+(function () {
+    'use strict';
+
+    // 1. Desktop Favicon Fix: Syncs page logo into browser tab icon automatically
+    function syncDesktopFavicon() {
+        try {
+            const logoImg = document.querySelector('img[src*="logo"], img[alt*="KS"], header img, nav img');
+            const faviconHref = (logoImg && logoImg.src) ? logoImg.src : '';
+            if (!faviconHref) return;
+            let link = document.querySelector("link[rel~='icon']");
+            if (!link) {
+                link = document.createElement('link');
+                link.rel = 'icon';
+                document.head.appendChild(link);
+            }
+            if (link.href !== faviconHref) {
+                link.href = faviconHref;
+            }
+        } catch (_) {}
+    }
+
+    // 2. Exact 1-to-1 mirror of canCurrentUserDeleteOrders()
+    function isReceiptSettingsAllowedForCurrentStore() {
+        try {
+            if (typeof currentSessionUser === 'undefined' || !currentSessionUser) return false;
+            const impersonating = (typeof isAdminImpersonatingStore !== 'undefined') && Boolean(isAdminImpersonatingStore);
+            const isMainAdmin = currentSessionUser.role === 'admin' && !impersonating && !currentSessionUser.storeId;
+            if (isMainAdmin) return true;
+
+            if (currentSessionUser.role === 'store' || impersonating) {
+                const stores = (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList))
+                    ? rentedStoresList
+                    : [];
+                const u = String(currentSessionUser.username || '').trim().toLowerCase();
+                const sid = String(currentSessionUser.storeId || currentSessionUser.id || '').trim();
+
+                const liveStore = stores.find(function (s) {
+                    if (!s) return false;
+                    return (u && String(s.username || '').trim().toLowerCase() === u) ||
+                           (sid && String(s.id || '').trim() === sid);
+                });
+
+                const feats = Array.isArray(liveStore && liveStore.allowedFeatures)
+                    ? liveStore.allowedFeatures
+                    : (Array.isArray(currentSessionUser.allowedFeatures) ? currentSessionUser.allowedFeatures : []);
+
+                return feats.includes('Receipt Settings');
+            }
+            return false;
+        } catch (_) {
+            return false;
+        }
+    }
+
+    // 3. Hide/Show ONLY the Settings Sidebar Tab & Receipt Form (never touches Admin toggles)
+    function applyReceiptSettingsVisibility() {
+        try {
+            syncDesktopFavicon();
+            if (typeof currentSessionUser === 'undefined' || !currentSessionUser) return;
+
+            const impersonating = (typeof isAdminImpersonatingStore !== 'undefined') && Boolean(isAdminImpersonatingStore);
+            const isStoreView = (currentSessionUser.role === 'store') || impersonating;
+            if (!isStoreView) return;
+
+            const allowed = isReceiptSettingsAllowedForCurrentStore();
+
+            // A) Target the Settings Sidebar Button/Tab whose text is "Receipt Settings"
+            const clickables = document.querySelectorAll('button, a, [role="button"], [onclick*="ksSettingsActiveSection"], [onclick*="Receipt Settings"]');
+            clickables.forEach(function (btn) {
+                if (btn.querySelector('input[type="checkbox"]')) return;
+                const label = (btn.textContent || '').replace(/\s+/g, ' ').trim();
+                if (label === 'Receipt Settings' || label.endsWith('Receipt Settings')) {
+                    // Make sure it's not an Admin Panel feature toggle row
+                    const row = btn.closest('div');
+                    if (row && row.querySelector('input[type="checkbox"]')) return;
+                    btn.style.display = allowed ? '' : 'none';
+                }
+            });
+
+            // B) Also hide the Receipt Settings form body if currently open without permission
+            const receiptHeaderInput = document.getElementById('ksSetReceiptHeader');
+            if (receiptHeaderInput) {
+                const sectionWrapper = receiptHeaderInput.closest('.space-y-4');
+                if (sectionWrapper) {
+                    sectionWrapper.style.display = allowed ? '' : 'none';
+                }
+            }
+        } catch (_) {}
+    }
+
+    // Run on DOM changes + periodic sync (zero click interference)
+    let queued = false;
+    const obs = new MutationObserver(function () {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(function () {
+            queued = false;
+            applyReceiptSettingsVisibility();
+        });
+    });
+
+    function boot() {
+        applyReceiptSettingsVisibility();
+        if (document.body) {
+            obs.observe(document.body, { childList: true, subtree: true });
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+    } else {
+        boot();
+    }
+
+    setInterval(applyReceiptSettingsVisibility, 700);
 })();
 </script>
 </html>
