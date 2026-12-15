@@ -21013,7 +21013,7 @@ window.saveKSPrinterOnlyForm = function(e) {
 <!-- KS POS: EXACT 1-TO-1 RECEIPT SETTINGS PERMISSION ENGINE (LIKE DELETE ORDER) -->
 <!-- Paste this entire block right above </html> in index.html                  -->
 <!-- ========================================================================= -->
-<script>
+<!--<script>
 (function () {
     'use strict';
 
@@ -21253,6 +21253,127 @@ window.saveKSPrinterOnlyForm = function(e) {
 
     // Keep synced when Supabase real-time updates rentedStoresList
     setInterval(updateReceiptSettingsVisibility, 1000);
+})();
+</script>-->
+<!-- ========================================================================= -->
+<!-- KS POS: 100% CLEAN RECEIPT SETTINGS PERMISSION + DESKTOP FAVICON FIX      -->
+<!-- Paste this right above </html> in index.html                              -->
+<!-- ========================================================================= -->
+<script>
+(function () {
+    'use strict';
+
+    // 1. Desktop Favicon Fix: Syncs page logo into browser tab icon automatically
+    function syncDesktopFavicon() {
+        try {
+            const logoImg = document.querySelector('img[src*="logo"], img[alt*="KS"], header img, nav img');
+            const faviconHref = (logoImg && logoImg.src) ? logoImg.src : '';
+            if (!faviconHref) return;
+            let link = document.querySelector("link[rel~='icon']");
+            if (!link) {
+                link = document.createElement('link');
+                link.rel = 'icon';
+                document.head.appendChild(link);
+            }
+            if (link.href !== faviconHref) {
+                link.href = faviconHref;
+            }
+        } catch (_) {}
+    }
+
+    // 2. Exact 1-to-1 check like Delete Order (never touches Admin Panel toggles)
+    function isReceiptSettingsAllowedForCurrentStore() {
+        try {
+            if (typeof currentSessionUser === 'undefined' || !currentSessionUser) return false;
+            const impersonating = (typeof isAdminImpersonatingStore !== 'undefined') && Boolean(isAdminImpersonatingStore);
+            const isMainAdmin = currentSessionUser.role === 'admin' && !impersonating && !currentSessionUser.storeId;
+            if (isMainAdmin) return true;
+
+            if (currentSessionUser.role === 'store' || impersonating) {
+                const stores = (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList))
+                    ? rentedStoresList
+                    : [];
+                const u = String(currentSessionUser.username || '').trim().toLowerCase();
+                const sid = String(currentSessionUser.storeId || currentSessionUser.id || '').trim();
+
+                const liveStore = stores.find(function (s) {
+                    if (!s) return false;
+                    return (u && String(s.username || '').trim().toLowerCase() === u) ||
+                           (sid && String(s.id || '').trim() === sid);
+                });
+
+                const feats = Array.isArray(liveStore && liveStore.allowedFeatures)
+                    ? liveStore.allowedFeatures
+                    : (Array.isArray(currentSessionUser.allowedFeatures) ? currentSessionUser.allowedFeatures : []);
+
+                return feats.includes('Receipt Settings');
+            }
+            return false;
+        } catch (_) {
+            return false;
+        }
+    }
+
+    // 3. Hide/Show ONLY the Store Settings Receipt card (never touches checkboxes/toggles)
+    function applyReceiptSettingsVisibility() {
+        try {
+            syncDesktopFavicon();
+            if (typeof currentSessionUser === 'undefined' || !currentSessionUser) return;
+
+            const impersonating = (typeof isAdminImpersonatingStore !== 'undefined') && Boolean(isAdminImpersonatingStore);
+            const isStoreView = (currentSessionUser.role === 'store') || impersonating;
+            if (!isStoreView) return;
+
+            const allowed = isReceiptSettingsAllowedForCurrentStore();
+            const receiptIds = ['ksSetReceiptHeader', 'ksSetReceiptGstin', 'ksSetReceiptTagline', 'ksSetReceiptFooter', 'ksSaveReceiptBtn'];
+
+            receiptIds.forEach(function (id) {
+                const el = document.getElementById(id);
+                if (!el) return;
+                let card = el.parentElement;
+                while (card && card !== document.body) {
+                    if (card.querySelector('input[type="checkbox"]')) return;
+                    const txt = card.textContent || '';
+                    if (
+                        txt.includes('Receipt Settings') &&
+                        (card.className || '').includes('rounded') &&
+                        !txt.includes('Printer') &&
+                        !txt.includes('Group Settings')
+                    ) {
+                        card.style.display = allowed ? '' : 'none';
+                        break;
+                    }
+                    card = card.parentElement;
+                }
+            });
+        } catch (_) {}
+    }
+
+    // Run on DOM changes + periodic sync (NO click hijack at all!)
+    let queued = false;
+    const obs = new MutationObserver(function () {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(function () {
+            queued = false;
+            applyReceiptSettingsVisibility();
+        });
+    });
+
+    function boot() {
+        applyReceiptSettingsVisibility();
+        if (document.body) {
+            obs.observe(document.body, { childList: true, subtree: true });
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+    } else {
+        boot();
+    }
+
+    setInterval(applyReceiptSettingsVisibility, 800);
 })();
 </script>
 </html>
