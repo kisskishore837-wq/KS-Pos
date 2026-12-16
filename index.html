@@ -19158,8 +19158,8 @@ window.saveKSPrinterOnlyForm = function(e) {
 </body></html><script type="text/plain"></script>
 <!-- ... existing code ... -->
 <!-- KSPOS Store-ID Linked Receipt Settings Control (Works for ANY Store Name) -->
-<!--<script>
-(function () {
+
+<!--(function () {
   const PERM_KEY = 'kspos_receipt_permissions_v1';
 
   // 1. Resolve exact Store ID from rentedStoresList / active user / Live Co-Browsing
@@ -21637,7 +21637,7 @@ window.saveKSPrinterOnlyForm = function(e) {
 <!-- KS POS: EXACT selectKSSettingsCategory + STOREID PERMISSION + FAVICON FIX -->
 <!-- Paste this right above </html> in index.html                              -->
 <!-- ========================================================================= -->
-<script>
+<!--<script>
 (function () {
     'use strict';
 
@@ -21764,6 +21764,249 @@ window.saveKSPrinterOnlyForm = function(e) {
     }
 
     setInterval(applyReceiptSettingsVisibility, 600);
+})();
+</script>
+<!-- ========================================================================= -->
+<!-- KS POS: FINAL SELF-CONTAINED RECEIPT SETTINGS LOCK & FAVICON FIX          -->
+<!-- Delete everything from line 19161 down to 21768, paste this above </html> -->
+<!-- ========================================================================= -->
+<script>
+(function () {
+    'use strict';
+
+    const LOCK_STORAGE_KEY = 'kspos_receipt_settings_lock_v1';
+
+    function getLockMap() {
+        try {
+            return JSON.parse(localStorage.getItem(LOCK_STORAGE_KEY) || '{}') || {};
+        } catch (_) {
+            return {};
+        }
+    }
+
+    function setLockForStore(storeId, isAllowed) {
+        try {
+            if (!storeId) return;
+            const map = getLockMap();
+            map[String(storeId).trim()] = Boolean(isAllowed);
+            localStorage.setItem(LOCK_STORAGE_KEY, JSON.stringify(map));
+        } catch (_) {}
+    }
+
+    function getStoreKey(st) {
+        if (!st) return '';
+        return String(st.storeId || st.id || st.username || '').trim();
+    }
+
+    // 1. Desktop Favicon Fix
+    function syncDesktopFavicon() {
+        try {
+            const logoImg = document.querySelector('img[src*="logo"], img[alt*="KS"], header img, nav img');
+            const href = (logoImg && logoImg.src) ? logoImg.src : '';
+            if (!href) return;
+            let link = document.querySelector("link[rel~='icon']");
+            if (!link) {
+                link = document.createElement('link');
+                link.rel = 'icon';
+                document.head.appendChild(link);
+            }
+            if (link.href !== href) link.href = href;
+        } catch (_) {}
+    }
+
+    // 2. Wrap native toggleStoreFeaturePermission & saveStoreAllowedFeatures so NO other toggle can ever reset 'Receipt Settings'
+    function installNativeHooks() {
+        if (typeof window.toggleStoreFeaturePermission === 'function' && !window.toggleStoreFeaturePermission.__ksWrapped) {
+            const origToggle = window.toggleStoreFeaturePermission;
+            window.toggleStoreFeaturePermission = function (storeId, featureName) {
+                const sid = String(storeId || '').trim();
+                const map = getLockMap();
+                const stores = (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) ? rentedStoresList : [];
+                const st = stores.find(s => s && (String(s.storeId || '').trim() === sid || String(s.id || '').trim() === sid));
+
+                if (featureName === 'Receipt Settings' && st) {
+                    const currentlyHas = Array.isArray(st.allowedFeatures) && st.allowedFeatures.includes('Receipt Settings');
+                    setLockForStore(sid, !currentlyHas);
+                } else if (st && Object.prototype.hasOwnProperty.call(map, sid)) {
+                    // Preserve locked Receipt Settings state before toggling another feature
+                    if (!Array.isArray(st.allowedFeatures)) st.allowedFeatures = [];
+                    const idx = st.allowedFeatures.indexOf('Receipt Settings');
+                    if (map[sid] && idx === -1) st.allowedFeatures.push('Receipt Settings');
+                    if (!map[sid] && idx !== -1) st.allowedFeatures.splice(idx, 1);
+                }
+
+                const res = origToggle.apply(this, arguments);
+
+                // Re-enforce locked state immediately after toggle re-renders
+                if (st && Object.prototype.hasOwnProperty.call(map, sid)) {
+                    if (!Array.isArray(st.allowedFeatures)) st.allowedFeatures = [];
+                    const idx2 = st.allowedFeatures.indexOf('Receipt Settings');
+                    if (map[sid] && idx2 === -1) st.allowedFeatures.push('Receipt Settings');
+                    if (!map[sid] && idx2 !== -1) st.allowedFeatures.splice(idx2, 1);
+                }
+                return res;
+            };
+            window.toggleStoreFeaturePermission.__ksWrapped = true;
+        }
+
+        if (typeof window.saveStoreAllowedFeatures === 'function' && !window.saveStoreAllowedFeatures.__ksWrapped) {
+            const origSave = window.saveStoreAllowedFeatures;
+            window.saveStoreAllowedFeatures = async function (storeId) {
+                const sid = String(storeId || '').trim();
+                const map = getLockMap();
+                const stores = (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) ? rentedStoresList : [];
+                const st = stores.find(s => s && (String(s.storeId || '').trim() === sid || String(s.id || '').trim() === sid));
+
+                if (st) {
+                    if (!Array.isArray(st.allowedFeatures)) st.allowedFeatures = [];
+                    const hasNow = st.allowedFeatures.includes('Receipt Settings');
+                    if (Object.prototype.hasOwnProperty.call(map, sid)) {
+                        const idx = st.allowedFeatures.indexOf('Receipt Settings');
+                        if (map[sid] && idx === -1) st.allowedFeatures.push('Receipt Settings');
+                        if (!map[sid] && idx !== -1) st.allowedFeatures.splice(idx, 1);
+                    } else {
+                        setLockForStore(sid, hasNow);
+                    }
+                }
+                return await origSave.apply(this, arguments);
+            };
+            window.saveStoreAllowedFeatures.__ksWrapped = true;
+        }
+    }
+
+    // 3. Keep rentedStoresList & currentSessionUser synced with the lock map
+    function syncStoreFeaturesState() {
+        try {
+            const map = getLockMap();
+            if (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) {
+                rentedStoresList.forEach(function (st) {
+                    if (!st) return;
+                    const sid = String(st.storeId || st.id || '').trim();
+                    if (!sid || !Object.prototype.hasOwnProperty.call(map, sid)) return;
+                    if (!Array.isArray(st.allowedFeatures)) st.allowedFeatures = [];
+                    const idx = st.allowedFeatures.indexOf('Receipt Settings');
+                    if (map[sid] && idx === -1) st.allowedFeatures.push('Receipt Settings');
+                    if (!map[sid] && idx !== -1) st.allowedFeatures.splice(idx, 1);
+                });
+            }
+
+            if (typeof currentSessionUser !== 'undefined' && currentSessionUser) {
+                const impersonating = (typeof isAdminImpersonatingStore !== 'undefined') && Boolean(isAdminImpersonatingStore);
+                if (currentSessionUser.role === 'store' || impersonating) {
+                    const sid = String(currentSessionUser.storeId || currentSessionUser.id || '').trim();
+                    const u = String(currentSessionUser.username || '').trim().toLowerCase();
+                    const stores = (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) ? rentedStoresList : [];
+                    const liveStore = stores.find(s => s && (
+                        (sid && (String(s.storeId || '').trim() === sid || String(s.id || '').trim() === sid)) ||
+                        (u && String(s.username || '').trim().toLowerCase() === u)
+                    ));
+                    const liveKey = liveStore ? String(liveStore.storeId || liveStore.id || '').trim() : sid;
+
+                    if (liveKey && Object.prototype.hasOwnProperty.call(map, liveKey)) {
+                        if (!Array.isArray(currentSessionUser.allowedFeatures)) currentSessionUser.allowedFeatures = [];
+                        const cIdx = currentSessionUser.allowedFeatures.indexOf('Receipt Settings');
+                        if (map[liveKey] && cIdx === -1) currentSessionUser.allowedFeatures.push('Receipt Settings');
+                        if (!map[liveKey] && cIdx !== -1) currentSessionUser.allowedFeatures.splice(cIdx, 1);
+                    }
+                }
+            }
+        } catch (_) {}
+    }
+
+    function isReceiptSettingsAllowed() {
+        try {
+            if (typeof currentSessionUser === 'undefined' || !currentSessionUser) return false;
+            const impersonating = (typeof isAdminImpersonatingStore !== 'undefined') && Boolean(isAdminImpersonatingStore);
+            if (currentSessionUser.role === 'admin' && !impersonating && !currentSessionUser.storeId) return true;
+
+            const sid = String(currentSessionUser.storeId || currentSessionUser.id || '').trim();
+            const u = String(currentSessionUser.username || '').trim().toLowerCase();
+            const stores = (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) ? rentedStoresList : [];
+            const liveStore = stores.find(s => s && (
+                (sid && (String(s.storeId || '').trim() === sid || String(s.id || '').trim() === sid)) ||
+                (u && String(s.username || '').trim().toLowerCase() === u)
+            ));
+            const liveKey = liveStore ? String(liveStore.storeId || liveStore.id || '').trim() : sid;
+            const map = getLockMap();
+
+            if (liveKey && Object.prototype.hasOwnProperty.call(map, liveKey)) {
+                return Boolean(map[liveKey]);
+            }
+            const feats = Array.isArray(liveStore && liveStore.allowedFeatures)
+                ? liveStore.allowedFeatures
+                : (Array.isArray(currentSessionUser.allowedFeatures) ? currentSessionUser.allowedFeatures : []);
+            return feats.includes('Receipt Settings');
+        } catch (_) {
+            return false;
+        }
+    }
+
+    // 4. Show/Hide ONLY the Settings Sidebar Tab & Receipt Form
+    function applyAll() {
+        installNativeHooks();
+        syncDesktopFavicon();
+        syncStoreFeaturesState();
+
+        try {
+            if (typeof currentSessionUser === 'undefined' || !currentSessionUser) return;
+            const impersonating = (typeof isAdminImpersonatingStore !== 'undefined') && Boolean(isAdminImpersonatingStore);
+            if (currentSessionUser.role !== 'store' && !impersonating) return;
+
+            const allowed = isReceiptSettingsAllowed();
+
+            const btns = document.querySelectorAll('[onclick*="selectKSSettingsCategory"], button, a, [role="button"]');
+            btns.forEach(function (btn) {
+                if (btn.querySelector('input[type="checkbox"]') || btn.querySelector('.toggle-thumb')) return;
+                const onclickAttr = btn.getAttribute('onclick') || '';
+                const label = (btn.textContent || '').replace(/\s+/g, ' ').trim();
+                const isReceiptTab =
+                    (onclickAttr.indexOf('selectKSSettingsCategory') !== -1 && onclickAttr.indexOf('Receipt Settings') !== -1) ||
+                    label === 'Receipt Settings' ||
+                    label.endsWith('Receipt Settings');
+
+                if (isReceiptTab) {
+                    const row = btn.closest('div');
+                    if (row && (row.querySelector('input[type="checkbox"]') || row.querySelector('.toggle-thumb'))) return;
+                    btn.style.display = allowed ? '' : 'none';
+                }
+            });
+
+            if (!allowed && typeof window.ksSettingsActiveSection !== 'undefined' && window.ksSettingsActiveSection === 'Receipt Settings') {
+                if (typeof window.selectKSSettingsCategory === 'function') {
+                    window.selectKSSettingsCategory('Printer Settings');
+                }
+            }
+
+            const receiptHeaderInput = document.getElementById('ksSetReceiptHeader');
+            if (receiptHeaderInput) {
+                const wrapper = receiptHeaderInput.closest('.space-y-4');
+                if (wrapper) wrapper.style.display = allowed ? '' : 'none';
+            }
+        } catch (_) {}
+    }
+
+    let queued = false;
+    const obs = new MutationObserver(function () {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(function () {
+            queued = false;
+            applyAll();
+        });
+    });
+
+    function boot() {
+        applyAll();
+        if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+    } else {
+        boot();
+    }
+
+    setInterval(applyAll, 500);
 })();
 </script>
 </html>
