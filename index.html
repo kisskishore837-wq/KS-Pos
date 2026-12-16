@@ -21813,7 +21813,7 @@ window.saveKSPrinterOnlyForm = function(e) {
             if (link.href !== href) link.href = href;
         } catch (_) {}
     }
-
+<div style="display:none">
     // 2. Wrap native toggleStoreFeaturePermission & saveStoreAllowedFeatures so NO other toggle can ever reset 'Receipt Settings'
     function installNativeHooks() {
         if (typeof window.toggleStoreFeaturePermission === 'function' && !window.toggleStoreFeaturePermission.__ksWrapped) {
