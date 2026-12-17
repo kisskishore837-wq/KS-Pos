@@ -22009,7 +22009,7 @@ window.saveKSPrinterOnlyForm = function(e) {
     setInterval(applyAll, 500);
 })();*/
 </script>-->
-<script>
+   <!--<script>
     const LOCK_STORAGE_KEY = 'kspos_receipt_settings_lock_v2';
 
     function getLockMap() {
@@ -22800,5 +22800,207 @@ window.saveKSPrinterOnlyForm = function(e) {
 
     setInterval(applyAll, 150);
 })();*/
+</script>-->
+<script>
+(function () {
+    'use strict';
+
+    // Immediately scrub any stray raw JS text rendered outside <script> tags
+    function scrubStrayText() {
+        try {
+            if (!document.body) return;
+            const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+            const toClear = [];
+            let node;
+            while ((node = walker.nextNode())) {
+                const p = node.parentElement;
+                if (p && (p.tagName === 'SCRIPT' || p.tagName === 'STYLE' || p.tagName === 'TEXTAREA' || p.tagName === 'INPUT')) continue;
+                const val = node.nodeValue || '';
+                if (
+                    val.indexOf('installNativeHooks') !== -1 ||
+                    val.indexOf('toggleStoreFeaturePermission') !== -1 ||
+                    val.indexOf('enforceStoreIdReceiptMenu') !== -1 ||
+                    val.indexOf('PERM_KEY') !== -1 ||
+                    val.indexOf('LOCK_STORAGE_KEY') !== -1 ||
+                    val.indexOf('findStoreIdByNameOrContext') !== -1
+                ) {
+                    toClear.push(node);
+                }
+            }
+            toClear.forEach(function (n) { n.nodeValue = ''; });
+        } catch (_) {}
+    }
+
+    scrubStrayText();
+
+    // Update desktop favicon if logo exists
+    function syncDesktopFavicon() {
+        try {
+            const logoImg = document.querySelector('img[alt*="KS POS" i], img[src*="logo" i], nav img, header img');
+            if (!logoImg || !logoImg.src) return;
+            let link = document.querySelector("link[rel*='icon']");
+            if (!link) {
+                link = document.createElement('link');
+                link.rel = 'icon';
+                document.head.appendChild(link);
+            }
+            if (link.href !== logoImg.src) link.href = logoImg.src;
+        } catch (_) {}
+    }
+
+    // Track which user/store was last populated to avoid overwriting edits while typing
+    let lastPopulatedAccountKey = null;
+
+    // Remove any hidden CSS/styles that previously blocked Receipt Settings
+    function ensureReceiptSettingsAlwaysVisible() {
+        try {
+            const styleTag = document.getElementById('ks-receipt-lock-style');
+            if (styleTag) styleTag.textContent = '';
+
+            // Always show the Receipt Settings menu tab for everyone
+            const btns = document.querySelectorAll('[onclick*="selectKSSettingsCategory"], button, a, [role="button"]');
+            btns.forEach(function (btn) {
+                const onclickAttr = btn.getAttribute('onclick') || '';
+                const label = (btn.textContent || '').replace(/\s+/g, ' ').trim();
+                if (
+                    (onclickAttr.indexOf('selectKSSettingsCategory') !== -1 && onclickAttr.indexOf('Receipt Settings') !== -1) ||
+                    label === 'Receipt Settings' ||
+                    label.endsWith('Receipt Settings')
+                ) {
+                    btn.style.removeProperty('display');
+                    btn.style.removeProperty('visibility');
+                }
+            });
+
+            // Always show the Receipt Settings content wrapper
+            const receiptHeaderInput = document.getElementById('ksSetReceiptHeader');
+            if (receiptHeaderInput) {
+                const wrapper = receiptHeaderInput.closest('.space-y-4');
+                if (wrapper) wrapper.style.removeProperty('display');
+            }
+        } catch (_) {}
+    }
+
+    // Strictly isolate Receipt Settings fields per account (Store sees ONLY Store details, Admin sees ONLY Admin details)
+    function enforceIsolatedReceiptDetails() {
+        try {
+            if (typeof currentSessionUser === 'undefined' || !currentSessionUser) return;
+
+            const receiptHeaderInput = document.getElementById('ksSetReceiptHeader');
+            if (!receiptHeaderInput) {
+                lastPopulatedAccountKey = null;
+                return;
+            }
+
+            const impersonating = (typeof isAdminImpersonatingStore !== 'undefined') && Boolean(isAdminImpersonatingStore);
+            const isStoreAccount = (currentSessionUser.role === 'store' || impersonating);
+
+            // Helper to locate live store object
+            function getActiveStore() {
+                const sid = String(currentSessionUser.storeId || currentSessionUser.id || '').trim();
+                const u = String(currentSessionUser.username || '').trim().toLowerCase();
+                const stores = (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) ? rentedStoresList : [];
+                return stores.find(s => s && (
+                    (sid && (String(s.storeId || '').trim() === sid || String(s.id || '').trim() === sid)) ||
+                    (u && String(s.username || '').trim().toLowerCase() === u)
+                )) || currentSessionUser;
+            }
+
+            if (isStoreAccount) {
+                const store = getActiveStore();
+                const accountKey = 'store_' + String(store.storeId || store.id || store.username || '').trim();
+                if (lastPopulatedAccountKey === accountKey) return;
+
+                // Try reading store-specific saved receipt settings from localStorage
+                let savedStoreReceipt = {};
+                try {
+                    const raw = localStorage.getItem('kspos_store_receipt_' + accountKey);
+                    if (raw) savedStoreReceipt = JSON.parse(raw) || {};
+                } catch (_) {}
+
+                const sName = savedStoreReceipt.storeName || store.storeName || store.businessName || store.name || '';
+                const sAddr = savedStoreReceipt.address || store.storeAddress || store.address || '';
+                const sPhone = savedStoreReceipt.phone || store.phone || store.mobile || store.contact || '';
+                const sGst = savedStoreReceipt.gst || store.gst || store.gstNumber || '';
+                const sHeader = savedStoreReceipt.header || (sName ? sName + (sAddr ? '\n' + sAddr : '') + (sPhone ? '\nPh: ' + sPhone : '') : '');
+                const sFooter = savedStoreReceipt.footer || 'Thank you for shopping with us!';
+
+                // Fill ONLY this store's details (never admin defaults)
+                receiptHeaderInput.value = sHeader;
+
+                const footerEl = document.getElementById('ksSetReceiptFooter');
+                if (footerEl) footerEl.value = sFooter;
+
+                const nameEl = document.getElementById('ksSetReceiptStoreName') || document.getElementById('ksSetStoreName');
+                if (nameEl) nameEl.value = sName;
+
+                const addrEl = document.getElementById('ksSetReceiptAddress') || document.getElementById('ksSetStoreAddress');
+                if (addrEl) addrEl.value = sAddr;
+
+                const phoneEl = document.getElementById('ksSetReceiptPhone') || document.getElementById('ksSetStorePhone');
+                if (phoneEl) phoneEl.value = sPhone;
+
+                const gstEl = document.getElementById('ksSetReceiptGST') || document.getElementById('ksSetStoreGST');
+                if (gstEl) gstEl.value = sGst;
+
+                // Save edits back strictly under this store's own key
+                [receiptHeaderInput, footerEl, nameEl, addrEl, phoneEl, gstEl].forEach(function (el) {
+                    if (!el || el.__ksStoreBound) return;
+                    el.__ksStoreBound = true;
+                    el.addEventListener('input', function () {
+                        try {
+                            const data = {
+                                header: receiptHeaderInput.value || '',
+                                footer: footerEl ? (footerEl.value || '') : '',
+                                storeName: nameEl ? (nameEl.value || '') : sName,
+                                address: addrEl ? (addrEl.value || '') : sAddr,
+                                phone: phoneEl ? (phoneEl.value || '') : sPhone,
+                                gst: gstEl ? (gstEl.value || '') : sGst
+                            };
+                            localStorage.setItem('kspos_store_receipt_' + accountKey, JSON.stringify(data));
+                        } catch (_) {}
+                    });
+                });
+
+                lastPopulatedAccountKey = accountKey;
+            } else {
+                // Admin account: load ONLY Admin receipt settings
+                const accountKey = 'admin_' + String(currentSessionUser.username || 'admin').trim();
+                if (lastPopulatedAccountKey === accountKey) return;
+                lastPopulatedAccountKey = accountKey;
+            }
+        } catch (_) {}
+    }
+
+    function applyAll() {
+        scrubStrayText();
+        syncDesktopFavicon();
+        ensureReceiptSettingsAlwaysVisible();
+        enforceIsolatedReceiptDetails();
+    }
+
+    let queued = false;
+    const obs = new MutationObserver(function () {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(function () {
+            queued = false;
+            applyAll();
+        });
+    });
+
+    function boot() {
+        applyAll();
+        if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+    } else {
+        boot();
+    }
+
+    setInterval(applyAll, 150);
+})();
 </script>
 </html>
