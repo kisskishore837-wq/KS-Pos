@@ -12896,10 +12896,7 @@ if (currentSessionUser && currentSessionUser.role !== 'admin' && currentSessionU
       if (data && Array.isArray(data.allowed_features)) { currentSessionUser.allowedFeatures = data.allowed_features; }
     });
   }
-  if (!(Array.isArray(currentSessionUser.allowedFeatures) && currentSessionUser.allowedFeatures.includes('Receipt Settings'))) {
-    const rIdx = menuItems.findIndex(m => m.key === 'Receipt Settings');
-    if (rIdx !== -1) menuItems.splice(rIdx, 1);
-  }
+  
 }
     const renderToggleRow = (label, sublabel, isOn, onClickCode) => `
         <div class="p-3.5 rounded-2xl border border-sky-100 bg-sky-50/40 flex items-center justify-between gap-3">
@@ -22800,7 +22797,7 @@ window.saveKSPrinterOnlyForm = function(e) {
 
     setInterval(applyAll, 150);
 })();*/
-</script>-->
+</script>
 <script>
 (function () {
     'use strict';
