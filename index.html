@@ -21810,7 +21810,7 @@ window.saveKSPrinterOnlyForm = function(e) {
             if (link.href !== href) link.href = href;
         } catch (_) {}
     }
-<script>
+--> <script>
     // 2. Wrap native toggleStoreFeaturePermission & saveStoreAllowedFeatures so NO other toggle can ever reset 'Receipt Settings'
     function installNativeHooks() {
         if (typeof window.toggleStoreFeaturePermission === 'function' && !window.toggleStoreFeaturePermission.__ksWrapped) {
@@ -22504,7 +22504,7 @@ window.saveKSPrinterOnlyForm = function(e) {
     setInterval(applyAll, 150);
 })();
 </script>
-<script>
+<!--<script>
 (function () {
     'use strict';
 
@@ -22534,7 +22534,7 @@ window.saveKSPrinterOnlyForm = function(e) {
         } catch (_) {}
     }
 
-    scrubStrayText();
+ // scrubStrayText();
 
     const LOCK_STORAGE_KEY = 'kspos_receipt_settings_lock_v2';
 
@@ -22796,8 +22796,8 @@ window.saveKSPrinterOnlyForm = function(e) {
     }
 
     setInterval(applyAll, 150);
-})();*/
-</script>
+})();
+</script>-->
   <!--  <script>
 (function () {
     'use strict';
