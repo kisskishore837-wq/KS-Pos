@@ -21822,27 +21822,7 @@ window.saveKSPrinterOnlyForm = function(e) {
                 const stores = (typeof rentedStoresList !== 'undefined' && Array.isArray(rentedStoresList)) ? rentedStoresList : [];
                 const st = stores.find(s => s && (String(s.storeId || '').trim() === sid || String(s.id || '').trim() === sid));
 
-                if (featureName === 'Receipt Settings' && st) {
-                    const currentlyHas = Array.isArray(st.allowedFeatures) && st.allowedFeatures.includes('Receipt Settings');
-                    setLockForStore(sid, !currentlyHas);
-                } else if (st && Object.prototype.hasOwnProperty.call(map, sid)) {
-                    // Preserve locked Receipt Settings state before toggling another feature
-                    if (!Array.isArray(st.allowedFeatures)) st.allowedFeatures = [];
-                    const idx = st.allowedFeatures.indexOf('Receipt Settings');
-                    if (map[sid] && idx === -1) st.allowedFeatures.push('Receipt Settings');
-                    if (!map[sid] && idx !== -1) st.allowedFeatures.splice(idx, 1);
-                }
-
-                const res = origToggle.apply(this, arguments);
-
-                // Re-enforce locked state immediately after toggle re-renders
-                if (st && Object.prototype.hasOwnProperty.call(map, sid)) {
-                    if (!Array.isArray(st.allowedFeatures)) st.allowedFeatures = [];
-                    const idx2 = st.allowedFeatures.indexOf('Receipt Settings');
-                    if (map[sid] && idx2 === -1) st.allowedFeatures.push('Receipt Settings');
-                    if (!map[sid] && idx2 !== -1) st.allowedFeatures.splice(idx2, 1);
-                }
-                return res;
+            return origToggle.apply(this, arguments);
             };
             window.toggleStoreFeaturePermission.__ksWrapped = true;
         }
