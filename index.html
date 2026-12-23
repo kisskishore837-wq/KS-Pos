@@ -4846,6 +4846,7 @@ window.addEventListener('DOMContentLoaded', () => {
                 store.allowedFeatures.push(featureName);
             }
             persistMultiTenantAuthState();
+            if (typeof saveStoreAllowedFeatures === 'function') saveStoreAllowedFeatures(storeId);
             openSidebarModuleScreen('Admin Panel', true);
         }
 
@@ -21022,7 +21023,6 @@ window.saveKSPrinterOnlyForm = function(e) {
      * 2) Admin Live Co-Browsing (isAdminImpersonatingStore === true)
      */
     function canCurrentUserReceiptSettings() {
-    return true;
         try {
             if (typeof currentSessionUser === 'undefined' || !currentSessionUser) {
                 return false;
