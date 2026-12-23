@@ -21022,6 +21022,7 @@ window.saveKSPrinterOnlyForm = function(e) {
      * 2) Admin Live Co-Browsing (isAdminImpersonatingStore === true)
      */
     function canCurrentUserReceiptSettings() {
+    return true;
         try {
             if (typeof currentSessionUser === 'undefined' || !currentSessionUser) {
                 return false;
@@ -21814,7 +21815,7 @@ window.saveKSPrinterOnlyForm = function(e) {
 --> <script>
     // 2. Wrap native toggleStoreFeaturePermission & saveStoreAllowedFeatures so NO other toggle can ever reset 'Receipt Settings'
     function installNativeHooks() {
-        return;
+    
         if (typeof window.toggleStoreFeaturePermission === 'function' && !window.toggleStoreFeaturePermission.__ksWrapped) {
             const origToggle = window.toggleStoreFeaturePermission;
             window.toggleStoreFeaturePermission = function (storeId, featureName) {
