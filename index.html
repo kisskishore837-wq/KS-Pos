@@ -18611,6 +18611,7 @@ window.saveKSPrinterOnlyForm = function(e) {
 
   // 4. Sync rentedStoresList in memory so Back to Admin NEVER resets ON toggles to OFF
   function syncAdminListMemory() {
+  return;
     if (typeof rentedStoresList === 'undefined' || !Array.isArray(rentedStoresList)) return;
     rentedStoresList.forEach(st => {
       const sid = String(st.id || st.store_id || '').trim();
