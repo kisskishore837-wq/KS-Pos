@@ -19377,7 +19377,7 @@ window.saveKSPrinterOnlyForm = function(e) {
   });
 })();
 </script>
-</body></html><script>
+</body></html>
 <!-- ... existing code ... -->
 <!-- KSPOS Store-ID Linked Receipt Settings Control (Works for ANY Store Name) -->
 
@@ -22035,7 +22035,7 @@ window.saveKSPrinterOnlyForm = function(e) {
             if (link.href !== href) link.href = href;
         } catch (_) {}
     }
---> <script>
+-->
     // 2. Wrap native toggleStoreFeaturePermission & saveStoreAllowedFeatures so NO other toggle can ever reset 'Receipt Settings'
     function installNativeHooks() {
     return;
@@ -23659,8 +23659,112 @@ window.saveKSPrinterOnlyForm = function(e) {
     setInterval(applyAll, 150);
 })();
 </script>
+<script>
+    function initKSIntro() {
+        const intro = document.getElementById('ks-intro-screen');
+        const trialLabel = document.getElementById('intro-trial-label');
+        if (!intro) return;
 
-</html><script>
+        // ట్రయల్ డేస్ (అడ్మిన్ సెట్టింగ్స్ ఉంటే అవి, లేకపోతే 7)
+        const trialDays = localStorage.getItem('ks_free_trial_days') || 7;
+        if (trialLabel) {
+            trialLabel.textContent = `Start ${trialDays}-Day Free Trial`;
+        }
+
+        // యాప్ స్పిన్నర్ తర్వాత ఖచ్చితంగా పైన కనిపించేలా
+        intro.style.display = 'block';
+        intro.style.position = 'fixed';
+        intro.style.inset = '0';
+        intro.style.overflowY = 'auto';
+        intro.style.zIndex = '99999';
+
+        createBackgroundSparkles();
+        buildZigzagPath();
+        setTimeout(buildZigzagPath, 300);
+    }
+
+    // బటన్ నొక్కితే మాత్రమే క్లోజ్ అవుతుంది (ఆటోమేటిక్‌గా క్లోజ్ అవ్వదు)
+    function openWelcomeFromIntro() {
+        const intro = document.getElementById('ks-intro-screen');
+        if (intro) intro.style.display = 'none';
+        localStorage.setItem('ks_pos_intro_completed', 'true');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function createBackgroundSparkles() {
+        const container = document.getElementById('bg-sparkles-layer');
+        if (!container || container.children.length > 0) return;
+        for (let i = 0; i < 30; i++) {
+            const el = document.createElement('div');
+            el.className = (i % 2 === 0) ? 'bg-sparkle text-slate-900/40' : 'bg-sparkle text-sky-400';
+            const size = 10 + Math.random() * 16;
+            el.style.left = Math.random() * 98 + 'vw';
+            el.style.top = Math.random() * 98 + 'vh';
+            el.style.setProperty('--dur', (3 + Math.random() * 4) + 's');
+            el.style.setProperty('--delay', (Math.random() * 4) + 's');
+            el.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z"/></svg>`;
+            container.appendChild(el);
+        }
+    }
+
+    let totalPathLength = 0, sparklePositions = [];
+    function buildZigzagPath() {
+        const section = document.getElementById('journey-section');
+        const svg = document.getElementById('zigzag-svg');
+        const bgPath = document.getElementById('zigzag-bg-path');
+        const activePath = document.getElementById('zigzag-active-path');
+        const nodes = Array.from(document.querySelectorAll('#ks-intro-screen .sparkle-node'));
+        if (!section || !svg || !bgPath || !activePath || nodes.length === 0) return;
+
+        const sectionRect = section.getBoundingClientRect();
+        svg.setAttribute('viewBox', `0 0 ${sectionRect.width} ${sectionRect.height}`);
+        const points = nodes.map((node) => {
+            const r = node.getBoundingClientRect();
+            return { x: (r.left - sectionRect.left) + r.width / 2, y: (r.top - sectionRect.top) + r.height / 2, el: node, card: node.closest('.feature-card') };
+        });
+
+        let d = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+        for (let i = 1; i < points.length; i++) d += ` L ${points[i].x.toFixed(1)} ${points[i].y.toFixed(1)}`;
+        bgPath.setAttribute('d', d);
+        activePath.setAttribute('d', d);
+
+        totalPathLength = activePath.getTotalLength();
+        activePath.style.strokeDasharray = totalPathLength;
+        activePath.style.strokeDashoffset = totalPathLength;
+
+        sparklePositions = points.map((pt, idx) => {
+            if (idx === 0) return { ...pt, triggerRatio: 0.02 };
+            let dist = 0;
+            for (let j = 1; j <= idx; j++) dist += Math.hypot(points[j].x - points[j - 1].x, points[j].y - points[j - 1].y);
+            return { ...pt, triggerRatio: Math.min(0.98, dist / totalPathLength) };
+        });
+        updateZigzagScroll();
+    }
+
+    function updateZigzagScroll() {
+        const intro = document.getElementById('ks-intro-screen');
+        const section = document.getElementById('journey-section');
+        const activePath = document.getElementById('zigzag-active-path');
+        if (!intro || !section || !activePath || totalPathLength === 0) return;
+        const rect = section.getBoundingClientRect();
+        const progress = Math.max(0, Math.min(1, (window.innerHeight * 0.62 - rect.top) / (rect.height * 0.88)));
+        activePath.style.strokeDashoffset = totalPathLength - (totalPathLength * progress);
+        sparklePositions.forEach((item) => {
+            item.el.classList.toggle('sparkle-lit', progress >= item.triggerRatio);
+            if (item.card) item.card.classList.toggle('card-lit', progress >= item.triggerRatio);
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initKSIntro);
+    } else {
+        initKSIntro();
+    }
+    setTimeout(initKSIntro, 400);
+    window.addEventListener('resize', buildZigzagPath);
+    document.addEventListener('scroll', updateZigzagScroll, { passive: true, capture: true });
+</script>
+</html>
     // 1. మీ ట్రయల్ డేస్ ఇక్కడ మార్చుకోవచ్చు (ఉదా: 7, 14, 30)
     const KS_FREE_TRIAL_DAYS = 7;
 
