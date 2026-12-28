@@ -25218,6 +25218,11 @@ window.addEventListener('resize', buildPath);
   })();
 </script>
 <style>
+/* Mobile tap fix for toggle switches */
+  input[type="checkbox"] {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
   /* Fix Yellow Lock Admin Panel Button Visibility */
   button[onclick*="lockAdmin"],
   button[onclick*="LockAdmin"] {
