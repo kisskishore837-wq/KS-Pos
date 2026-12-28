@@ -25218,14 +25218,6 @@ window.addEventListener('resize', buildPath);
   })();
 </script>
 <style>
-  /* Fix Admin Panel Toggle Switches (Sky Blue ON state) */
-  input[type="checkbox"]:checked + div,
-  input[type="checkbox"]:checked + span,
-  input[type="checkbox"]:checked ~ div.rounded-full,
-  .peer:checked ~ .peer-checked\:bg-sky-500,
-  .peer:checked ~ .peer-checked\:bg-sky-600 {
-    background-color: #0284c7 !important;
-  }
   /* Fix Yellow Lock Admin Panel Button Visibility */
   button[onclick*="lockAdmin"],
   button[onclick*="LockAdmin"] {
