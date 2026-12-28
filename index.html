@@ -9400,7 +9400,91 @@ window.addEventListener('DOMContentLoaded', () => {
                                 </div>
                                 ${storesListHtml}
                             </div>
+<!-- ================= ADMIN PANEL: INTRO PAGE EDIT SECTION ================= -->
+<section id="ks-admin-intro-editor" style="max-width:920px; margin:28px auto; padding:24px; background:#ffffff; border:1.5px solid #bae6fd; border-radius:20px; box-shadow:0 12px 30px -14px rgba(14,165,233,0.18); font-family:'Inter', -apple-system, BlinkMacSystemFont, sans-serif; color:#0f172a;">
+  <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding-bottom:16px; border-bottom:1px solid #e0f2fe; margin-bottom:20px;">
+    <div>
+      <span style="display:inline-block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:#0284c7; background:#e0f2fe; padding:4px 10px; border-radius:999px;">KS POS Settings</span>
+      <h2 style="margin:8px 0 2px; font-size:22px; font-weight:700; color:#0f172a;">Intro Page Edit</h2>
+      <p style="margin:0; font-size:13.5px; color:#64748b;">Edit the 5 feature card notes, About KS POS highlights, and Connect/Support contact details.</p>
+    </div>
+    <button type="button" id="ks-adm-preview-btn"
+            style="background:linear-gradient(135deg,#f0f9ff,#e0f2fe); border:1.5px solid #7dd3fc; color:#0369a1; padding:9px 18px; border-radius:999px; font-size:13.5px; font-weight:600; cursor:pointer;">
+      Preview Intro Page ↗
+    </button>
+  </div>
 
+  <!-- 1. Connect Mail & Support Contact Details -->
+  <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:16px; padding:18px; margin-bottom:20px;">
+    <h3 style="margin:0 0 12px; font-size:15.5px; font-weight:700; color:#0f172a;">1. Connect Mail &amp; Support Details</h3>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px;">
+      <div>
+        <label for="ks-adm-contact-email" style="display:block; font-size:12.5px; font-weight:600; color:#334155; margin-bottom:5px;">Connect / Admin Email</label>
+        <input id="ks-adm-contact-email" type="email" placeholder="support@kspos.in"
+               style="width:100%; box-sizing:border-box; padding:10px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:14px; outline:none;" />
+      </div>
+      <div>
+        <label for="ks-adm-contact-phone" style="display:block; font-size:12.5px; font-weight:600; color:#334155; margin-bottom:5px;">Support Phone / WhatsApp</label>
+        <input id="ks-adm-contact-phone" type="text" placeholder="+91 98765 43210"
+               style="width:100%; box-sizing:border-box; padding:10px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:14px; outline:none;" />
+      </div>
+    </div>
+    <div style="margin-top:12px;">
+      <label for="ks-adm-contact-text" style="display:block; font-size:12.5px; font-weight:600; color:#334155; margin-bottom:5px;">Support Heading Message</label>
+      <input id="ks-adm-contact-text" type="text" placeholder="Need help setting up your store? Contact our team anytime."
+             style="width:100%; box-sizing:border-box; padding:10px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:14px; outline:none;" />
+    </div>
+  </div>
+
+  <!-- 2. Five Feature Card Side Notes -->
+  <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:16px; padding:18px; margin-bottom:20px;">
+    <h3 style="margin:0 0 12px; font-size:15.5px; font-weight:700; color:#0f172a;">2. Feature Card Detailed Notes (01 to 05)</h3>
+    <div style="display:flex; flex-direction:column; gap:12px;">
+      <div>
+        <label for="ks-adm-note-1" style="display:block; font-size:12.5px; font-weight:600; color:#334155; margin-bottom:4px;">01 • Add Discounts Effortlessly</label>
+        <textarea id="ks-adm-note-1" rows="2" style="width:100%; box-sizing:border-box; padding:9px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13.5px; font-family:inherit; resize:vertical;"></textarea>
+      </div>
+      <div>
+        <label for="ks-adm-note-2" style="display:block; font-size:12.5px; font-weight:600; color:#334155; margin-bottom:4px;">02 • Fast Scanning &amp; Checkouts</label>
+        <textarea id="ks-adm-note-2" rows="2" style="width:100%; box-sizing:border-box; padding:9px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13.5px; font-family:inherit; resize:vertical;"></textarea>
+      </div>
+      <div>
+        <label for="ks-adm-note-3" style="display:block; font-size:12.5px; font-weight:600; color:#334155; margin-bottom:4px;">03 • Shifts &amp; Inventory Management</label>
+        <textarea id="ks-adm-note-3" rows="2" style="width:100%; box-sizing:border-box; padding:9px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13.5px; font-family:inherit; resize:vertical;"></textarea>
+      </div>
+      <div>
+        <label for="ks-adm-note-4" style="display:block; font-size:12.5px; font-weight:600; color:#334155; margin-bottom:4px;">04 • Easy Refunds &amp; Store Credits</label>
+        <textarea id="ks-adm-note-4" rows="2" style="width:100%; box-sizing:border-box; padding:9px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13.5px; font-family:inherit; resize:vertical;"></textarea>
+      </div>
+      <div>
+        <label for="ks-adm-note-5" style="display:block; font-size:12.5px; font-weight:600; color:#334155; margin-bottom:4px;">05 • Barcoding &amp; Print Labels</label>
+        <textarea id="ks-adm-note-5" rows="2" style="width:100%; box-sizing:border-box; padding:9px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13.5px; font-family:inherit; resize:vertical;"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. About KS POS Extra Points -->
+  <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:16px; padding:18px; margin-bottom:20px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+      <h3 style="margin:0; font-size:15.5px; font-weight:700; color:#0f172a;">3. About KS POS Highlights</h3>
+      <button type="button" id="ks-adm-add-extra-btn"
+              style="background:#e0f2fe; border:1px solid #7dd3fc; color:#0284c7; padding:6px 14px; border-radius:999px; font-size:12.5px; font-weight:700; cursor:pointer;">
+        + Add Point
+      </button>
+    </div>
+    <div id="ks-adm-extra-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+  </div>
+
+  <!-- Save Button & Status -->
+  <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+    <span id="ks-adm-save-status" style="font-size:13.5px; font-weight:600; color:#0284c7; min-height:20px;"></span>
+    <button type="button" id="ks-adm-save-btn"
+            style="background:linear-gradient(135deg,#0284c7,#0ea5e9); border:none; color:#ffffff; padding:12px 26px; border-radius:12px; font-size:14.5px; font-weight:700; cursor:pointer; box-shadow:0 8px 20px -8px rgba(2,132,199,0.5);">
+      Save Intro Page Changes
+    </button>
+  </div>
+</section>
+<!-- ================= END ADMIN PANEL: INTRO PAGE EDIT SECTION ================= -->
                             <div class="w-full rounded-2xl border border-red-200 bg-red-50/40 p-4 sm:p-5 flex items-center justify-between gap-3 shadow-2xs mt-2">
                                 <div>
                                     <h3 class="text-sm sm:text-base font-bold text-slate-900">Delete Order (Super Admin Master)</h3>
@@ -24288,7 +24372,7 @@ style="display:inline-flex; align-items:center; gap:6px; padding:8px 18px; borde
 </button>
 </div>
 </header>
-<section style="position:relative; z-index:10; max-width:896px; margin:0 auto; padding:56px 20px 36px; text-align:center;">
+<section style="position:relative; z-index:10; max-width:1200px; margin:0 auto; padding:56px 20px 36px; text-align:center;">
 <h1 class="luxury-heading" style="font-size:clamp(30px, 6vw, 54px); line-height:1.15; color:#0f172a; margin:0;">
 The Future Of<br /><span style="color:#0284c7;">Point Of Sale</span>
 </h1>
@@ -24305,7 +24389,7 @@ Scroll Down And Tap Any Card To Explore Details.
 </div>
 </div>
 </section>
-<main id="ks-journey-section" style="position:relative; z-index:10; max-width:896px; margin:0 auto; padding:24px 16px 64px;">
+<main id="ks-journey-section" style="position:relative; z-index:10; max-width:1200px; margin:0 auto; padding:24px 16px 64px;">
 <svg id="ks-zigzag-svg" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:0;" preserveAspectRatio="none">
 <path id="ks-zigzag-bg-path" fill="none" stroke="#e2e8f0" stroke-width="2.5" stroke-dasharray="6 6" stroke-linejoin="miter"/>
 <path id="ks-zigzag-active-path" fill="none" stroke="#0f172a" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="miter"/>
@@ -24483,7 +24567,7 @@ Create barcodes for loose or unbranded products and print thermal sticker labels
 </div>
 </div>
 </main>
-<section id="ks-extra-notes-section" style="position:relative; z-index:10; min-height:70vh; display:flex; align-items:center; max-width:960px; margin:0 auto; padding:56px 16px 40px;">
+<section id="ks-extra-notes-section" style="position:relative; z-index:10; min-height:70vh; display:flex; align-items:center; max-width:1240px; margin:0 auto; padding:56px 16px 40px;">
 <div class="ks-extra-shell" style="width:100%; position:relative; background:linear-gradient(145deg, rgba(255,255,255,0.96), rgba(240,249,255,0.94), rgba(224,242,254,0.75)); border:1.5px solid #bae6fd; border-radius:28px; padding:36px 24px; box-shadow:0 20px 50px -15px rgba(14,165,233,0.22); overflow:hidden;">
 <div style="position:absolute; top:16px; right:20px; color:#38bdf8; animation:ksTwinkleFloat 4.2s ease-in-out infinite;">
 <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z"/></svg>
@@ -24526,7 +24610,7 @@ Everything you need to run your store smoothly, organized in one clean place.
 </div>
 </div>
 </section>
-<section class="ks-premium-block" style="position:relative; z-index:10; max-width:960px; margin:0 auto; padding:20px 16px 12px;">
+<section class="ks-premium-block" style="position:relative; z-index:10; max-width:1240px; margin:0 auto; padding:20px 16px 12px;">
 <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:14px;">
 <div class="ks-stat-card">
 <div class="luxury-heading" style="font-size:26px; color:#0284c7; font-weight:600;">99.9%</div>
@@ -24546,7 +24630,7 @@ Everything you need to run your store smoothly, organized in one clean place.
 </div>
 </div>
 </section>
-<section class="ks-premium-block" style="position:relative; z-index:10; max-width:960px; margin:0 auto; padding:40px 16px 12px; text-align:center;">
+<section class="ks-premium-block" style="position:relative; z-index:10; max-width:1240px; margin:0 auto; padding:40px 16px 12px; text-align:center;">
 <span class="ks-badge-label">Flexible Checkout</span>
 <h2 class="luxury-heading" style="margin:10px 0 8px; font-size:clamp(22px, 3.6vw, 30px); color:#0f172a;">Accepted Payment Modes</h2>
 <p class="luxury-note" style="margin:0 auto 20px; max-width:520px; font-size:16.5px; color:#475569;">Accept every way your customers prefer to pay, effortlessly.</p>
@@ -24558,7 +24642,7 @@ Everything you need to run your store smoothly, organized in one clean place.
 <span class="ks-store-chip"><span style="color:#0284c7;">✦</span> Store Credits</span>
 </div>
 </section>
-<section class="ks-premium-block" style="position:relative; z-index:10; max-width:960px; margin:0 auto; padding:44px 16px 12px;">
+<section class="ks-premium-block" style="position:relative; z-index:10; max-width:1240px; margin:0 auto; padding:44px 16px 12px;">
 <div style="text-align:center; margin-bottom:24px;">
 <span class="ks-badge-label">Business Clarity</span>
 <h2 class="luxury-heading" style="margin:10px 0 6px; font-size:clamp(22px, 3.6vw, 30px); color:#0f172a;">Powerful Reports & Insights</h2>
@@ -24582,7 +24666,7 @@ Everything you need to run your store smoothly, organized in one clean place.
 </div>
 </div>
 </section>
-<section class="ks-premium-block" style="position:relative; z-index:10; max-width:960px; margin:0 auto; padding:44px 16px 12px;">
+<section class="ks-premium-block" style="position:relative; z-index:10; max-width:1240px; margin:0 auto; padding:44px 16px 12px;">
 <div style="text-align:center; margin-bottom:24px;">
 <span class="ks-badge-label">Complete Retail Suite</span>
 <h2 class="luxury-heading" style="margin:10px 0 6px; font-size:clamp(22px, 3.6vw, 30px); color:#0f172a;">Built For Growing Store Owners</h2>
@@ -24616,7 +24700,7 @@ Everything you need to run your store smoothly, organized in one clean place.
 </div>
 </div>
 </section>
-<section class="ks-premium-block" style="position:relative; z-index:10; max-width:960px; margin:0 auto; padding:44px 16px 12px; text-align:center;">
+<section class="ks-premium-block" style="position:relative; z-index:10; max-width:1240px; margin:0 auto; padding:44px 16px 12px; text-align:center;">
 <span class="ks-badge-label">Perfect Fit</span>
 <h2 class="luxury-heading" style="margin:10px 0 8px; font-size:clamp(22px, 3.6vw, 30px); color:#0f172a;">Built For Every Retail Store</h2>
 <p class="luxury-note" style="margin:0 auto 22px; max-width:520px; font-size:16.5px; color:#475569;">Whether you run a single counter or multiple branches, KS POS adapts to your business.</p>
@@ -24629,7 +24713,7 @@ Everything you need to run your store smoothly, organized in one clean place.
 <span class="ks-store-chip"><span style="color:#0284c7;">✦</span> Cafes & Bakeries</span>
 </div>
 </section>
-<section class="ks-premium-block" style="position:relative; z-index:10; max-width:960px; margin:0 auto; padding:48px 16px 12px;">
+<section class="ks-premium-block" style="position:relative; z-index:10; max-width:1240px; margin:0 auto; padding:48px 16px 12px;">
 <div style="text-align:center; margin-bottom:24px;">
 <span class="ks-badge-label">Simple Setup</span>
 <h2 class="luxury-heading" style="margin:10px 0 6px; font-size:clamp(22px, 3.6vw, 30px); color:#0f172a;">3-Step Quick Start</h2>
@@ -24653,7 +24737,7 @@ Everything you need to run your store smoothly, organized in one clean place.
 </div>
 </div>
 </section>
-<section class="ks-premium-block" style="position:relative; z-index:10; max-width:960px; margin:0 auto; padding:40px 16px 12px; text-align:center;">
+<section class="ks-premium-block" style="position:relative; z-index:10; max-width:1240px; margin:0 auto; padding:40px 16px 12px; text-align:center;">
 <span class="ks-badge-label">Zero Extra Hardware</span>
 <h2 class="luxury-heading" style="margin:10px 0 8px; font-size:clamp(22px, 3.6vw, 30px); color:#0f172a;">Works on Any Device</h2>
 <p class="luxury-note" style="margin:0 auto 22px; max-width:520px; font-size:16.5px; color:#475569;">Use the devices you already own — no expensive POS machines required.</p>
@@ -24665,7 +24749,7 @@ Everything you need to run your store smoothly, organized in one clean place.
 <div class="ks-device-pill"><span style="color:#0284c7;">✦</span> Thermal Printer</div>
 </div>
 </section>
-<section class="ks-premium-block" style="position:relative; z-index:10; max-width:960px; margin:0 auto; padding:44px 16px 12px;">
+<section class="ks-premium-block" style="position:relative; z-index:10; max-width:1240px; margin:0 auto; padding:44px 16px 12px;">
 <div style="text-align:center; margin-bottom:24px;">
 <span class="ks-badge-label">Why Switch</span>
 <h2 class="luxury-heading" style="margin:10px 0 6px; font-size:clamp(22px, 3.6vw, 30px); color:#0f172a;">Before vs After KS POS</h2>
@@ -24736,7 +24820,7 @@ Everything you need to run your store smoothly, organized in one clean place.
 </div>
 </div>
 </section>
-<section class="ks-premium-block" style="position:relative; z-index:10; max-width:960px; margin:0 auto; padding:36px 16px 12px;">
+<section class="ks-premium-block" style="position:relative; z-index:10; max-width:1240px; margin:0 auto; padding:36px 16px 12px;">
 <div style="background:linear-gradient(135deg, rgba(255,255,255,0.96), rgba(224,242,254,0.65)); border:1.5px solid #bae6fd; border-radius:22px; padding:24px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:18px; box-shadow:0 12px 30px -14px rgba(14,165,233,0.2);">
 <div style="max-width:520px;">
 <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; color:#0284c7; margin-bottom:4px;">Need Help?</div>
@@ -24770,7 +24854,7 @@ Need help setting up your store? Contact our team anytime.
 </div>
 </div>
 </section>
-<section class="ks-premium-block" style="position:relative; z-index:10; max-width:960px; margin:0 auto; padding:24px 16px 28px;">
+<section class="ks-premium-block" style="position:relative; z-index:10; max-width:1240px; margin:0 auto; padding:24px 16px 28px;">
 <div style="background:linear-gradient(135deg, #f0f9ff, #e0f2fe); border:1.5px solid #bae6fd; border-radius:18px; padding:16px 22px; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px; text-align:center;">
 <svg style="width:20px; height:20px; color:#0284c7; flex-shrink:0;" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
 <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/>
@@ -24780,7 +24864,7 @@ Your store data is encrypted & safely backed up on the cloud.
 </span>
 </div>
 </section>
-<section class="ks-premium-block" style="position:relative; z-index:10; max-width:960px; margin:0 auto; padding:0 16px 28px;">
+<section class="ks-premium-block" style="position:relative; z-index:10; max-width:1240px; margin:0 auto; padding:0 16px 28px;">
 <div style="background:linear-gradient(135deg, rgba(255,255,255,0.98), rgba(240,249,255,0.95)); border:1.5px solid #7dd3fc; border-radius:20px; padding:18px 24px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; box-shadow:0 12px 28px -12px rgba(2,132,199,0.22);">
 <div style="display:flex; flex-wrap:wrap; align-items:center; gap:12px;">
 <span class="luxury-heading" style="font-size:15px; font-weight:600; color:#0f172a; letter-spacing:0.04em;">
@@ -24801,7 +24885,7 @@ style="display:inline-flex; align-items:center; gap:6px; padding:10px 22px; bord
 </a>
 </div>
 </section>
-<section style="position:relative; z-index:10; max-width:896px; margin:0 auto; text-align:center; padding:8px 16px 48px;">
+<section style="position:relative; z-index:10; max-width:1200px; margin:0 auto; text-align:center; padding:8px 16px 48px;">
 <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:14px;">
 <button type="button" class="ks-intro-btn" onclick="this.classList.add('ks-btn-pressed'); setTimeout(() => window.closeKSIntro(), 140);"
 style="display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:14px 28px; border-radius:16px; font-size:15px; font-weight:600; min-width:160px;">
@@ -24820,7 +24904,7 @@ style="display:inline-flex; align-items:center; justify-content:center; gap:8px;
 </div>
 </section>
 <footer style="position:relative; z-index:10; width:100%; border-top:1px solid #bae6fd; background:rgba(255,255,255,0.85); backdrop-filter:blur(10px);">
-<div style="max-width:960px; margin:0 auto; padding:22px 16px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+<div style="max-width:1240px; margin:0 auto; padding:22px 16px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
 <div>
 <span class="luxury-heading" style="font-size:15px; color:#0f172a; font-weight:500;">KS POS</span>
 <span class="luxury-note" style="font-size:15px; color:#64748b; margin-left:8px;">— Built for modern retail stores</span>
@@ -25016,7 +25100,7 @@ block.classList.add('ks-block-lit');
 }
 const forceShow = window.location.search.includes('intro=1');
 const seen = (function () { try { return localStorage.getItem(INTRO_KEY) === '1'; } catch (_) { return false; } })();
-if (!seen || forceShow) {
+if (true) {
 window.addEventListener('load', () => {
 setTimeout(() => {
 overlay.style.display = 'block';
@@ -25030,5 +25114,108 @@ window.addEventListener('resize', buildPath);
 })();
 </script>
 <!-- ================= END KS POS INTRO OVERLAY ================= -->
+ <script>
+  (function () {
+    const NOTES_KEY = 'kspos_intro_notes_v1';
+    const EXTRA_NOTES_KEY = 'kspos_intro_extra_notes_v1';
+    const CONTACT_KEY = 'kspos_intro_contact_v1';
+
+    const defaultNotes = {
+      1: 'Give instant festival offers, VIP customer discounts, or flat bill reductions with one tap directly during checkout.',
+      2: 'Works smoothly with both camera scanners and external barcode guns so billing never slows down even during rush hours.',
+      3: 'Track opening/closing cash drawers, get live low-stock alerts, and manage multiple stores from one clean dashboard.',
+      4: 'Process full or partial refunds, exchange items smoothly, and issue digital store credits linked to customer phone numbers.',
+      5: 'Create barcodes for loose or unbranded products and print thermal sticker labels in seconds with your store name and price.'
+    };
+
+    const defaultExtras = [
+      'Easy setup for any retail store — start billing in minutes without complicated training.',
+      'Cloud-ready dashboard so you can monitor sales and stock from anywhere on your phone.',
+      'Dedicated support and regular updates tailored specifically for your business growth.'
+    ];
+
+    function addExtraRow(extraListEl, value) {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex; gap:8px; align-items:flex-start;';
+      row.innerHTML = '<textarea class="ks-adm-extra-input" rows="2" placeholder="Write a highlight point about KS POS..." style="flex:1; padding:9px 12px; border:1.5px solid #cbd5e1; border-radius:10px; font-size:13.5px; font-family:inherit; resize:vertical;"></textarea><button type="button" class="ks-adm-del-extra" title="Remove point" style="background:#fee2e2; border:1px solid #fecaca; color:#b91c1c; width:34px; height:34px; border-radius:10px; font-weight:700; cursor:pointer; flex-shrink:0;">&times;</button>';
+      row.querySelector('textarea').value = value || '';
+      row.querySelector('.ks-adm-del-extra').addEventListener('click', function () { row.remove(); });
+      extraListEl.appendChild(row);
+    }
+
+    function initAdminIntroEditor() {
+      const editor = document.getElementById('ks-admin-intro-editor');
+      if (!editor || editor.dataset.ksBound === '1') return;
+      editor.dataset.ksBound = '1';
+
+      const extraListEl = document.getElementById('ks-adm-extra-list');
+      const statusEl = document.getElementById('ks-adm-save-status');
+
+      try {
+        const contact = JSON.parse(localStorage.getItem(CONTACT_KEY) || '{}');
+        document.getElementById('ks-adm-contact-email').value = contact.email || 'support@kspos.in';
+        document.getElementById('ks-adm-contact-phone').value = contact.phone || '+91 00000 00000';
+        document.getElementById('ks-adm-contact-text').value = contact.text || 'Need help setting up your store? Contact our team anytime.';
+      } catch (_) {}
+
+      try {
+        const savedNotes = JSON.parse(localStorage.getItem(NOTES_KEY) || '{}');
+        for (let i = 1; i <= 5; i++) {
+          const el = document.getElementById('ks-adm-note-' + i);
+          if (el) el.value = savedNotes[i] || defaultNotes[i];
+        }
+      } catch (_) {}
+
+      try {
+        const savedExtras = JSON.parse(localStorage.getItem(EXTRA_NOTES_KEY) || '[]');
+        extraListEl.innerHTML = '';
+        const list = (Array.isArray(savedExtras) && savedExtras.length > 0) ? savedExtras : defaultExtras;
+        list.forEach(function (item) { addExtraRow(extraListEl, item); });
+      } catch (_) {}
+
+      document.getElementById('ks-adm-add-extra-btn').addEventListener('click', function () {
+        addExtraRow(extraListEl, '');
+      });
+
+      document.getElementById('ks-adm-save-btn').addEventListener('click', function () {
+        const contact = {
+          email: document.getElementById('ks-adm-contact-email').value.trim(),
+          phone: document.getElementById('ks-adm-contact-phone').value.trim(),
+          text: document.getElementById('ks-adm-contact-text').value.trim()
+        };
+        const notes = {};
+        for (let i = 1; i <= 5; i++) {
+          const el = document.getElementById('ks-adm-note-' + i);
+          if (el) notes[i] = el.value.trim();
+        }
+        const extras = Array.from(extraListEl.querySelectorAll('.ks-adm-extra-input'))
+          .map(function (el) { return el.value.trim(); })
+          .filter(Boolean);
+
+        try {
+          localStorage.setItem(CONTACT_KEY, JSON.stringify(contact));
+          localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
+          localStorage.setItem(EXTRA_NOTES_KEY, JSON.stringify(extras));
+          statusEl.style.color = '#0284c7';
+          statusEl.textContent = '✓ Saved! Changes are now live on the Intro Page.';
+          setTimeout(function () { statusEl.textContent = ''; }, 3500);
+        } catch (err) {
+          statusEl.style.color = '#dc2626';
+          statusEl.textContent = 'Could not save changes. Please check browser storage.';
+        }
+      });
+
+      document.getElementById('ks-adm-preview-btn').addEventListener('click', function () {
+        const url = new URL(window.location.href);
+        url.searchParams.set('intro', '1');
+        window.location.href = url.toString();
+      });
+    }
+
+    initAdminIntroEditor();
+    const obs = new MutationObserver(initAdminIntroEditor);
+    obs.observe(document.body, { childList: true, subtree: true });
+  })();
+</script>
  </body>
 </html>
