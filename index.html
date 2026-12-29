@@ -25449,5 +25449,174 @@ window.addEventListener('resize', buildPath);
   })();
 </script>
 <!-- ================= END KS POS: COLLAPSIBLE STORE CARDS PATCH ================= -->
+ <!-- ================= KS POS: GLOBAL 3-DOT REFRESH PATCH ================= -->
+<style id="ks-global-refresh-css">
+  /* Fixed Red 3-Dots Button in top-right header area */
+  #ks-global-dots-wrap {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    z-index: 99990;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  #ks-global-dots-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 9999px;
+    background: #fef2f2;
+    border: 1.5px solid #fecaca;
+    color: #ef4444;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 12px -4px rgba(239, 68, 68, 0.25);
+    transition: background 0.15s ease, transform 0.12s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #ks-global-dots-btn:active {
+    background: #fee2e2;
+    transform: scale(0.93);
+  }
+
+  /* Dropdown holding ONLY the single Refresh button */
+  #ks-global-refresh-menu {
+    position: absolute;
+    right: 0;
+    top: 42px;
+    transform-origin: top right;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+  }
+  #ks-global-refresh-menu.ks-menu-hidden {
+    opacity: 0;
+    transform: scale(0.94) translateY(-4px);
+    pointer-events: none;
+  }
+
+  /* Light Reddish Refresh button -> Thick Red when pressed */
+  #ks-global-refresh-btn {
+    min-width: 165px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 18px;
+    border-radius: 16px;
+    background: #fef2f2;
+    border: 1.5px solid #fecaca;
+    color: #dc2626;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 10px 24px -10px rgba(239, 68, 68, 0.28);
+    transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease, transform 0.1s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #ks-global-refresh-btn:active,
+  #ks-global-refresh-btn.ks-btn-active {
+    background: #ef4444 !important;
+    border-color: #ef4444 !important;
+    color: #ffffff !important;
+    transform: scale(0.97);
+  }
+
+  /* Full-screen blur + ONLY clean 3s spinner (no text, no notes) */
+  #ks-global-spinner-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 999998;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.55);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    opacity: 0;
+    transition: opacity 0.18s ease;
+  }
+  #ks-global-spinner-overlay.ks-spin-open {
+    display: flex;
+    opacity: 1;
+  }
+  .ks-clean-spinner {
+    width: 52px;
+    height: 52px;
+    border-radius: 9999px;
+    border: 4px solid #fee2e2;
+    border-top-color: #ef4444;
+    border-right-color: #f87171;
+    animation: ksGlobalSpin 0.6s linear infinite;
+  }
+  @keyframes ksGlobalSpin {
+    to { transform: rotate(360deg); }
+  }
+</style>
+
+<div id="ks-global-dots-wrap">
+  <button id="ks-global-dots-btn" type="button" aria-label="Refresh Menu">
+    <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24">
+      <circle cx="12" cy="5" r="2.2" />
+      <circle cx="12" cy="12" r="2.2" />
+      <circle cx="12" cy="19" r="2.2" />
+    </svg>
+  </button>
+
+  <div id="ks-global-refresh-menu" class="ks-menu-hidden">
+    <button id="ks-global-refresh-btn" type="button">
+      <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" style="flex-shrink:0;">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+      </svg>
+      <span>Refresh</span>
+    </button>
+  </div>
+</div>
+
+<div id="ks-global-spinner-overlay">
+  <div class="ks-clean-spinner"></div>
+</div>
+
+<script id="ks-global-refresh-js">
+  (function () {
+    const dotsBtn = document.getElementById('ks-global-dots-btn');
+    const menu = document.getElementById('ks-global-refresh-menu');
+    const refreshBtn = document.getElementById('ks-global-refresh-btn');
+    const overlay = document.getElementById('ks-global-spinner-overlay');
+    if (!dotsBtn || !menu || !refreshBtn || !overlay) return;
+
+    dotsBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      menu.classList.toggle('ks-menu-hidden');
+    });
+
+    document.addEventListener('click', function (e) {
+      if (!menu.contains(e.target) && e.target !== dotsBtn && !dotsBtn.contains(e.target)) {
+        menu.classList.add('ks-menu-hidden');
+      }
+    });
+
+    refreshBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      refreshBtn.classList.add('ks-btn-active');
+
+      setTimeout(function () {
+        menu.classList.add('ks-menu-hidden');
+        refreshBtn.classList.remove('ks-btn-active');
+        overlay.classList.add('ks-spin-open');
+
+        // Trigger existing app sync/refresh functions without logging out
+        try {
+          if (typeof window.syncStores === 'function') window.syncStores();
+          if (typeof window.refreshData === 'function') window.refreshData();
+          if (typeof window.loadProducts === 'function') window.loadProducts();
+          window.dispatchEvent(new Event('online'));
+        } catch (_) {}
+
+        setTimeout(function () {
+          overlay.classList.remove('ks-spin-open');
+        }, 3000);
+      }, 150);
+    });
+  })();
+</script>
+<!-- ================= END KS POS: GLOBAL 3-DOT REFRESH PATCH ================= -->
  </body>
 </html>
