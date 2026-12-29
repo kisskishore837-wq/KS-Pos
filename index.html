@@ -25218,11 +25218,6 @@ window.addEventListener('resize', buildPath);
   })();
 </script>
 <style>
-/* Mobile tap fix for toggle switches */
-  input[type="checkbox"] {
-    cursor: pointer;
-    touch-action: manipulation;
-  }
   /* Fix Yellow Lock Admin Panel Button Visibility */
   button[onclick*="lockAdmin"],
   button[onclick*="LockAdmin"] {
@@ -25231,6 +25226,24 @@ window.addEventListener('resize', buildPath);
     border: 1.5px solid #d97706 !important;
     opacity: 1 !important;
     visibility: visible !important;
+  }
+
+  /* Universal Smooth Fix for ALL Toggle Switches (Admin Panel & Entire App) */
+  input[type="checkbox"].peer:checked ~ div,
+  input[type="checkbox"].peer:checked + div {
+    background-color: #0284c7 !important; /* Sky Blue ON state */
+  }
+  input[type="checkbox"].peer:checked ~ div::after,
+  input[type="checkbox"].peer:checked + div::after {
+    transform: translateX(100%) !important; /* Slide white circle to right */
+  }
+  input[type="checkbox"] {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  /* Prevent whole row from blinking/highlighting on mobile tap */
+  label, div, button {
+    -webkit-tap-highlight-color: transparent !important;
   }
 </style>
  </body>
