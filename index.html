@@ -25260,5 +25260,189 @@ window.addEventListener('resize', buildPath);
     -webkit-tap-highlight-color: transparent !important;
   }
 </style>
+<!-- ================= KS POS: COLLAPSIBLE STORE CARDS PATCH ================= -->
+<style id="ks-store-cards-accordion-css">
+  /* Smooth collapse/expand for store details (Alerts + Allowed App Features) */
+  .ks-acc-body {
+    overflow: hidden;
+    max-height: 0;
+    opacity: 0;
+    transition: max-height 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.28s ease,
+                margin-top 0.3s ease,
+                padding-top 0.3s ease;
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+    border-top: 0 solid transparent !important;
+  }
+  .ks-acc-card.ks-acc-open .ks-acc-body {
+    max-height: 2400px;
+    opacity: 1;
+    margin-top: 12px !important;
+    padding-top: 12px !important;
+    border-top: 1px solid #e2e8f0 !important;
+  }
+
+  /* Active card glow when open */
+  .ks-acc-card {
+    transition: border-color 0.28s ease, box-shadow 0.28s ease;
+  }
+  .ks-acc-card.ks-acc-open {
+    border-color: #38bdf8 !important;
+    box-shadow: 0 12px 30px -12px rgba(2, 132, 199, 0.22) !important;
+  }
+
+  /* Features / Close Pill Button */
+  .ks-acc-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 12px;
+    border-radius: 9999px;
+    background: #f0f9ff;
+    border: 1.5px solid #bae6fd;
+    color: #0369a1;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.2s ease;
+    margin-top: 10px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .ks-acc-pill:hover {
+    background: #e0f2fe;
+    border-color: #38bdf8;
+  }
+  .ks-acc-pill svg {
+    width: 13px;
+    height: 13px;
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .ks-acc-card.ks-acc-open .ks-acc-pill svg {
+    transform: rotate(180deg);
+  }
+
+  /* Light Green Shade for Gmail Alert & Light Orange Shade for SMS/WhatsApp */
+  button.ks-gmail-alert-btn,
+  a.ks-gmail-alert-btn {
+    background-color: #ecfdf5 !important;
+    border-color: #a7f3d0 !important;
+    color: #047857 !important;
+  }
+  button.ks-sms-alert-btn,
+  a.ks-sms-alert-btn {
+    background-color: #fff7ed !important;
+    border-color: #fed7aa !important;
+    color: #c2410c !important;
+  }
+</style>
+
+<script id="ks-store-cards-accordion-js">
+  (function () {
+    /**
+     * Finds every registered store card in the Admin Panel
+     * and converts the Alerts + Allowed App Features section into
+     * a smooth, auto-closing accordion without removing any features.
+     */
+    function enhanceStoreCards() {
+      // Find all cards that contain "ALLOWED APP FEATURES"
+      const allEls = document.querySelectorAll('div, p, span, h3, h4');
+      allEls.forEach(el => {
+        const txt = (el.textContent || '').trim().toUpperCase();
+        if (txt !== 'ALLOWED APP FEATURES:' && txt !== 'ALLOWED APP FEATURES') return;
+
+        // Avoid double-initializing
+        const card = el.closest('div.rounded-2xl, div.rounded-xl, div.border');
+        if (!card) return;
+        const outerCard = card.parentElement && card.parentElement.closest('div.rounded-2xl, div.rounded-xl');
+        const targetCard = outerCard || card;
+        if (targetCard.dataset.ksAccReady === '1') return;
+
+        // Mark as initialized
+        targetCard.dataset.ksAccReady = '1';
+        targetCard.classList.add('ks-acc-card');
+
+        // Find the Alert box (Gmail Alert / SMS / WhatsApp) if present inside targetCard
+        let alertBox = null;
+        targetCard.querySelectorAll('div, p').forEach(node => {
+          if ((node.textContent || '').includes('Send Plan Expiry') && node.tagName === 'DIV' && node.children.length >= 2) {
+            alertBox = node;
+          }
+        });
+
+        // Style Gmail Alert (light green) and SMS/WhatsApp (light orange)
+        targetCard.querySelectorAll('button, a').forEach(btn => {
+          const bTxt = (btn.textContent || '').trim().toLowerCase();
+          if (bTxt.includes('gmail alert')) {
+            btn.classList.add('ks-gmail-alert-btn');
+          } else if (bTxt.includes('sms') || bTxt.includes('whatsapp')) {
+            btn.classList.add('ks-sms-alert-btn');
+          }
+        });
+
+        // Find the container holding Allowed App Features
+        const featuresSection = el.parentElement;
+        if (!featuresSection || featuresSection === targetCard) return;
+
+        // Create collapsible wrapper and move Alerts + Features inside it
+        const accBody = document.createElement('div');
+        accBody.className = 'ks-acc-body';
+
+        if (alertBox && alertBox !== featuresSection && alertBox.parentElement === targetCard) {
+          targetCard.insertBefore(accBody, alertBox);
+          accBody.appendChild(alertBox);
+          accBody.appendChild(featuresSection);
+        } else {
+          targetCard.insertBefore(accBody, featuresSection);
+          accBody.appendChild(featuresSection);
+        }
+
+        // Create the compact "Features ▼" / "Close ▲" toggle pill button
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = 'ks-acc-pill';
+        pill.innerHTML = `<span class="ks-pill-lbl">Features</span><svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/></svg>`;
+
+        targetCard.insertBefore(pill, accBody);
+
+        // Toggle function (auto-closes all other open store cards)
+        function toggleCard(e) {
+          if (e) e.stopPropagation();
+          const wasOpen = targetCard.classList.contains('ks-acc-open');
+
+          document.querySelectorAll('.ks-acc-card').forEach(c => {
+            c.classList.remove('ks-acc-open');
+            const lbl = c.querySelector('.ks-pill-lbl');
+            if (lbl) lbl.textContent = 'Features';
+          });
+
+          if (!wasOpen) {
+            targetCard.classList.add('ks-acc-open');
+            const lbl = pill.querySelector('.ks-pill-lbl');
+            if (lbl) lbl.textContent = 'Close';
+          }
+        }
+
+        pill.addEventListener('click', toggleCard);
+
+        // Also allow tapping anywhere on the top card header (except action buttons)
+        targetCard.addEventListener('click', function (e) {
+          if (accBody.contains(e.target)) return;
+          if (e.target.closest('button, a, input, label, select')) return;
+          toggleCard(e);
+        });
+      });
+    }
+
+    // Run on load and whenever Admin Panel re-renders dynamically
+    enhanceStoreCards();
+    const accObserver = new MutationObserver(() => {
+      enhanceStoreCards();
+    });
+    accObserver.observe(document.body, { childList: true, subtree: true });
+  })();
+</script>
+<!-- ================= END KS POS: COLLAPSIBLE STORE CARDS PATCH ================= -->
  </body>
 </html>
