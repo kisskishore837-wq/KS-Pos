@@ -25228,21 +25228,27 @@ window.addEventListener('resize', buildPath);
     visibility: visible !important;
   }
 
-  /* Universal Smooth Fix for ALL Toggle Switches (Admin Panel & Entire App) */
-  input[type="checkbox"].peer:checked ~ div,
-  input[type="checkbox"].peer:checked + div {
-    background-color: #0284c7 !important; /* Sky Blue ON state */
+  /* EXACT FIX FOR ALL TOGGLE SWITCHES (From lines 9248 & 9249) */
+  .translate-x-5 {
+    transform: translateX(1.25rem) !important;
+    -webkit-transform: translateX(1.25rem) !important;
   }
-  input[type="checkbox"].peer:checked ~ div::after,
-  input[type="checkbox"].peer:checked + div::after {
-    transform: translateX(100%) !important; /* Slide white circle to right */
+  .translate-x-0 {
+    transform: translateX(0px) !important;
+    -webkit-transform: translateX(0px) !important;
   }
-  input[type="checkbox"] {
-    cursor: pointer;
-    touch-action: manipulation;
+  .bg-sky-500 {
+    background-color: #0ea5e9 !important;
   }
-  /* Prevent whole row from blinking/highlighting on mobile tap */
-  label, div, button {
+  .bg-emerald-500 {
+    background-color: #10b981 !important;
+  }
+  .bg-red-500 {
+    background-color: #ef4444 !important;
+  }
+
+  /* Prevent whole row blinking/highlighting on mobile tap */
+  label, div, button, span {
     -webkit-tap-highlight-color: transparent !important;
   }
 </style>
