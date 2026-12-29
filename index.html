@@ -25602,8 +25602,13 @@ window.addEventListener('resize', buildPath);
       return true;
     }
 
+<!-- ... existing code ... -->
+    let lastDotsVisible = null;
     function updateDotsVisibility() {
-      if (shouldShowDots()) {
+      const show = shouldShowDots();
+      if (show === lastDotsVisible) return;
+      lastDotsVisible = show;
+      if (show) {
         dotsWrap.style.display = 'block';
       } else {
         dotsWrap.style.display = 'none';
@@ -25614,7 +25619,8 @@ window.addEventListener('resize', buildPath);
     dotsWrap.style.display = 'none';
     updateDotsVisibility();
     const visObserver = new MutationObserver(updateDotsVisibility);
-    visObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+    visObserver.observe(document.body, { childList: true, subtree: true });
+<!-- ... existing code ... -->
 
     dotsBtn.addEventListener('click', function (e) {
       e.stopPropagation();
