@@ -25448,10 +25448,9 @@ window.addEventListener('resize', buildPath);
     accObserver.observe(document.body, { childList: true, subtree: true });
   })();
 </script>
-<!-- ================= END KS POS: COLLAPSIBLE STORE CARDS PATCH ================= -->
- <!-- ================= KS POS: GLOBAL 3-DOT REFRESH PATCH ================= -->
+<!-- ================= KS POS: GLOBAL 3-DOT REFRESH PATCH ================= -->
 <style id="ks-global-refresh-css">
-  /* Fixed Red 3-Dots Button in top-right header area */
+  /* Fixed Plain Red 3-Dots Button in top-right header area (no circle, no border) */
   #ks-global-dots-wrap {
     position: fixed;
     top: 14px;
@@ -25463,20 +25462,20 @@ window.addEventListener('resize', buildPath);
     width: 34px;
     height: 34px;
     border-radius: 9999px;
-    background: #fef2f2;
-    border: 1.5px solid #fecaca;
+    background: transparent;
+    border: none;
     color: #ef4444;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    box-shadow: 0 4px 12px -4px rgba(239, 68, 68, 0.25);
-    transition: background 0.15s ease, transform 0.12s ease;
+    box-shadow: none;
+    transition: transform 0.12s ease, opacity 0.15s ease;
     -webkit-tap-highlight-color: transparent;
   }
   #ks-global-dots-btn:active {
-    background: #fee2e2;
-    transform: scale(0.93);
+    opacity: 0.6;
+    transform: scale(0.92);
   }
 
   /* Dropdown holding ONLY the single Refresh button */
@@ -25551,7 +25550,7 @@ window.addEventListener('resize', buildPath);
   }
 </style>
 
-<div id="ks-global-dots-wrap">
+<div id="ks-global-dots-wrap" style="display: none;">
   <button id="ks-global-dots-btn" type="button" aria-label="Refresh Menu">
     <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24">
       <circle cx="12" cy="5" r="2.2" />
@@ -25576,11 +25575,46 @@ window.addEventListener('resize', buildPath);
 
 <script id="ks-global-refresh-js">
   (function () {
+    const dotsWrap = document.getElementById('ks-global-dots-wrap');
     const dotsBtn = document.getElementById('ks-global-dots-btn');
     const menu = document.getElementById('ks-global-refresh-menu');
     const refreshBtn = document.getElementById('ks-global-refresh-btn');
     const overlay = document.getElementById('ks-global-spinner-overlay');
-    if (!dotsBtn || !menu || !refreshBtn || !overlay) return;
+    if (!dotsWrap || !dotsBtn || !menu || !refreshBtn || !overlay) return;
+
+    // Hide 3-dots on Spinner, Intro, Welcome, and Login pages.
+    // Show ONLY from Dashboard onwards (and all sidebar features).
+    function shouldShowDots() {
+      const intro = document.getElementById('ks-intro-overlay');
+      if (intro && intro.style.display !== 'none' && !intro.classList.contains('ks-intro-hidden')) {
+        return false;
+      }
+
+      const bodyText = (document.body.innerText || '').toLowerCase();
+      const hasLoginForm = !!document.querySelector('input[type="password"]');
+      const isWelcomeOrLogin =
+        hasLoginForm ||
+        bodyText.includes('continue to login') ||
+        bodyText.includes('welcome to ks');
+
+      if (isWelcomeOrLogin) return false;
+
+      return true;
+    }
+
+    function updateDotsVisibility() {
+      if (shouldShowDots()) {
+        dotsWrap.style.display = 'block';
+      } else {
+        dotsWrap.style.display = 'none';
+        menu.classList.add('ks-menu-hidden');
+      }
+    }
+
+    dotsWrap.style.display = 'none';
+    updateDotsVisibility();
+    const visObserver = new MutationObserver(updateDotsVisibility);
+    visObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
 
     dotsBtn.addEventListener('click', function (e) {
       e.stopPropagation();
@@ -25602,7 +25636,6 @@ window.addEventListener('resize', buildPath);
         refreshBtn.classList.remove('ks-btn-active');
         overlay.classList.add('ks-spin-open');
 
-        // Trigger existing app sync/refresh functions without logging out
         try {
           if (typeof window.syncStores === 'function') window.syncStores();
           if (typeof window.refreshData === 'function') window.refreshData();
@@ -25618,5 +25651,5 @@ window.addEventListener('resize', buildPath);
   })();
 </script>
 <!-- ================= END KS POS: GLOBAL 3-DOT REFRESH PATCH ================= -->
- </body>
+</body>
 </html>
