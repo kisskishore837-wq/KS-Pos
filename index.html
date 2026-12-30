@@ -25100,17 +25100,13 @@ block.classList.add('ks-block-lit');
 }
 const forceShow = window.location.search.includes('intro=1');
 const seen = (function () { try { return localStorage.getItem(INTRO_KEY) === '1'; } catch (_) { return false; } })();
-if (true) {
-window.addEventListener('load', () => {
-setTimeout(() => {
-overlay.style.display = 'block';
-createSparkles();
-setTimeout(buildPath, 150);
-overlay.addEventListener('scroll', onScroll, { passive: true });
-window.addEventListener('resize', buildPath);
-}, 1400);
-});
-}
+    if (true) {
+      overlay.style.display = 'block';
+      createSparkles();
+      setTimeout(buildPath, 150);
+      overlay.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', buildPath);
+    }
 })();
 </script>
 <!-- ================= END KS POS INTRO OVERLAY ================= -->
@@ -25584,25 +25580,20 @@ window.addEventListener('resize', buildPath);
 
     // Hide 3-dots on Spinner, Intro, Welcome, and Login pages.
     // Show ONLY from Dashboard onwards (and all sidebar features).
-    function shouldShowDots() {
+        function shouldShowDots() {
       const intro = document.getElementById('ks-intro-overlay');
       if (intro && intro.style.display !== 'none' && !intro.classList.contains('ks-intro-hidden')) {
         return false;
       }
-
       const bodyText = (document.body.innerText || '').toLowerCase();
-      const hasLoginForm = !!document.querySelector('input[type="password"]');
-      const isWelcomeOrLogin =
-        hasLoginForm ||
+      const isAuthScreen =
+        (bodyText.includes('welcome back') && bodyText.includes('password')) ||
         bodyText.includes('continue to login') ||
-        bodyText.includes('welcome to ks');
-
-      if (isWelcomeOrLogin) return false;
+        (!!document.querySelector('input[type="password"]') && bodyText.includes('sign in'));
+      if (isAuthScreen) return false;
 
       return true;
     }
-
-<!-- ... existing code ... -->
     let lastDotsVisible = null;
     function updateDotsVisibility() {
       const show = shouldShowDots();
