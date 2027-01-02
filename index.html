@@ -25928,5 +25928,89 @@ const seen = (function () { try { return localStorage.getItem(INTRO_KEY) === '1'
   })();
 </script>
 <!-- ================= END KS POS: ALWAYS-VISIBLE TOP RED-BOX 3-DOTS & SWIPEABLE TOASTS ================= -->
+ <!-- ================= KS POS: SIDEBAR LIGHT-BLUE ACTIVE HIGHLIGHT PATCH ================= -->
+<style id="ks-sidebar-active-css">
+  /* Soft Light-Blue Highlight for the currently selected Sidebar item */
+  .ks-sidebar-active-pill {
+    background: linear-gradient(90deg, rgba(14, 165, 233, 0.22) 0%, rgba(56, 189, 248, 0.12) 100%) !important;
+    border: 1px solid rgba(56, 189, 248, 0.42) !important;
+    color: #e0f2fe !important;
+    font-weight: 700 !important;
+    border-radius: 14px !important;
+    box-shadow: 0 4px 14px -6px rgba(14, 165, 233, 0.45) !important;
+    transition: all 0.2s ease !important;
+  }
+  .ks-sidebar-active-pill svg {
+    color: #7dd3fc !important;
+  }
+</style>
+
+<script id="ks-sidebar-active-js">
+  (function () {
+    const STORAGE_KEY = 'ks_active_sidebar_item';
+
+    // Selectors that match KS-POS main sidebar drawer navigation items
+    function getSidebarNavItems() {
+      const drawers = document.querySelectorAll('aside, nav, [role="dialog"], .fixed.left-0.top-0');
+      const items = [];
+      drawers.forEach(drawer => {
+        // Ignore the Settings Menu if it already has its own thick blue highlight
+        if ((drawer.textContent || '').toUpperCase().includes('SETTINGS MENU')) return;
+        drawer.querySelectorAll('button, a').forEach(el => {
+          const txt = (el.textContent || '').trim();
+          if (txt && txt.length >= 2 && txt.length <= 40) {
+            items.push(el);
+          }
+        });
+      });
+      return items;
+    }
+
+    // Apply the soft light-blue highlight to the matching item
+    function applyActiveHighlight(activeText) {
+      if (!activeText) return;
+      const items = getSidebarNavItems();
+      items.forEach(el => {
+        const txt = (el.textContent || '').trim();
+        if (txt === activeText) {
+          el.classList.add('ks-sidebar-active-pill');
+        } else {
+          el.classList.remove('ks-sidebar-active-pill');
+        }
+      });
+    }
+
+    // Listen for clicks inside the main sidebar
+    document.addEventListener('click', function (e) {
+      const btn = e.target.closest('button, a');
+      if (!btn) return;
+      const drawer = btn.closest('aside, nav, [role="dialog"], .fixed.left-0.top-0');
+      if (!drawer) return;
+      if ((drawer.textContent || '').toUpperCase().includes('SETTINGS MENU')) return;
+
+      const txt = (btn.textContent || '').trim();
+      if (!txt || txt.length > 40) return;
+
+      try {
+        localStorage.setItem(STORAGE_KEY, txt);
+      } catch (_) {}
+      applyActiveHighlight(txt);
+    }, true);
+
+    // Restore highlight whenever the sidebar is opened or re-rendered
+    function syncActive() {
+      let saved = 'Sell Screen';
+      try {
+        saved = localStorage.getItem(STORAGE_KEY) || 'Sell Screen';
+      } catch (_) {}
+      applyActiveHighlight(saved);
+    }
+
+    syncActive();
+    const obs = new MutationObserver(() => syncActive());
+    obs.observe(document.body, { childList: true, subtree: true });
+  })();
+</script>
+<!-- ================= END KS POS: SIDEBAR LIGHT-BLUE ACTIVE HIGHLIGHT PATCH ================= -->
 </body>
 </html>
