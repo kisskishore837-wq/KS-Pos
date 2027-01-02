@@ -25444,137 +25444,18 @@ const seen = (function () { try { return localStorage.getItem(INTRO_KEY) === '1'
     accObserver.observe(document.body, { childList: true, subtree: true });
   })();
 </script>
-<!-- ================= KS POS: GLOBAL PLAIN RED 3-DOTS REFRESH & SWIPEABLE PILL TOASTS ================= -->
+<!-- ================= KS POS: MOVE ORIGINAL RED-BOX 3-DOTS TO TOP & SWIPEABLE TOASTS ================= -->
 <style id="ks-global-refresh-css">
-  /* 1. Hide OLD red-box 3-dots below Add Customer row (keep ONLY our top plain red 3-dots) */
-  button.bg-red-50.border-red-200:not(#ks-global-dots-btn),
-  .ks-old-refresh-btn {
-    display: none !important;
+  /* 1. Keep the ORIGINAL red-box 3-dots button and move it cleanly ABOVE the underline (top-right) */
+  button.bg-red-50.border-red-200 {
+    position: fixed !important;
+    top: 8px !important;
+    right: 12px !important;
+    z-index: 9998 !important;
+    box-shadow: 0 2px 8px rgba(239, 68, 68, 0.14) !important;
   }
 
-  /* 2. Top-Right Plain Red 3-Dots (NO circle, NO border, NO background) */
-  #ks-global-dots-wrap {
-    position: fixed;
-    top: 10px;
-    right: 14px;
-    z-index: 9998;
-    display: none;
-  }
-  #ks-global-dots-btn {
-    width: 36px;
-    height: 36px;
-    background: transparent;
-    border: none;
-    color: #ef4444;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    padding: 0;
-    -webkit-tap-highlight-color: transparent;
-    transition: transform 0.12s ease, opacity 0.15s ease;
-  }
-  #ks-global-dots-btn:active {
-    opacity: 0.6;
-    transform: scale(0.9);
-  }
-
-  /* 3. Dropdown Menu: ONLY Single Refresh Button */
-  #ks-global-menu {
-    position: absolute;
-    right: 0;
-    top: 40px;
-    z-index: 9999;
-    transform-origin: top right;
-    transition: opacity 0.15s ease, transform 0.15s ease;
-  }
-  #ks-global-menu.ks-menu-hidden {
-    opacity: 0;
-    transform: scale(0.94) translateY(-4px);
-    pointer-events: none;
-  }
-  #ks-global-refresh-btn {
-    min-width: 165px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 11px 18px;
-    border-radius: 16px;
-    background: #fef2f2;
-    border: 1.5px solid #fecaca;
-    color: #dc2626;
-    font-size: 14.5px;
-    font-weight: 700;
-    box-shadow: 0 10px 24px -10px rgba(239, 68, 68, 0.28);
-    cursor: pointer;
-    transition: all 0.12s ease;
-  }
-  #ks-global-refresh-btn:active,
-  #ks-global-refresh-btn.ks-btn-active {
-    background: #ef4444 !important;
-    border-color: #ef4444 !important;
-    color: #ffffff !important;
-    transform: scale(0.96);
-  }
-
-  /* 4. Full-Screen Blur Overlay: KS Logo + Red Spinner + "Refreshing data..." */
-  #ks-global-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 99999;
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 14px;
-    background: rgba(15, 23, 42, 0.55);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    opacity: 0;
-    transition: opacity 0.2s ease;
-  }
-  #ks-global-overlay.ks-overlay-active {
-    display: flex;
-    opacity: 1;
-  }
-  .ks-refresh-logo-box {
-    width: 68px;
-    height: 68px;
-    border-radius: 18px;
-    background: #f1f5f9;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.3);
-  }
-  .ks-refresh-logo-text {
-    font-size: 28px;
-    font-weight: 900;
-    color: #0ea5e9;
-    letter-spacing: -1.5px;
-    font-family: 'Inter', sans-serif;
-  }
-  .ks-red-spinner-ring {
-    width: 38px;
-    height: 38px;
-    border-radius: 9999px;
-    border: 3.5px solid rgba(254, 226, 226, 0.35);
-    border-top-color: #ef4444;
-    border-right-color: #f87171;
-    animation: ksFastSpinRed 0.65s linear infinite;
-  }
-  .ks-refresh-label {
-    color: #ffffff;
-    font-size: 14px;
-    font-weight: 600;
-    letter-spacing: 0.2px;
-    font-family: 'Inter', -apple-system, sans-serif;
-  }
-  @keyframes ksFastSpinRed {
-    to { transform: rotate(360deg); }
-  }
-
-  /* 5. Universal Top Horizontal Pill Toast (Swipe Left / Right / Up to Dismiss) */
+  /* 2. Universal Top Horizontal Pill Toast (Swipe Left / Right / Up to Dismiss) */
   #ks-global-toast {
     position: fixed;
     top: 16px;
@@ -25615,34 +25496,6 @@ const seen = (function () { try { return localStorage.getItem(INTRO_KEY) === '1'
   .ks-toast-info    { background: #f0f9ff; border: 1.5px solid #bae6fd; color: #0369a1; }
 </style>
 
-<div id="ks-global-dots-wrap">
-  <button id="ks-global-dots-btn" type="button" aria-label="Global Refresh">
-    <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24">
-      <circle cx="12" cy="5" r="2.2" />
-      <circle cx="12" cy="12" r="2.2" />
-      <circle cx="12" cy="19" r="2.2" />
-    </svg>
-  </button>
-
-  <div id="ks-global-menu" class="ks-menu-hidden">
-    <button id="ks-global-refresh-btn" type="button">
-      <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-      </svg>
-      <span>Refresh</span>
-    </button>
-  </div>
-</div>
-
-<!-- KS Logo + Red Spinner + Refreshing data... -->
-<div id="ks-global-overlay">
-  <div class="ks-refresh-logo-box">
-    <span class="ks-refresh-logo-text">KS</span>
-  </div>
-  <div class="ks-red-spinner-ring"></div>
-  <div class="ks-refresh-label">Refreshing data...</div>
-</div>
-
 <!-- Universal Top Horizontal Pill Toast -->
 <div id="ks-global-toast" class="ks-toast-success" role="status" aria-live="polite">
   <span id="ks-global-toast-icon" style="display:flex;align-items:center;flex-shrink:0;"></span>
@@ -25651,17 +25504,11 @@ const seen = (function () { try { return localStorage.getItem(INTRO_KEY) === '1'
 
 <script id="ks-global-refresh-js">
   (function () {
-    const dotsWrap = document.getElementById('ks-global-dots-wrap');
-    const dotsBtn = document.getElementById('ks-global-dots-btn');
-    const menu = document.getElementById('ks-global-menu');
-    const refreshBtn = document.getElementById('ks-global-refresh-btn');
-    const overlay = document.getElementById('ks-global-overlay');
     const toastEl = document.getElementById('ks-global-toast');
     const iconEl = document.getElementById('ks-global-toast-icon');
     const textEl = document.getElementById('ks-global-toast-text');
     let toastTimer = null;
 
-    // Swipe-to-dismiss state
     let startX = 0, startY = 0, currentX = 0, currentY = 0, isDragging = false;
 
     const icons = {
@@ -25697,7 +25544,7 @@ const seen = (function () { try { return localStorage.getItem(INTRO_KEY) === '1'
       toastTimer = setTimeout(hideToast, 3200);
     }
 
-    // Expose globally so any part of the app can trigger the premium pill toast
+    // Expose globally
     window.ksShowToast = showToast;
 
     // Touch swipe (Left, Right, Up) to dismiss notification
@@ -25740,77 +25587,8 @@ const seen = (function () { try { return localStorage.getItem(INTRO_KEY) === '1'
         }
       });
     }
-
-    // Hide 3-dots on Spinner, Intro, Welcome, and Login pages
-    function shouldShowDots() {
-      const intro = document.getElementById('ks-intro-overlay');
-      if (intro && intro.style.display !== 'none' && !intro.classList.contains('ks-intro-hidden')) {
-        return false;
-      }
-      const bodyText = (document.body.innerText || '').toLowerCase();
-      const isAuthScreen =
-        (bodyText.includes('welcome back') && bodyText.includes('password')) ||
-        bodyText.includes('continue to login') ||
-        (!!document.querySelector('input[type="password"]') && bodyText.includes('sign in'));
-      if (isAuthScreen) return false;
-      return true;
-    }
-
-    let lastDotsVisible = null;
-    function updateDotsVisibility() {
-      const show = shouldShowDots();
-      if (show === lastDotsVisible) return;
-      lastDotsVisible = show;
-      if (show) {
-        dotsWrap.style.display = 'block';
-      } else {
-        dotsWrap.style.display = 'none';
-        menu.classList.add('ks-menu-hidden');
-      }
-    }
-
-    dotsWrap.style.display = 'none';
-    updateDotsVisibility();
-    const visObserver = new MutationObserver(updateDotsVisibility);
-    visObserver.observe(document.body, { childList: true, subtree: true });
-
-    dotsBtn.addEventListener('click', function (e) {
-      e.stopPropagation();
-      menu.classList.toggle('ks-menu-hidden');
-    });
-
-    document.addEventListener('click', function (e) {
-      if (!menu.contains(e.target) && e.target !== dotsBtn && !dotsBtn.contains(e.target)) {
-        menu.classList.add('ks-menu-hidden');
-      }
-    });
-
-    // Real-time Supabase/app refresh trigger + 3s spinner + Top Light-Green "Data refreshed" pill
-    refreshBtn.addEventListener('click', function (e) {
-      e.stopPropagation();
-      refreshBtn.classList.add('ks-btn-active');
-
-      setTimeout(function () {
-        menu.classList.add('ks-menu-hidden');
-        refreshBtn.classList.remove('ks-btn-active');
-        overlay.classList.add('ks-overlay-active');
-
-        try {
-          if (typeof window.syncAllData === 'function') window.syncAllData();
-          if (typeof window.loadProducts === 'function') window.loadProducts();
-          if (typeof window.fetchProducts === 'function') window.fetchProducts();
-          if (typeof window.refreshData === 'function') window.refreshData();
-          window.dispatchEvent(new Event('online'));
-        } catch (_) {}
-
-        setTimeout(function () {
-          overlay.classList.remove('ks-overlay-active');
-          showToast('success', 'Data refreshed');
-        }, 3000);
-      }, 150);
-    });
   })();
 </script>
-<!-- ================= END KS POS: GLOBAL PLAIN RED 3-DOTS REFRESH & SWIPEABLE PILL TOASTS ================= -->
+<!-- ================= END KS POS: MOVE ORIGINAL RED-BOX 3-DOTS TO TOP & SWIPEABLE TOASTS ================= -->
 </body>
 </html>
