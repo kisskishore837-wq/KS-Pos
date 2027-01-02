@@ -26012,5 +26012,257 @@ const seen = (function () { try { return localStorage.getItem(INTRO_KEY) === '1'
   })();
 </script>
 <!-- ================= END KS POS: SIDEBAR LIGHT-BLUE ACTIVE HIGHLIGHT PATCH ================= -->
+ <!-- ================= KS POS: SALES ATTRIBUTED STAFF SETTINGS PATCH ================= -->
+<style id="ks-staff-patch-css">
+  .ks-st-toggle-track { transition: background-color 0.25s ease; }
+  .ks-st-toggle-thumb { transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
+  .ks-st-toggle[data-on="true"] .ks-st-toggle-track { background-color: #0ea5e9; }
+  .ks-st-toggle[data-on="true"] .ks-st-toggle-thumb { transform: translateX(18px); }
+  .ks-st-toggle[data-on="false"] .ks-st-toggle-track { background-color: #cbd5e1; }
+  .ks-st-toggle[data-on="false"] .ks-st-toggle-thumb { transform: translateX(0); }
+
+  .ks-st-toggle-sm[data-on="true"] .ks-st-toggle-track { background-color: #10b981; }
+  .ks-st-toggle-sm[data-on="true"] .ks-st-toggle-thumb { transform: translateX(14px); }
+
+  @keyframes ksStaffSpin { to { transform: rotate(360deg); } }
+  .ks-staff-white-spin {
+    width: 36px; height: 36px; border-radius: 9999px;
+    border: 3.5px solid rgba(255, 255, 255, 0.3);
+    border-top-color: #ffffff;
+    animation: ksStaffSpin 0.65s linear infinite;
+  }
+
+  #ks-staff-saving-overlay {
+    position: fixed; inset: 0; z-index: 999999;
+    display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  }
+  #ks-staff-saving-overlay.ks-show { display: flex; }
+  #ks-staff-logo-box {
+    width: 68px; height: 68px; border-radius: 18px;
+    background: #f8fafc; border: 1.5px solid #bae6fd;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.35); overflow: hidden; padding: 6px;
+  }
+</style>
+
+<!-- 3-Second Saving Overlay: Original KS Monogram Logo + Clean White Spinner -->
+<div id="ks-staff-saving-overlay">
+  <div id="ks-staff-logo-box">
+    <svg viewBox="0 0 100 100" style="width:100%;height:100%;" fill="none">
+      <path d="M50 10 A40 40 0 1 0 50 90" stroke="#0284c7" stroke-width="8" stroke-linecap="round"/>
+      <path d="M36 28 V72 M36 50 L54 32 M36 50 L54 68" stroke="#0284c7" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M74 34 C74 26 58 26 58 38 C58 48 74 52 74 64 C74 74 58 74 58 66" stroke="#0284c7" stroke-width="8" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div class="ks-staff-white-spin"></div>
+  <div style="color:#fff;font-size:14px;font-weight:600;font-family:'Inter',sans-serif;">Saving staff settings...</div>
+</div>
+
+<script id="ks-staff-patch-js">
+  (function () {
+    const STORAGE_KEY = 'ks_sales_staff_config_v1';
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return {
+        enabled: true,
+        mandatory: false,
+        staff: [
+          { id: 1, name: 'Store Default', active: true, isDefault: true }
+        ]
+      };
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+    }
+
+    // Grab the exact original KS Monogram logo from index.html header
+    function syncOriginalLogo() {
+      const box = document.getElementById('ks-staff-logo-box');
+      if (!box) return;
+      const origImg = document.querySelector('header img, img[alt*="KS" i], img[src*="logo" i]');
+      if (origImg && origImg.src) {
+        box.innerHTML = '<img src="' + origImg.src + '" alt="KS" style="width:100%;height:100%;object-fit:contain;border-radius:14px;" />';
+      }
+    }
+
+    function showToast(msg) {
+      if (typeof window.ksShowToast === 'function') window.ksShowToast('success', msg);
+    }
+
+    // Mount the Settings UI inside the "Sales Attributed Staff Settings" card
+    function mountStaffSettingsCard() {
+      const headings = document.querySelectorAll('h1, h2, h3, div');
+      let targetCard = null;
+      for (let i = 0; i < headings.length; i++) {
+        const el = headings[i];
+        if ((el.textContent || '').trim() === 'Sales Attributed Staff Settings' && el.children.length === 0) {
+          targetCard = el.closest('.rounded-2xl, .rounded-xl, section, .bg-white') || el.parentElement;
+          break;
+        }
+      }
+      if (!targetCard || targetCard.querySelector('#ks-staff-panel-root')) return;
+
+      // Replace placeholder box if present
+      const root = document.createElement('div');
+      root.id = 'ks-staff-panel-root';
+      root.style.cssText = 'margin-top:12px;font-family:"Inter",sans-serif;display:flex;flex-direction:column;gap:12px;';
+
+      targetCard.querySelectorAll('p, div').forEach(node => {
+        if ((node.textContent || '').includes('Tell me what controls you want inside')) {
+          node.style.display = 'none';
+        }
+      });
+      targetCard.appendChild(root);
+      renderSettingsUI(root);
+    }
+
+    function renderSettingsUI(root) {
+      const staffRows = state.staff.map(s => `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;border:1px solid #e2e8f0;background:#f8fafc;opacity:${s.active ? '1' : '0.6'};">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+            <div style="width:32px;height:32px;border-radius:9999px;background:#e0f2fe;color:#0369a1;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              ${(s.name || '?').charAt(0).toUpperCase()}
+            </div>
+            <div style="min-width:0;">
+              <div style="font-size:13.5px;font-weight:600;color:#1e293b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${s.name}</div>
+              <div style="font-size:10px;font-weight:600;color:${s.active ? '#059669' : '#94a3b8'};">${s.active ? 'Active' : 'Inactive'}</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+            <button type="button" data-ks-star="${s.id}" title="Set Default" style="border:none;cursor:pointer;padding:6px;border-radius:8px;background:${s.isDefault ? '#fffbeb' : 'transparent'};color:${s.isDefault ? '#f59e0b' : '#94a3b8'};font-size:16px;line-height:1;">
+              ${s.isDefault ? '&#9733;' : '&#9734;'}
+            </button>
+            <button type="button" data-ks-act="${s.id}" class="ks-st-toggle ks-st-toggle-sm" data-on="${s.active}" style="border:none;background:none;cursor:pointer;padding:0;">
+              <div class="ks-st-toggle-track" style="width:34px;height:20px;border-radius:9999px;padding:2px;display:flex;align-items:center;">
+                <div class="ks-st-toggle-thumb" style="width:16px;height:16px;background:#fff;border-radius:9999px;box-shadow:0 1px 3px rgba(0,0,0,0.2);"></div>
+              </div>
+            </button>
+            <button type="button" data-ks-del="${s.id}" style="border:none;background:transparent;color:#dc2626;font-size:12px;font-weight:700;cursor:pointer;padding:4px 6px;">Delete</button>
+          </div>
+        </div>
+      `).join('');
+
+      root.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 0;">
+          <div>
+            <div style="font-size:13.5px;font-weight:600;color:#1e293b;">Enable Staff Attribution</div>
+            <div style="font-size:11px;color:#64748b;">Show staff dropdown on Payments screen</div>
+          </div>
+          <button type="button" id="ks-st-enable-btn" class="ks-st-toggle" data-on="${state.enabled}" style="border:none;background:none;cursor:pointer;padding:0;">
+            <div class="ks-st-toggle-track" style="width:42px;height:24px;border-radius:9999px;padding:2px;display:flex;align-items:center;">
+              <div class="ks-st-toggle-thumb" style="width:20px;height:20px;background:#fff;border-radius:9999px;box-shadow:0 1px 3px rgba(0,0,0,0.2);"></div>
+            </div>
+          </button>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid #f1f5f9;">
+          <div>
+            <div style="font-size:13.5px;font-weight:600;color:#1e293b;">Mandatory Selection</div>
+            <div style="font-size:11px;color:#64748b;">Require selecting a staff name to bill</div>
+          </div>
+          <button type="button" id="ks-st-mand-btn" class="ks-st-toggle" data-on="${state.mandatory}" style="border:none;background:none;cursor:pointer;padding:0;">
+            <div class="ks-st-toggle-track" style="width:42px;height:24px;border-radius:9999px;padding:2px;display:flex;align-items:center;">
+              <div class="ks-st-toggle-thumb" style="width:20px;height:20px;background:#fff;border-radius:9999px;box-shadow:0 1px 3px rgba(0,0,0,0.2);"></div>
+            </div>
+          </button>
+        </div>
+
+        <div style="border-top:1px solid #f1f5f9;padding-top:10px;display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span style="font-size:13.5px;font-weight:700;color:#0f172a;">Staff Members (${state.staff.length})</span>
+            <span style="font-size:10.5px;font-weight:700;color:#b45309;background:#fffbeb;border:1px solid #fde68a;padding:2px 8px;border-radius:9999px;">&#9733; Star = Default</span>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <input id="ks-st-new-input" type="text" placeholder="Enter staff name or store email" style="flex:1;padding:10px 12px;border-radius:12px;border:1px solid #cbd5e1;background:#f8fafc;font-size:13px;outline:none;" />
+            <button id="ks-st-add-btn" type="button" style="padding:10px 16px;border-radius:12px;border:none;background:#0284c7;color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;">+ Add</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;">${staffRows}</div>
+          <button id="ks-st-save-btn" type="button" style="margin-top:6px;width:100%;padding:12px;border-radius:12px;border:none;background:#0284c7;color:#fff;font-size:14px;font-weight:700;cursor:pointer;">
+            Save Settings
+          </button>
+        </div>
+      `;
+
+      root.querySelector('#ks-st-enable-btn').onclick = () => { state.enabled = !state.enabled; renderSettingsUI(root); };
+      root.querySelector('#ks-st-mand-btn').onclick = () => { state.mandatory = !state.mandatory; renderSettingsUI(root); };
+
+      root.querySelector('#ks-st-add-btn').onclick = () => {
+        const inp = root.querySelector('#ks-st-new-input');
+        const val = (inp.value || '').trim();
+        if (!val) return;
+        state.staff.push({ id: Date.now(), name: val, active: true, isDefault: false });
+        renderSettingsUI(root);
+      };
+
+      root.querySelectorAll('[data-ks-star]').forEach(btn => {
+        btn.onclick = () => {
+          const id = Number(btn.getAttribute('data-ks-star'));
+          state.staff.forEach(s => s.isDefault = (s.id === id ? !s.isDefault : false));
+          renderSettingsUI(root);
+        };
+      });
+
+      root.querySelectorAll('[data-ks-act]').forEach(btn => {
+        btn.onclick = () => {
+          const id = Number(btn.getAttribute('data-ks-act'));
+          const st = state.staff.find(s => s.id === id);
+          if (st) st.active = !st.active;
+          renderSettingsUI(root);
+        };
+      });
+
+      root.querySelectorAll('[data-ks-del]').forEach(btn => {
+        btn.onclick = () => {
+          const id = Number(btn.getAttribute('data-ks-del'));
+          state.staff = state.staff.filter(s => s.id !== id);
+          renderSettingsUI(root);
+        };
+      });
+
+      root.querySelector('#ks-st-save-btn').onclick = () => {
+        syncOriginalLogo();
+        const ov = document.getElementById('ks-staff-saving-overlay');
+        if (ov) ov.classList.add('ks-show');
+        saveState();
+        setTimeout(() => {
+          if (ov) ov.classList.remove('ks-show');
+          showToast('Saved! Staff settings updated');
+        }, 3000);
+      };
+    }
+
+    // Auto-fill ONLY the default staff name/email cleanly inside Payments screen box
+    function syncPaymentDefaultStaff() {
+      const def = state.staff.find(s => s.isDefault && s.active);
+      if (!def) return;
+      const inputs = document.querySelectorAll('input[placeholder*="staff" i]');
+      inputs.forEach(inp => {
+        if (!inp.value && !inp.dataset.ksPrefilled) {
+          inp.value = def.name;
+          inp.dataset.ksPrefilled = '1';
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      });
+    }
+
+    syncOriginalLogo();
+    mountStaffSettingsCard();
+    syncPaymentDefaultStaff();
+
+    const obs = new MutationObserver(() => {
+      mountStaffSettingsCard();
+      syncPaymentDefaultStaff();
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+  })();
+</script>
+<!-- ================= END KS POS: SALES ATTRIBUTED STAFF SETTINGS PATCH ================= -->
 </body>
 </html>
